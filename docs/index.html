@@ -532,13 +532,22 @@
         </div>
 
         <div class="header-actions">
+          <label for="role-view-select" style="font-size:12px; color:var(--fg-muted); display:inline-flex; align-items:center; gap:5px;">
+            <span>View as:</span>
+            <select id="role-view-select" class="select select-compact" style="font-weight:600;">
+              <option value="researcher">PhD / Postdoc (Bench)</option>
+              <option value="technician">Technician / Setup Mgr</option>
+              <option value="pi">PI / Dept Head</option>
+            </select>
+          </label>
+          <button id="btn-open-onboard" type="button" class="btn">+ Invite / Onboard</button>
           <button id="btn-open-shelf" type="button" class="btn">
             <span>Sample Papers</span>
             <span id="shelf-count-badge" class="badge mono" style="padding:1px 6px;">3 DOIs</span>
           </button>
           <button id="btn-open-qr" type="button" class="btn">Setup QR Label</button>
           <a href="https://github.com/arshadthottappali/lab_note/pull/1" target="_blank" rel="noopener noreferrer" class="btn">
-            MVP Plan (GitHub) ↗
+            MVP Plan ↗
           </a>
           <button id="btn-theme-toggle" type="button" class="btn" aria-label="Toggle color theme">
             Dark Mode
@@ -547,7 +556,7 @@
       </div>
 
       <!-- 5-Stage Closed-Loop Navigation -->
-      <nav aria-label="Co-Researcher Workflow Stages" class="stage-nav">
+      <nav id="researcher-stage-nav" aria-label="Co-Researcher Workflow Stages" class="stage-nav">
         <button type="button" data-stage="plan" aria-selected="true" class="btn tab-btn">
           1. Brainstorm &amp; Pivot Calendar
         </button>
@@ -719,7 +728,10 @@
               <h2 class="card-title">Markdown Entry (Obsidian-Compatible)</h2>
               <p class="card-desc">Plain `.md` with `[[wikilinks]]`, backlinks &amp; version history.</p>
             </div>
-            <button id="btn-toggle-md-preview" type="button" class="btn">Preview View</button>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button id="btn-entry-privacy" type="button" class="btn mono">Private Draft (Only You)</button>
+              <button id="btn-toggle-md-preview" type="button" class="btn">Preview View</button>
+            </div>
           </div>
 
           <label for="md-editor" class="sr-only">Markdown Note Content</label>
@@ -888,7 +900,147 @@
       </div>
     </section>
 
+    <!-- ===================================================================
+         ROLE VIEW: TECHNICIAN / SETUP MANAGER CONSOLE
+         =================================================================== -->
+    <section id="role-technician" class="hidden stack-lg">
+      <div class="subtle-box tint-info" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; font-size:12.5px;">
+        <div>
+          <strong>Privacy Boundary Active (Technician / Setup Manager View):</strong>
+          Private sample compositions, raw curves, and unshared PhD/Postdoc drafts stay completely hidden. You manage setup availability, QR labels, booking follow-ups, and external access.
+        </div>
+        <button type="button" class="btn btn-back-researcher">← Return to PhD / Postdoc Bench</button>
+      </div>
+
+      <div class="grid-12">
+        <div class="col-7 card stack-md">
+          <div class="card-header" style="margin-bottom:0;">
+            <div>
+              <h2 class="card-title">Registered Setups, QR Stickers &amp; Maintenance Control</h2>
+              <p class="card-desc">Toggle maintenance blocks (auto-notifies affected calendar slots) or print instrument QR stickers.</p>
+            </div>
+            <span class="badge mono">4 Lab Setups</span>
+          </div>
+          <div id="tech-setups-list" class="stack-sm"></div>
+        </div>
+
+        <div class="col-5 stack-lg">
+          <div class="card stack-md">
+            <div class="card-header" style="margin-bottom:0;">
+              <div>
+                <h3 class="card-title">Booking → Data Follow-Up Log</h3>
+                <p class="card-desc">Shows slot compliance only — never private experiment content.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>User</th><th>Setup</th><th>Data Status</th></tr>
+                </thead>
+                <tbody id="tech-usage-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card stack-sm">
+            <div class="section-label">Shared Setup Outside-Lab Requests</div>
+            <div id="tech-outside-req" class="subtle-box stack-sm" style="font-size:12px;">
+              <div style="display:flex; justify-content:space-between; gap:8px;">
+                <strong>Dr. L. Kalina (Polymer Dept)</strong>
+                <span id="outside-req-badge" class="badge tint-warning mono">Pending</span>
+              </div>
+              <div style="color:var(--fg-muted);">Requests booking access to <span class="mono">Bruker-D8-XRD</span> (2 slots/week). Their raw data remains isolated in their own lab's notebook.</div>
+              <div style="display:flex; gap:6px; padding-top:2px;">
+                <button id="btn-approve-outside" type="button" class="btn btn-primary">Approve Booking Access</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ROLE VIEW: PI / DEPARTMENT HEAD OVERVIEW
+         =================================================================== -->
+    <section id="role-pi" class="hidden stack-lg">
+      <div class="subtle-box tint-success" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; font-size:12.5px;">
+        <div>
+          <strong>Scientist-First Governance (PI / Dept Head View):</strong>
+          Only entries explicitly marked <em>Shared with Lab</em> and member-approved <em>Cherry-Picked Reports</em> appear here — noisy calibration tests and early scratch drafts never clutter your inbox.
+        </div>
+        <button type="button" class="btn btn-back-researcher">← Return to PhD / Postdoc Bench</button>
+      </div>
+
+      <div class="grid-12">
+        <div class="col-7 card stack-md">
+          <div class="card-header" style="margin-bottom:0;">
+            <div>
+              <h2 class="card-title">Member Progress &amp; Cherry-Picked Reports Inbox</h2>
+              <p class="card-desc">Review verified results, active pivots, or request an AI-assisted update (always human-approved by the researcher before sending).</p>
+            </div>
+            <button id="btn-pi-request-update" type="button" class="btn btn-primary">Request Update from Team</button>
+          </div>
+          <div id="pi-reports-inbox" class="stack-sm"></div>
+        </div>
+
+        <div class="col-5 stack-lg">
+          <div class="card stack-md">
+            <div class="card-header" style="margin-bottom:0;">
+              <div>
+                <h3 class="card-title">Shared Equipment Utilization (7d)</h3>
+                <p class="card-desc">Department &amp; grant reporting rollup across setups.</p>
+              </div>
+            </div>
+            <div class="stack-sm" style="font-size:12px;">
+              <div class="subtle-box" style="display:flex; justify-content:space-between;"><span><strong class="mono">Keithley-2450</strong> · Probe Station</span><span class="mono">78% (14 runs logged)</span></div>
+              <div class="subtle-box" style="display:flex; justify-content:space-between;"><span><strong class="mono">Keysight-E4980A</strong> · Precision LCR</span><span class="mono">64% (9 runs logged)</span></div>
+              <div class="subtle-box" style="display:flex; justify-content:space-between;"><span><strong class="mono">Bruker-D8-XRD</strong> · Shared Facility</span><span class="mono">52% (2 outside labs)</span></div>
+            </div>
+          </div>
+
+          <div class="card stack-sm">
+            <div class="section-label">Graduating PhD / Postdoc Handover Protection</div>
+            <div class="subtle-box stack-sm" style="font-size:12px;">
+              <div><strong>Zero Lost Lab Memory:</strong> When a PhD defends or a Postdoc moves on, raw SHA-256 files, `[[Sample]]` lineages, and pivot trees stay searchable in the lab archive, while the researcher exports a personal plain-Markdown + CSV bundle in 1 click.</div>
+              <div><span class="badge tint-info mono">Phase 2 Role Matrix Ready</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
+
+  <!-- Modal: 60-Second Frictionless Onboarding & Lab Invite -->
+  <div id="modal-onboard" class="modal-backdrop hidden no-print">
+    <div class="modal-card stack-md">
+      <div style="display:flex; align-items:center; justify-content:space-between; padding-bottom:8px; border-bottom:1px solid var(--border-subtle);">
+        <h3 class="card-title">60-Second Bottom-Up Onboarding &amp; Roles</h3>
+        <button id="btn-close-onboard" type="button" class="btn">Close</button>
+      </div>
+      <div class="subtle-box stack-sm" style="font-size:12px;">
+        <strong>1. Zero-Bureaucracy Solo Start (MVP Default):</strong>
+        <div style="color:var(--fg-muted);">Any PhD, Postdoc, or PI signs in with Google/Email and gets an instant personal Markdown + SciPy notebook in 10 seconds — no IT ticket or department approval needed to start.</div>
+      </div>
+      <div class="subtle-box stack-sm" style="font-size:12px;">
+        <strong>2. Invite Labmates via Magic Link:</strong>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;">
+          <label for="invite-role-select" class="sr-only">Invite Role</label>
+          <select id="invite-role-select" class="select select-compact" style="flex:1; min-width:170px;">
+            <option value="Member (PhD / Postdoc)">Member — PhD / Postdoc (MVP Active)</option>
+            <option value="Lab Admin (PI / Lab Manager)">Lab Admin — PI / Manager (MVP Active)</option>
+            <option value="Technician / Setup Steward">Technician / Setup Steward (Phase 2)</option>
+            <option value="Outside Lab Booker">Outside Setup Booker — Booking Only (MVP)</option>
+            <option value="Department Head (Rollup)">Department Head — Facility Rollup (Phase 2)</option>
+          </select>
+          <button id="btn-copy-invite" type="button" class="btn btn-primary">Copy Invite Link</button>
+        </div>
+        <div id="invite-link-preview" class="mono" style="font-size:11.5px; color:var(--primary); padding-top:2px;">
+          https://labnote.app/join/oxide-spectroscopy-lab?role=member
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Toast Notification -->
   <div id="toast-banner" class="toast hidden no-print" role="status" aria-live="polite"></div>
@@ -1144,8 +1296,39 @@ V_src(V), I_meas(A)
       return pts;
     }
 
+    state.roleView = 'researcher';
+    state.entryShared = false;
+    state.outsideApproved = false;
+    state.piSharedReportAt = 'Dec 06 · 18:10';
+    state.labSetups = [
+      { id: 'keithley-2450', name: 'Keithley-2450 Sourcemeter', loc: 'Bay 2 · Probe Station (Offline PC)', status: 'Available', shared: 'Lab Only' },
+      { id: 'keysight-lcr', name: 'Keysight-E4980A Precision LCR', loc: 'Bay 2 · Dielectric Rig (Offline PC)', status: 'Available', shared: 'Lab Only' },
+      { id: 'tube-furnace', name: 'Tube-Furnace-1 (O2 / N2 Anneal)', loc: 'Thermal Room 104', status: 'Available', shared: 'Shared Setup' },
+      { id: 'bruker-xrd', name: 'Bruker-D8 Grazing-Incidence XRD', loc: 'Shared Characterization Suite', status: 'Available', shared: 'Shared w/ Outside Labs' }
+    ];
+
+    function setRoleView(role) {
+      state.roleView = role;
+      const sel = document.getElementById('role-view-select');
+      if (sel && sel.value !== role) sel.value = role;
+
+      document.getElementById('role-technician').classList.toggle('hidden', role !== 'technician');
+      document.getElementById('role-pi').classList.toggle('hidden', role !== 'pi');
+
+      ['plan', 'capture', 'fit', 'lit', 'report'].forEach(s => {
+        const show = role === 'researcher' && s === state.stage;
+        document.getElementById('stage-' + s).classList.toggle('hidden', !show);
+      });
+
+      if (role === 'technician') renderTechnicianView();
+      if (role === 'pi') renderPiView();
+    }
+
     function setStage(stage) {
       state.stage = stage;
+      if (state.roleView !== 'researcher') {
+        setRoleView('researcher');
+      }
       ['plan', 'capture', 'fit', 'lit', 'report'].forEach(s => {
         document.getElementById('stage-' + s).classList.toggle('hidden', s !== stage);
       });
@@ -1155,6 +1338,87 @@ V_src(V), I_meas(A)
       if (stage === 'fit') runDeterministicFit();
       if (stage === 'lit') renderLiteratureBenchmark();
       if (stage === 'report') renderReport();
+    }
+
+    function renderTechnicianView() {
+      const wrap = document.getElementById('tech-setups-list');
+      wrap.innerHTML = state.labSetups.map(inst => {
+        const isMaint = inst.status !== 'Available';
+        return `
+          <div class="cal-row">
+            <div style="min-width:0;">
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:7px;">
+                <strong class="mono" style="font-size:13px;">${inst.name}</strong>
+                <span class="badge mono">${inst.shared}</span>
+              </div>
+              <div style="font-size:12px; color:var(--fg-muted); margin-top:2px;">${inst.loc}</div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; flex-shrink:0;">
+              <span class="badge mono ${isMaint ? 'tint-warning' : 'tint-success'}">${inst.status}</span>
+              <button type="button" data-toggle-setup="${inst.id}" class="btn">
+                ${isMaint ? 'Mark Available' : 'Block Maintenance'}
+              </button>
+              <button type="button" class="btn tech-qr-btn">QR Label</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      wrap.querySelectorAll('button[data-toggle-setup]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const found = state.labSetups.find(x => x.id === btn.dataset.toggleSetup);
+          if (!found) return;
+          found.status = found.status === 'Available' ? 'Maintenance Block' : 'Available';
+          renderTechnicianView();
+          showToast(`${found.name} → ${found.status} (booked users notified to shift slots).`);
+        });
+      });
+      wrap.querySelectorAll('.tech-qr-btn').forEach(btn => {
+        btn.addEventListener('click', () => document.getElementById('modal-qr').classList.remove('hidden'));
+      });
+
+      const logs = [
+        { user: 'M. Arshad (Postdoc)', setup: 'Keithley-2450', status: 'Data Logged ✓ (Content Private)', tone: 'tint-success' },
+        { user: 'M. Arshad (Postdoc)', setup: 'Keysight-E4980A', status: 'Data Pending · Auto-Reminder 18:00', tone: 'tint-warning' },
+        { user: 'A. Pandey (PhD)', setup: 'Tube-Furnace-1', status: 'Data Logged ✓ (Content Private)', tone: 'tint-success' },
+        { user: 'K. Novak (PhD)', setup: 'Bruker-D8-XRD', status: 'Marked "No Data (Alignment Test)"', tone: '' }
+      ];
+      document.getElementById('tech-usage-tbody').innerHTML = logs.map(l => `
+        <tr>
+          <td style="font-weight:550;">${l.user}</td>
+          <td class="mono">${l.setup}</td>
+          <td><span class="badge mono ${l.tone}">${l.status}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderPiView() {
+      const checkedCount = state.reportEntries.filter(e => e.checked).length;
+      const inbox = [
+        {
+          member: 'M. Arshad (Postdoc) — Sol-Gel Oxide Dielectrics',
+          meta: `Human-Approved Report · ${state.piSharedReportAt} · ${checkedCount} verified runs cherry-picked (2 scratch runs excluded)`,
+          summary: `Active Plan: ${state.activeBranchName}. Slow-ramp 450 °C pivot reduced leakage 38× vs Run #3 rapid ramp; SciPy Poole-Frenkel fit R² = ${(state.fitResult.r2 || 0.9991).toFixed(4)} (φ_t = 0.68 eV, ε_r = ${state.fitResult.epsR || 18.4}), benchmarked against Wilk et al. & Park et al.`,
+          extra: state.entryShared ? 'Entry [[Run-04]] also marked Shared with Lab.' : 'Working drafts remain private until shared.'
+        },
+        {
+          member: 'A. Pandey (PhD) — Conjugated Polymer Photophysics',
+          meta: 'Weekly Group Summary · Dec 05 · 4 runs included',
+          summary: 'Completed transient absorption pump-probe fluence check on [[Sample-DPP-F2]]; singlet fission triplet yield reproducible across 2 batches. Scheduled grazing-incidence XRD next week.',
+          extra: 'All raw spectra SHA-256 locked.'
+        }
+      ];
+      document.getElementById('pi-reports-inbox').innerHTML = inbox.map(item => `
+        <div class="subtle-box stack-sm" style="font-size:12px;">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px;">
+            <strong style="font-size:13px;">${item.member}</strong>
+            <span class="badge tint-success mono">Approved by Researcher</span>
+          </div>
+          <div class="mono" style="color:var(--fg-muted); font-size:11.5px;">${item.meta}</div>
+          <div style="line-height:1.55;">${item.summary}</div>
+          <div style="color:var(--fg-muted); font-size:11.5px;">${item.extra}</div>
+        </div>
+      `).join('');
     }
 
     // =========================================================================
@@ -1807,10 +2071,59 @@ ${note}
       });
       document.getElementById('btn-print-report').addEventListener('click', () => window.print());
       document.getElementById('btn-share-pi').addEventListener('click', () => {
-        showToast('Shared human-approved report with PI (noisy scratch tests kept private).');
+        state.piSharedReportAt = 'Just now';
+        showToast('Shared human-approved report with PI (switch "View as: PI" in header to see it!).');
+      });
+
+      // Role View Switcher & Privacy Controls
+      document.getElementById('role-view-select').addEventListener('change', e => {
+        setRoleView(e.target.value);
+        const label = e.target.options[e.target.selectedIndex].text;
+        showToast(`Switched perspective to ${label}`);
+      });
+      document.querySelectorAll('.btn-back-researcher').forEach(btn => {
+        btn.addEventListener('click', () => setRoleView('researcher'));
+      });
+      document.getElementById('btn-entry-privacy').addEventListener('click', e => {
+        state.entryShared = !state.entryShared;
+        e.target.textContent = state.entryShared ? 'Shared with Lab ✓' : 'Private Draft (Only You)';
+        e.target.classList.toggle('btn-primary', state.entryShared);
+        showToast(state.entryShared ? 'Entry marked Shared with Lab (now visible to labmates & PI).' : 'Entry reverted to Private Draft (hidden from PI & Technicians).');
+      });
+      document.getElementById('btn-approve-outside').addEventListener('click', e => {
+        state.outsideApproved = true;
+        const badge = document.getElementById('outside-req-badge');
+        badge.textContent = 'Approved (Booking Only)';
+        badge.className = 'badge tint-success mono';
+        e.target.textContent = 'Access Granted ✓';
+        showToast('Approved outside booking access to Bruker-D8-XRD (data stays isolated).');
+      });
+      document.getElementById('btn-pi-request-update').addEventListener('click', () => {
+        showToast('Sent update request — members get an AI draft to cherry-pick & approve before sending.');
       });
 
       // Modals
+      document.getElementById('btn-open-onboard').addEventListener('click', () => {
+        document.getElementById('modal-onboard').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-onboard').addEventListener('click', () => {
+        document.getElementById('modal-onboard').classList.add('hidden');
+      });
+      document.getElementById('invite-role-select').addEventListener('change', e => {
+        const slug = e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+        document.getElementById('invite-link-preview').textContent =
+          `https://labnote.app/join/oxide-spectroscopy-lab?role=${slug}`;
+      });
+      document.getElementById('btn-copy-invite').addEventListener('click', async () => {
+        const link = document.getElementById('invite-link-preview').textContent.trim();
+        try {
+          await navigator.clipboard.writeText(link);
+          showToast('Copied magic lab invite link to clipboard.');
+        } catch (_) {
+          showToast('Invite link ready: ' + link);
+        }
+      });
+
       document.getElementById('btn-open-shelf').addEventListener('click', () => {
         renderShelfModal();
         document.getElementById('modal-shelf').classList.remove('hidden');
