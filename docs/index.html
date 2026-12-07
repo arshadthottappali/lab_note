@@ -3,420 +3,342 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lab Note — Co-Researcher Agentic ELN (Interactive Prototype)</title>
-  <meta name="description" content="Interactive prototype of Lab Note: a lightweight Markdown Electronic Lab Notebook with a verifiable 5-stage Co-Researcher Agentic layer for small experimental labs." />
+  <title>Lab Note — Agent-First Electronic Lab Notebook</title>
+  <meta name="description" content="Effortless Agent-First Electronic Lab Notebook for experimental labs: plain-English Co-Researcher Agents, Daily & Custom Reports, and a Drag-and-Connect Visual Team Access Map." />
   <style>
     /* =====================================================================
-       PRECISION SCIENTIFIC DESIGN SYSTEM (Vanilla CSS, Zero Dependencies)
+       CALM, ZERO-JARGON SCIENTIFIC UI (100% Self-Contained Vanilla CSS)
        ===================================================================== */
     :root,
     [data-theme="light"] {
-      --bg: hsl(40, 20%, 97%);
-      --surface: hsl(0, 0%, 100%);
-      --surface-subtle: hsl(40, 16%, 94.5%);
+      --background: hsl(40, 22%, 97%);
+      --card: hsl(0, 0%, 100%);
+      --soft: hsl(40, 18%, 94.5%);
       --border: hsl(35, 14%, 86%);
-      --border-subtle: hsl(35, 14%, 91%);
-      --fg: hsl(210, 22%, 13%);
-      --fg-muted: hsl(210, 11%, 42%);
-      --primary: hsl(184, 72%, 26%);
-      --primary-hover: hsl(184, 74%, 21%);
-      --primary-fg: hsl(0, 0%, 100%);
+      --card-border: hsl(35, 14%, 91%);
+      --foreground: hsl(210, 22%, 13%);
+      --muted-foreground: hsl(210, 11%, 43%);
+      --primary: hsl(183, 70%, 26%);
+      --primary-hover: hsl(183, 74%, 21%);
+      --primary-foreground: hsl(0, 0%, 100%);
       --secondary: hsl(40, 15%, 92%);
-      --secondary-hover: hsl(40, 15%, 87%);
       --success: hsl(152, 60%, 30%);
-      --success-bg: hsl(152, 48%, 94%);
-      --success-border: hsl(152, 42%, 76%);
-      --warning: hsl(32, 82%, 34%);
-      --warning-bg: hsl(38, 85%, 94%);
+      --success-soft: hsl(152, 48%, 94%);
+      --success-border: hsl(152, 42%, 75%);
+      --warning: hsl(32, 82%, 35%);
+      --warning-soft: hsl(38, 86%, 94%);
       --warning-border: hsl(36, 68%, 74%);
-      --info-bg: hsl(184, 52%, 94%);
-      --info-border: hsl(184, 42%, 74%);
+      --primary-soft: hsl(183, 52%, 94%);
+      --primary-border: hsl(183, 42%, 74%);
       --shadow-sm: 0 1px 2px rgba(15, 23, 32, 0.04);
-      --shadow-lg: 0 12px 28px rgba(15, 23, 32, 0.12);
+      --shadow-lg: 0 12px 28px rgba(15, 23, 32, 0.14);
     }
 
     [data-theme="dark"] {
-      --bg: hsl(205, 20%, 9%);
-      --surface: hsl(205, 18%, 12.5%);
-      --surface-subtle: hsl(205, 17%, 15.5%);
+      --background: hsl(205, 20%, 9%);
+      --card: hsl(205, 18%, 12.5%);
+      --soft: hsl(205, 17%, 15.5%);
       --border: hsl(205, 14%, 22%);
-      --border-subtle: hsl(205, 14%, 18%);
-      --fg: hsl(40, 15%, 93%);
-      --fg-muted: hsl(205, 10%, 63%);
-      --primary: hsl(178, 56%, 42%);
-      --primary-hover: hsl(178, 58%, 48%);
-      --primary-fg: hsl(205, 25%, 8%);
-      --secondary: hsl(205, 15%, 18%);
-      --secondary-hover: hsl(205, 15%, 23%);
+      --card-border: hsl(205, 14%, 18%);
+      --foreground: hsl(40, 15%, 93%);
+      --muted-foreground: hsl(205, 10%, 64%);
+      --primary: hsl(178, 56%, 43%);
+      --primary-hover: hsl(178, 58%, 49%);
+      --primary-foreground: hsl(205, 25%, 8%);
+      --secondary: hsl(205, 15%, 18.5%);
       --success: hsl(152, 55%, 58%);
-      --success-bg: hsla(152, 50%, 24%, 0.35);
-      --success-border: hsla(152, 50%, 45%, 0.45);
+      --success-soft: hsla(152, 50%, 24%, 0.34);
+      --success-border: hsla(152, 50%, 46%, 0.45);
       --warning: hsl(36, 86%, 64%);
-      --warning-bg: hsla(36, 70%, 25%, 0.35);
+      --warning-soft: hsla(36, 70%, 25%, 0.34);
       --warning-border: hsla(36, 70%, 48%, 0.45);
-      --info-bg: hsla(178, 55%, 24%, 0.35);
-      --info-border: hsla(178, 52%, 45%, 0.45);
+      --primary-soft: hsla(178, 55%, 24%, 0.34);
+      --primary-border: hsla(178, 52%, 46%, 0.45);
       --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
-      --shadow-lg: 0 14px 32px rgba(0, 0, 0, 0.48);
+      --shadow-lg: 0 14px 32px rgba(0, 0, 0, 0.5);
     }
 
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
+    *, *::before, *::after { box-sizing: border-box; }
 
     body {
       margin: 0;
       padding: 0;
-      background: var(--bg);
-      color: var(--fg);
+      background: var(--background);
+      color: var(--foreground);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
       font-size: 14px;
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
     }
 
-    code, pre, .mono {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    h1, h2, h3, p { margin: 0; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    pre, .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-variant-numeric: tabular-nums;
     }
 
-    h1, h2, h3, p {
-      margin: 0;
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); border: 0;
     }
+    .hidden { display: none !important; }
 
-    a {
-      color: var(--primary);
-      text-decoration: none;
-    }
-    a:hover {
-      text-decoration: underline;
-    }
-
-    /* Layout Primitives */
-    .container {
-      max-width: 1240px;
+    /* Layout Shell */
+    .shell {
+      max-width: 1160px;
       margin: 0 auto;
       padding-left: 16px;
       padding-right: 16px;
     }
 
-    .site-header {
+    .topbar {
       position: sticky;
       top: 0;
       z-index: 30;
-      background: var(--surface);
+      background: var(--card);
       border-bottom: 1px solid var(--border);
       box-shadow: var(--shadow-sm);
     }
-
-    .header-top {
+    .topbar-inner {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding-top: 12px;
-      padding-bottom: 10px;
+      padding-top: 11px;
+      padding-bottom: 11px;
     }
 
-    .brand-row {
+    .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
-      min-width: 0;
+      gap: 10px;
     }
-
-    .brand-mark {
-      width: 34px;
-      height: 34px;
-      border-radius: 7px;
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
       background: var(--primary);
-      color: var(--primary-fg);
+      color: var(--primary-foreground);
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 700;
-      font-size: 13px;
-      letter-spacing: 0.03em;
-      flex-shrink: 0;
+      font-size: 14px;
     }
+    .brand-name { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
+    .brand-group { font-size: 12px; color: var(--muted-foreground); }
 
-    .brand-title {
-      font-size: 15px;
-      font-weight: 650;
-      letter-spacing: -0.01em;
-    }
-
-    .brand-sub {
-      color: var(--fg-muted);
-      font-weight: 400;
-    }
-
-    .meta-strip {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      color: var(--fg-muted);
-      margin-top: 2px;
-    }
-
-    .header-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    /* Stage Navigation */
-    .stage-nav {
+    .tabs-strip {
       display: flex;
       align-items: center;
       gap: 6px;
       overflow-x: auto;
-      padding-bottom: 10px;
       white-space: nowrap;
-      scrollbar-width: thin;
+      padding-bottom: 2px;
     }
 
-    .stage-arrow {
-      color: var(--fg-muted);
-      font-size: 12px;
-      user-select: none;
+    .util-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
-    /* Controls & Buttons */
-    button, select, input, textarea {
-      font: inherit;
-      color: inherit;
-    }
-
+    /* Buttons & Pills */
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
       padding: 6px 12px;
-      border-radius: 6px;
+      border-radius: 7px;
       border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--fg);
+      background: var(--background);
+      color: var(--foreground);
       font-size: 12px;
       font-weight: 550;
       cursor: pointer;
+      text-decoration: none;
       transition: background 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
-      text-decoration: none;
     }
-    .btn:hover {
-      background: var(--secondary);
-      text-decoration: none;
-    }
+    .btn:hover { background: var(--secondary); }
 
     .btn-primary {
       background: var(--primary);
       border-color: var(--primary);
-      color: var(--primary-fg);
+      color: var(--primary-foreground);
     }
     .btn-primary:hover {
       background: var(--primary-hover);
       border-color: var(--primary-hover);
     }
 
-    .tab-btn[aria-selected="true"] {
+    .pill {
+      border-radius: 999px;
+      padding: 6px 14px;
+    }
+    .nav-pill[aria-selected="true"],
+    .agent-chip[aria-pressed="true"] {
       background: var(--primary);
       border-color: var(--primary);
-      color: var(--primary-fg);
+      color: var(--primary-foreground);
     }
 
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 550;
+      cursor: pointer;
+    }
+    .link-btn:hover { text-decoration: underline; }
+
+    .muted-link {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--muted-foreground);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .muted-link:hover { text-decoration: underline; color: var(--foreground); }
+
+    /* Inputs */
     .input, .select, .textarea {
-      background: var(--bg);
+      background: var(--background);
       border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 7px 10px;
-      font-size: 12.5px;
-      color: var(--fg);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 13px;
+      color: var(--foreground);
       outline: none;
       transition: border-color 0.14s ease;
     }
     .input:focus, .select:focus, .textarea:focus {
       border-color: var(--primary);
     }
-
-    .select-compact {
-      padding: 2px 7px;
-      font-size: 12px;
-      border-radius: 5px;
+    .title-input {
+      width: 100%;
+      font-size: 16px;
+      font-weight: 650;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--card-border);
+      padding: 2px 0 7px 0;
+      outline: none;
     }
+    .title-input:focus { border-bottom-color: var(--primary); }
 
-    /* Cards & Grids */
-    .workspace {
-      padding-top: 20px;
+    /* Surfaces & Grids */
+    .main-area {
+      padding-top: 18px;
       padding-bottom: 44px;
     }
-
     .stack-lg > * + * { margin-top: 16px; }
     .stack-md > * + * { margin-top: 12px; }
     .stack-sm > * + * { margin-top: 8px; }
 
     .card {
-      background: var(--surface);
+      background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 16px;
       box-shadow: var(--shadow-sm);
     }
 
-    .card-header {
+    .soft-box {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+    }
+    .soft-primary {
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      border-radius: 9px;
+    }
+    .soft-success {
+      background: var(--success-soft);
+      border: 1px solid var(--success-border);
+      border-radius: 9px;
+    }
+    .soft-warning {
+      background: var(--warning-soft);
+      border: 1px solid var(--warning-border);
+      border-radius: 9px;
+    }
+
+    .tag-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--soft);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .row-between {
       display: flex;
       flex-wrap: wrap;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
+      gap: 8px;
+    }
+
+    .bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    @media (min-width: 640px) {
+      .bar-row { flex-direction: row; }
+    }
+
+    .drop-grid {
+      display: grid;
+      grid-template-columns: 1fr;
       gap: 10px;
-      padding-bottom: 11px;
-      border-bottom: 1px solid var(--border-subtle);
-      margin-bottom: 12px;
+    }
+    @media (min-width: 680px) {
+      .drop-grid { grid-template-columns: 2fr 1fr; }
     }
 
-    .card-title {
-      font-size: 14px;
-      font-weight: 650;
-      letter-spacing: -0.01em;
+    .dropzone {
+      border: 1.5px dashed var(--border);
+      border-radius: 9px;
+      padding: 16px 14px;
+      text-align: center;
+      cursor: pointer;
+      background: var(--soft);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transition: border-color 0.14s ease;
     }
+    .dropzone:hover { border-color: var(--primary); }
 
-    .card-desc {
-      font-size: 12px;
-      color: var(--fg-muted);
-      margin-top: 2px;
-    }
-
-    .section-label {
-      font-size: 11.5px;
-      font-weight: 650;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--fg-muted);
-    }
-
-    .grid-12 {
+    .split-12 {
       display: grid;
       grid-template-columns: 1fr;
       gap: 16px;
     }
-    @media (min-width: 980px) {
-      .grid-12 {
-        grid-template-columns: repeat(12, minmax(0, 1fr));
-      }
-      .col-7 { grid-column: span 7 / span 7; }
-      .col-5 { grid-column: span 5 / span 5; }
+    @media (min-width: 960px) {
+      .split-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+      .span-5 { grid-column: span 5 / span 5; }
+      .span-7 { grid-column: span 7 / span 7; }
     }
 
-    .grid-2 {
+    .metrics-3 {
       display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
-    }
-    @media (min-width: 600px) {
-      .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-
-    .grid-4 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
     }
-    @media (min-width: 640px) {
-      .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    }
 
-    /* Status Tints & Badges */
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 8px;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      background: var(--surface-subtle);
-      font-size: 12px;
-      white-space: nowrap;
-    }
-
-    .tint-info {
-      background: var(--info-bg);
-      border-color: var(--info-border);
-    }
-    .tint-success {
-      background: var(--success-bg);
-      border-color: var(--success-border);
-    }
-    .tint-warning {
-      background: var(--warning-bg);
-      border-color: var(--warning-border);
-    }
-    .subtle-box {
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 11px 12px;
-    }
-
-    /* Specific Widgets */
-    .brainstorm-bar {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    @media (min-width: 640px) {
-      .brainstorm-bar { flex-direction: row; }
-    }
-
-    .cal-row {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 11px 12px;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: var(--surface-subtle);
-    }
-    @media (min-width: 640px) {
-      .cal-row {
-        flex-direction: row;
-        align-items: center;
-      }
-    }
-
-    .dropzone {
-      display: block;
-      border: 1.5px dashed var(--border);
-      border-radius: 8px;
-      padding: 20px 14px;
-      text-align: center;
-      background: var(--surface-subtle);
-      cursor: pointer;
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-    .dropzone:hover {
-      border-color: var(--primary);
-    }
-
-    .code-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 11px 12px;
-      font-size: 12px;
-      overflow-x: auto;
-      max-height: 200px;
-      line-height: 1.45;
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-      border: 1px solid var(--border);
-      border-radius: 7px;
-    }
+    /* Tables */
     table {
       width: 100%;
       border-collapse: collapse;
@@ -424,36 +346,71 @@
       text-align: left;
     }
     th {
-      background: var(--surface-subtle);
-      color: var(--fg-muted);
-      font-weight: 600;
-      padding: 9px 12px;
+      padding: 8px 10px;
+      color: var(--muted-foreground);
       border-bottom: 1px solid var(--border);
+      font-weight: 600;
     }
     td {
-      padding: 9px 12px;
-      border-top: 1px solid var(--border-subtle);
-      vertical-align: top;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--card-border);
     }
+    tr:last-child td { border-bottom: none; }
 
-    .check-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 9px;
-      padding: 9px 10px;
-      border-radius: 6px;
+    /* Visual Drag-and-Connect Lab Map */
+    .map-scroll {
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .map-stage {
+      position: relative;
+      min-width: 680px;
+      padding: 8px 2px;
+    }
+    .map-wires {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .map-cols {
+      position: relative;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 32px;
+      align-items: start;
+    }
+    .col-heading {
+      font-size: 11.5px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted-foreground);
+      padding: 0 4px;
+    }
+    .map-node {
+      padding: 11px 12px;
+      border-radius: 9px;
       border: 1px solid var(--border);
-      background: var(--bg);
-      cursor: pointer;
-      font-size: 12px;
+      background: var(--background);
+      user-select: none;
+      transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease;
     }
-    .check-item input[type="checkbox"] {
-      accent-color: var(--primary);
-      margin-top: 2px;
+    .map-node.selected-node {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 2px hsla(183, 60%, 40%, 0.22);
+    }
+    .map-node.drop-hover {
+      border-color: var(--success);
+      transform: scale(1.015);
     }
 
-    /* Modals & Toast */
-    .modal-backdrop {
+    /* Modal & Toast */
+    .modal-bg {
       position: fixed;
       inset: 0;
       z-index: 40;
@@ -463,42 +420,28 @@
       justify-content: center;
       padding: 16px;
     }
-    .modal-card {
-      background: var(--surface);
+    .modal-box {
+      background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      max-width: 520px;
+      border-radius: 12px;
+      max-width: 440px;
       width: 100%;
       padding: 16px;
       box-shadow: var(--shadow-lg);
     }
-
     .toast {
       position: fixed;
       right: 16px;
       bottom: 16px;
       z-index: 50;
-      max-width: 360px;
+      max-width: 350px;
       padding: 10px 14px;
-      border-radius: 8px;
+      border-radius: 9px;
       border: 1px solid var(--primary);
-      background: var(--surface);
-      color: var(--fg);
+      background: var(--card);
       font-size: 12px;
       font-weight: 550;
       box-shadow: var(--shadow-lg);
-    }
-
-    .hidden { display: none !important; }
-    .sr-only {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      border: 0;
     }
 
     @media print {
@@ -509,1656 +452,1188 @@
 </head>
 <body>
 
-  <!-- Sticky Global Context Header -->
-  <header class="site-header no-print">
-    <div class="container">
-      <div class="header-top">
-        <div class="brand-row">
-          <div class="brand-mark mono">LN</div>
-          <div>
-            <h1 class="brand-title">
-              Lab Note <span class="brand-sub">· Co-Researcher Agentic ELN Prototype</span>
-            </h1>
-            <div class="meta-strip">
-              <span>Oxide &amp; Spectroscopy Lab</span>
-              <span>·</span>
-              <label for="sample-select" class="sr-only">Active Sample</label>
-              <select id="sample-select" class="select select-compact mono">
-                <option value="HfO2-B3">[[Sample-HfO2-B3]] (Sol-Gel HfO2 / p-Si)</option>
-                <option value="DPP-F2">[[Sample-DPP-F2]] (Thienyl-DPP Thin Film)</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <div class="header-actions">
-          <label for="role-view-select" style="font-size:12px; color:var(--fg-muted); display:inline-flex; align-items:center; gap:5px;">
-            <span>View as:</span>
-            <select id="role-view-select" class="select select-compact" style="font-weight:600;">
-              <option value="researcher">PhD / Postdoc (Bench)</option>
-              <option value="technician">Technician / Setup Mgr</option>
-              <option value="pi">PI / Dept Head</option>
-            </select>
-          </label>
-          <button id="btn-open-onboard" type="button" class="btn">+ Invite / Onboard</button>
-          <button id="btn-open-shelf" type="button" class="btn">
-            <span>Sample Papers</span>
-            <span id="shelf-count-badge" class="badge mono" style="padding:1px 6px;">3 DOIs</span>
-          </button>
-          <button id="btn-open-qr" type="button" class="btn">Setup QR Label</button>
-          <a href="https://github.com/arshadthottappali/lab_note/pull/1" target="_blank" rel="noopener noreferrer" class="btn">
-            MVP Plan ↗
-          </a>
-          <button id="btn-theme-toggle" type="button" class="btn" aria-label="Toggle color theme">
-            Dark Mode
-          </button>
+  <!-- Calm, Minimal Header -->
+  <header class="topbar no-print">
+    <div class="shell topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">L</div>
+        <div>
+          <h1 class="brand-name">Lab Note</h1>
+          <p class="brand-group">Thin-Film &amp; Spectroscopy Group</p>
         </div>
       </div>
 
-      <!-- 5-Stage Closed-Loop Navigation -->
-      <nav id="researcher-stage-nav" aria-label="Co-Researcher Workflow Stages" class="stage-nav">
-        <button type="button" data-stage="plan" aria-selected="true" class="btn tab-btn">
-          1. Brainstorm &amp; Pivot Calendar
+      <!-- 4 Everyday Tabs (Zero Jargon) -->
+      <nav aria-label="Workspace views" class="tabs-strip">
+        <button type="button" data-tab="note" aria-selected="true" class="btn pill nav-pill">
+          Today's Note
         </button>
-        <span class="stage-arrow">→</span>
-        <button type="button" data-stage="capture" aria-selected="false" class="btn tab-btn">
-          2. Offline QR &amp; Raw File Drop
+        <button type="button" data-tab="plan" aria-selected="false" class="btn pill nav-pill">
+          Plan &amp; Calendar
         </button>
-        <span class="stage-arrow">→</span>
-        <button type="button" data-stage="fit" aria-selected="false" class="btn tab-btn">
-          3. Notebook &amp; SciPy Fit
+        <button type="button" data-tab="summary" aria-selected="false" class="btn pill nav-pill">
+          <span>Daily &amp; Custom Reports</span>
+          <span id="pi-ping-dot" class="soft-warning" style="padding:0 6px; border-radius:999px; font-size:11px;">1</span>
         </button>
-        <span class="stage-arrow">→</span>
-        <button type="button" data-stage="lit" aria-selected="false" class="btn tab-btn">
-          4. Literature Benchmark
-        </button>
-        <span class="stage-arrow">→</span>
-        <button type="button" data-stage="report" aria-selected="false" class="btn tab-btn">
-          5. Custom Cherry-Pick Report
+        <button type="button" data-tab="team" aria-selected="false" class="btn pill nav-pill">
+          Team &amp; Access Map (PI)
         </button>
       </nav>
+
+      <div class="util-actions">
+        <a href="https://github.com/arshadthottappali/lab_note/pull/1" target="_blank" rel="noopener noreferrer" class="btn">
+          MVP Plan ↗
+        </a>
+        <button id="btn-theme" type="button" class="btn" aria-label="Switch color theme">
+          Dark
+        </button>
+      </div>
     </div>
   </header>
 
-  <!-- Main Workspace -->
-  <main class="container workspace stack-lg">
+  <main class="shell main-area stack-lg">
 
     <!-- ===================================================================
-         STAGE 1: DAY-0 BRAINSTORM, LIVING CALENDAR & PIVOT ENGINE
+         PERSISTENT AGENT-FIRST BAR: PLAIN ENGLISH -> VISUAL ACTION
          =================================================================== -->
-    <section id="stage-plan" class="stack-lg">
+    <div class="card no-print" style="padding:12px 14px;">
+      <div class="bar-row">
+        <label for="global-agent-bar" class="sr-only">Tell Lab Note what to do</label>
+        <input id="global-agent-bar" type="text" class="input" style="flex:1; min-width:0;"
+               placeholder="Tell Lab Note anything in plain words: 'Compare my result with papers', '500°C failed, suggest a backup plan', 'Draft yesterday's report', 'Add Ambika as PhD on Polymers'..." />
+        <button id="btn-global-agent" type="button" class="btn btn-primary" style="padding:8px 16px; flex-shrink:0;">
+          Ask Lab Agent
+        </button>
+      </div>
+    </div>
+
+    <!-- ===================================================================
+         TAB 1: TODAY'S NOTE + 4 ON-CLICK CO-RESEARCHER AGENT OPTIONS
+         =================================================================== -->
+    <section id="tab-note" class="stack-lg">
+
+      <!-- 10-Second Friendly Drop Bar -->
       <div class="card stack-md">
-        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+        <div class="row-between">
           <div>
-            <h2 class="card-title">Day-0 Research Brainstorm &amp; Adaptive Campaign Planner</h2>
-            <p class="card-desc">Co-design hypotheses, map steps onto registered lab setups, and fork pivot branches when runs hit surprises.</p>
+            <h2 style="font-size:14px; font-weight:650;">Drop a measurement file, screen photo, or quick voice note</h2>
+            <p style="font-size:12px; color:var(--muted-foreground);">Works with any offline instrument — Lab Note cleans vendor headers, backs up the original file, and plots your data.</p>
           </div>
-          <span id="active-branch-pill" class="badge tint-info mono">Branch: Baseline Plan v1</span>
+          <button id="btn-qr-sticker" type="button" class="btn">Scan Instrument QR</button>
         </div>
 
-        <div class="brainstorm-bar">
-          <label for="goal-input" class="sr-only">Research Goal</label>
-          <input id="goal-input" type="text" class="input" style="flex:1; min-width:0;" value="Identify leakage conduction mechanism & dielectric constant of sol-gel HfO2 films across 350–500 °C annealing" />
-          <button id="btn-brainstorm" type="button" class="btn btn-primary">Re-Brainstorm Schedule</button>
-        </div>
-      </div>
-
-      <div class="grid-12">
-        <!-- Living Calendar -->
-        <div class="col-7 card">
-          <div class="card-header">
-            <div>
-              <h3 class="card-title">Unified Research &amp; Setup Booking Calendar</h3>
-              <p class="card-desc">Extend or shift any step — downstream setup slots adjust automatically.</p>
-            </div>
-            <div style="display:flex; gap:6px;">
-              <button id="btn-shift-back" type="button" class="btn">-1d Shift</button>
-              <button id="btn-shift-fwd" type="button" class="btn">+1d Delay (Maintenance)</button>
-            </div>
-          </div>
-          <div id="calendar-list" class="stack-sm"></div>
-        </div>
-
-        <!-- Pivot & Diversion Engine -->
-        <div class="col-5 stack-lg">
-          <div class="card stack-md">
-            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
-              <div>
-                <h3 class="card-title">Adaptive Pivot &amp; Diversion Engine</h3>
-                <p class="card-desc">Triggered by Run #3 anomaly: 42× leakage current spike after rapid 500 °C ramp.</p>
-              </div>
-              <span class="badge tint-warning mono">Anomaly</span>
-            </div>
-
-            <div class="subtle-box tint-warning" style="font-size:12px;">
-              <strong>Agent Diagnosis (Data + Literature Cross-Check):</strong>
-              <div style="margin-top:3px;">Rapid 15 °C/min ramp to 500 °C induces abrupt monoclinic crystallization &amp; grain-boundary pinholes in sol-gel HfO2 (matches Wilk et al. &amp; Sample-B2 history). Pick a diversion branch to adapt your schedule:</div>
-            </div>
-
-            <div id="pivot-options" class="stack-sm"></div>
-          </div>
-
-          <div class="card stack-sm">
-            <div class="section-label">Preserved Pivot Lineage (For Thesis / Paper)</div>
-            <ul id="lineage-log" style="list-style:none; margin:0; padding:0; font-size:12px;" class="stack-sm"></ul>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================================================================
-         STAGE 2: OFFLINE INSTRUMENT QR & MULTIMODAL FILE DROPZONE
-         =================================================================== -->
-    <section id="stage-capture" class="hidden stack-lg">
-      <div class="grid-12">
-        <div class="col-7 card stack-md">
-          <div style="display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:8px;">
-            <div>
-              <h2 class="card-title">Offline-Instrument Multimodal Dropzone</h2>
-              <p class="card-desc">Drop unformatted USB files, snap an instrument LCD screen via QR, or attach a quick bench note — zero pre-built forms needed.</p>
-            </div>
-            <span id="booking-match-badge" class="badge tint-warning mono">Matched Slot: Keithley-2450 · Data Pending</span>
-          </div>
-
-          <div class="stack-sm">
-            <div style="font-size:12px; color:var(--fg-muted); font-weight:550;">Test with a messy offline instrument output (or drop your own local CSV/TXT below):</div>
-            <div style="display:flex; flex-wrap:wrap; gap:8px;">
-              <button type="button" data-preset="keithley" class="btn preset-btn mono">1. keithley_2450_IV_messy.txt</button>
-              <button type="button" data-preset="lcr" class="btn preset-btn mono">2. keysight_LCR_Cp_freq.csv</button>
-              <button type="button" data-preset="photo" class="btn preset-btn mono">3. Mobile QR Photo + Voice Note</button>
-            </div>
-          </div>
-
-          <label for="raw-file-input" id="dropzone-box" class="dropzone">
-            <input id="raw-file-input" type="file" accept=".csv,.txt,.dat,.tsv" class="hidden" />
-            <div style="font-weight:600; font-size:13px;">Drop any local .CSV / .TXT / .DAT file here or click to browse</div>
-            <div style="font-size:12px; color:var(--fg-muted); margin-top:3px;">Original raw bytes remain untouched and locked with a live SHA-256 checksum</div>
+        <div class="drop-grid">
+          <label for="file-upload" class="dropzone">
+            <input id="file-upload" type="file" accept=".csv,.txt,.dat,.tsv" class="hidden" />
+            <span style="font-size:13px; font-weight:600;">Drop any .csv / .txt file here or click to choose</span>
+            <span style="font-size:12px; color:var(--muted-foreground); margin-top:3px;">Original file safely backed up ✓ (never overwritten)</span>
           </label>
 
-          <div class="stack-sm">
-            <label for="capture-voice-note" style="font-size:12px; color:var(--fg-muted); font-weight:550;">Quick Bench Note / Transcribed Voice Memo:</label>
-            <input id="capture-voice-note" type="text" class="input" style="width:100%;" value="Sample HfO2-B3 annealed 450C slow ramp 2C/min in O2, pad C2 area 1e-4 cm2, dark sweep at 298 K" />
-          </div>
-
-          <div class="stack-sm">
-            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; font-size:12px;">
-              <strong>Immutable Raw Instrument File Preview</strong>
-              <span id="sha256-readout" class="mono" style="color:var(--fg-muted);">SHA-256: computing...</span>
-            </div>
-            <pre id="raw-file-preview" class="code-box mono" style="margin:0;"></pre>
-          </div>
-        </div>
-
-        <div class="col-5 card stack-md">
-          <div class="card-header" style="margin-bottom:4px;">
-            <div>
-              <h3 class="card-title">Agentic Ingestion &amp; Schema Discovery</h3>
-              <p class="card-desc">Strips vendor headers, infers units, and links active booking.</p>
-            </div>
-            <span class="badge tint-success mono">Auto-Parsed</span>
-          </div>
-
-          <div class="stack-sm">
-            <div class="section-label">Extracted Searchable Parameters (JSONB)</div>
-            <div id="extracted-fields-grid" class="grid-2"></div>
-          </div>
-
-          <div class="stack-sm">
-            <div class="section-label">Cleaned Numeric Columns Ready for SciPy</div>
-            <div id="cleaned-table-preview" class="table-wrap"></div>
-          </div>
-
-          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding-top:6px;">
-            <span style="font-size:12px; color:var(--fg-muted);">Human-approved before committing.</span>
-            <button id="btn-approve-ingest" type="button" class="btn btn-primary">Approve &amp; Run SciPy Fit →</button>
+          <div class="stack-sm" style="display:flex; flex-direction:column; justify-content:center;">
+            <div style="font-size:12px; color:var(--muted-foreground); font-weight:550;">Or try a 1-click example:</div>
+            <button type="button" data-demo="iv" class="btn demo-btn" style="justify-content:flex-start;">• Voltage–Current sweep file</button>
+            <button type="button" data-demo="lcr" class="btn demo-btn" style="justify-content:flex-start;">• Capacitance vs. Frequency file</button>
+            <button type="button" data-demo="photo" class="btn demo-btn" style="justify-content:flex-start;">• Phone photo of screen + voice note</button>
           </div>
         </div>
       </div>
-    </section>
 
-    <!-- ===================================================================
-         STAGE 3: MARKDOWN NOTEBOOK & VERIFIABLE SCIPY CURVE FITTING
-         =================================================================== -->
-    <section id="stage-fit" class="hidden stack-lg">
-      <div class="grid-12">
-        <!-- Markdown Editor -->
-        <div class="col-5 card stack-md" style="display:flex; flex-direction:column;">
-          <div class="card-header" style="margin-bottom:0;">
-            <div>
-              <h2 class="card-title">Markdown Entry (Obsidian-Compatible)</h2>
-              <p class="card-desc">Plain `.md` with `[[wikilinks]]`, backlinks &amp; version history.</p>
-            </div>
-            <div style="display:flex; flex-wrap:wrap; gap:6px;">
-              <button id="btn-entry-privacy" type="button" class="btn mono">Private Draft (Only You)</button>
-              <button id="btn-toggle-md-preview" type="button" class="btn">Preview View</button>
-            </div>
+      <!-- Visual Note + Plot Side by Side -->
+      <div class="split-12">
+
+        <!-- Left: Apple-Notes-Style Entry -->
+        <div class="span-5 card stack-md" style="display:flex; flex-direction:column;">
+          <div class="row-between">
+            <span style="font-size:12px; color:var(--muted-foreground);">Today · 2:45 PM</span>
+            <button id="btn-privacy" type="button" class="btn pill">Private to me</button>
           </div>
 
-          <label for="md-editor" class="sr-only">Markdown Note Content</label>
-          <textarea id="md-editor" rows="15" class="textarea mono" style="width:100%; flex:1; line-height:1.55;"></textarea>
-          <div id="md-rendered" class="hidden subtle-box" style="flex:1; font-size:12.5px; line-height:1.6;"></div>
+          <label for="note-title" class="sr-only">Experiment Title</label>
+          <input id="note-title" type="text" class="title-input" value="450 °C slow-heating test on HfO2 film" />
 
-          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; font-size:12px; color:var(--fg-muted);">
-            <span>Links: <strong class="mono" style="color:var(--fg);">[[Sample-HfO2-B3]]</strong> · <strong class="mono" style="color:var(--fg);">[[Keithley-2450]]</strong></span>
-            <span class="mono">v3 · SHA-256 Locked</span>
+          <div class="stack-sm">
+            <div style="font-size:12px; color:var(--muted-foreground);">Auto-detected details:</div>
+            <div id="friendly-tags" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+          </div>
+
+          <div class="stack-sm" style="flex:1; display:flex; flex-direction:column;">
+            <label for="note-body" style="font-size:12px; color:var(--muted-foreground);">Notes &amp; observations:</label>
+            <textarea id="note-body" rows="7" class="textarea" style="width:100%; flex:1; line-height:1.55;">Heated Sample HfO2-B3 slowly at 2 °C/min to 450 °C in oxygen, then measured dark current on pad C2 at room temperature.
+
+The film looks smooth under the microscope — none of the cracking we saw on Friday's fast 500 °C run.</textarea>
+          </div>
+
+          <div class="row-between" style="padding-top:4px; font-size:12px;">
+            <button id="btn-open-papers" type="button" class="link-btn">Saved papers for this sample (3)</button>
+            <span style="color:var(--muted-foreground);">Saved automatically ✓</span>
           </div>
         </div>
 
-        <!-- Deterministic SciPy Curve Fitting -->
-        <div class="col-7 card stack-md">
-          <div class="card-header" style="margin-bottom:0;">
+        <!-- Right: Plot + 4 On-Click Co-Researcher Agent Buttons -->
+        <div class="span-7 card stack-md">
+          <div class="row-between">
             <div>
-              <h2 class="card-title">Sandboxed SciPy Curve Fit &amp; Lab Memory Diff</h2>
-              <p class="card-desc">Zero LLM math guessing — exact numerical fit with residuals and inspectable Python code.</p>
+              <h3 style="font-size:14px; font-weight:650;">Plot &amp; Curve Fit</h3>
+              <p id="fit-quality-line" style="font-size:12px; color:var(--muted-foreground);">Trap-assisted conduction · 99.9% match</p>
             </div>
             <div style="display:flex; align-items:center; gap:6px;">
-              <label for="fit-model-select" style="font-size:12px; color:var(--fg-muted);">Model:</label>
-              <select id="fit-model-select" class="select select-compact">
-                <option value="poole_frenkel">Poole-Frenkel Trap Conduction</option>
-                <option value="linear">Linear Ohmic Fit (Low-Field Check)</option>
-                <option value="power">Space-Charge Power Law (I ∝ V^m)</option>
+              <label for="simple-fit-select" style="font-size:12px; color:var(--muted-foreground);">Curve fit:</label>
+              <select id="simple-fit-select" class="select" style="padding:4px 9px; font-size:12px;">
+                <option value="pf">Trap Conduction (Best match)</option>
+                <option value="linear">Straight Line (Ohmic)</option>
+                <option value="power">Power-Law Curve</option>
               </select>
             </div>
           </div>
 
-          <div id="fit-metrics-strip" class="grid-4"></div>
+          <div id="key-numbers" class="metrics-3"></div>
 
-          <div class="subtle-box" style="background:var(--bg); padding:10px;">
-            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; font-size:12px; margin-bottom:4px;">
-              <strong id="plot-title-label">Measured Data vs. Deterministic Fit Curve</strong>
-              <span id="plot-hover-readout" class="mono" style="color:var(--fg-muted);">Hover or tap points to inspect</span>
-            </div>
-            <svg id="scipy-plot-svg" viewBox="0 0 620 270" style="width:100%; height:auto; display:block; user-select:none;" role="img" aria-label="Scientific curve fit and residuals plot"></svg>
+          <div style="border:1px solid var(--border); border-radius:9px; padding:10px; background:var(--background);">
+            <svg id="clean-plot-svg" viewBox="0 0 580 205" style="width:100%; height:auto; display:block;" role="img" aria-label="Measurement plot and best-fit curve"></svg>
+            <div id="point-readout" style="font-size:12px; color:var(--muted-foreground); text-align:right; padding-top:4px;">Tap or hover any point to read exact numbers</div>
           </div>
 
-          <div id="past-run-alert" class="subtle-box tint-success" style="font-size:12px;"></div>
-
-          <div class="stack-sm">
-            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
-              <button id="btn-toggle-python" type="button" class="btn mono">{ } View Executed Python / SciPy Script</button>
-              <button id="btn-goto-lit" type="button" class="btn btn-primary">Benchmark Result vs. Literature →</button>
+          <!-- 4 ON-CLICK CO-RESEARCHER AGENT OPTIONS -->
+          <div class="stack-sm" style="padding-top:2px;">
+            <div class="row-between" style="font-size:12px;">
+              <strong>Ask Co-Researcher Agent (runs on click only):</strong>
+              <span style="color:var(--muted-foreground);">Verified math &amp; real papers</span>
             </div>
-            <pre id="python-code-drawer" class="hidden code-box mono" style="margin:0;"></pre>
+            <div id="bench-agent-btns" style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button type="button" data-agent="suggest" aria-pressed="false" class="btn pill agent-chip">1. Suggest Best Fit</button>
+              <button type="button" data-agent="explain" aria-pressed="true" class="btn pill agent-chip">2. Explain Result &amp; Past Runs</button>
+              <button type="button" data-agent="papers" aria-pressed="false" class="btn pill agent-chip">3. Compare with Papers</button>
+              <button type="button" data-agent="next" aria-pressed="false" class="btn pill agent-chip">4. Advise Next Experiment</button>
+            </div>
+
+            <div id="bench-agent-card" class="soft-primary stack-sm" style="padding:12px 14px; font-size:12.5px; line-height:1.55;"></div>
+          </div>
+
+          <div class="row-between" style="padding-top:2px;">
+            <button id="btn-verify-math" type="button" class="muted-link">Verify exact equation &amp; raw readings</button>
+            <button id="btn-add-to-daily" type="button" class="link-btn">Include in Today's Daily Report →</button>
+          </div>
+          <pre id="math-drawer" class="hidden mono" style="margin:0; padding:11px; border-radius:8px; border:1px solid var(--border); background:var(--background); font-size:12px; overflow-x:auto;"></pre>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         TAB 2: PLAN & CALENDAR (BRAINSTORM + PIVOTS WHEN THINGS GO WRONG)
+         =================================================================== -->
+    <section id="tab-plan" class="hidden stack-lg">
+      <div class="card stack-sm">
+        <h2 style="font-size:14px; font-weight:650;">Tell the Agent what you want to plan or adjust</h2>
+        <div class="bar-row">
+          <label for="simple-goal" class="sr-only">Research goal</label>
+          <input id="simple-goal" type="text" class="input" style="flex:1; min-width:0;"
+                 value="Brainstorm a 1-week plan to find the lowest-leakage annealing temperature (350–500 °C) for HfO2 films" />
+          <button id="btn-suggest-plan" type="button" class="btn btn-primary" style="padding:8px 16px;">Brainstorm Schedule</button>
+        </div>
+      </div>
+
+      <div class="split-12">
+        <div class="span-7 card stack-md">
+          <div class="row-between" style="padding-bottom:10px; border-bottom:1px solid var(--card-border);">
+            <div>
+              <h3 style="font-size:14px; font-weight:650;">Living Schedule &amp; Instrument Bookings</h3>
+              <p style="font-size:12px; color:var(--muted-foreground);">Extend or shift any step — downstream bookings adjust automatically.</p>
+            </div>
+            <button id="btn-push-day" type="button" class="btn">Extend / Push +1 day</button>
+          </div>
+          <div id="simple-calendar-list" class="stack-sm"></div>
+        </div>
+
+        <div class="span-5 stack-lg">
+          <div class="card stack-md">
+            <div>
+              <span class="soft-warning" style="display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:550;">Friday's 500 °C run had 42× higher leakage</span>
+              <h3 style="font-size:14px; font-weight:650; margin-top:8px;">Something went wrong? Pick a pivot plan:</h3>
+              <p style="font-size:12px; color:var(--muted-foreground); margin-top:2px;">Agent checked your curve against saved papers: fast heating cracked the film. Pick a backup branch below:</p>
+            </div>
+            <div id="simple-pivots" class="stack-sm"></div>
+          </div>
+
+          <div class="card stack-sm">
+            <h3 class="col-heading">Saved Story of Why You Pivoted</h3>
+            <ul id="simple-history" style="list-style:none; margin:0; padding:0; font-size:12px;" class="stack-sm"></ul>
           </div>
         </div>
       </div>
     </section>
 
     <!-- ===================================================================
-         STAGE 4: SAMPLE-AWARE LITERATURE BENCHMARKING AGENT
+         TAB 3: DAILY SUMMARY + TOMORROW'S PLAN & CUSTOM CHERRY-PICK REPORTS
          =================================================================== -->
-    <section id="stage-lit" class="hidden stack-lg">
+    <section id="tab-summary" class="hidden stack-lg">
+
+      <div id="pi-request-banner" class="soft-warning row-between" style="padding:12px 14px; font-size:12.5px;">
+        <div>
+          <strong>Daily Check-In / PI Update Request:</strong>
+          Dr. Pfleger (PI) asked for a quick update on <em>HfO2 Dielectric Films</em> — and your end-of-day summary + tomorrow's plan is ready. Review what to include below, or skip today.
+        </div>
+        <button id="btn-not-today" type="button" class="btn" style="background:var(--card);">Not Today (Keep Private)</button>
+      </div>
+
+      <div class="split-12">
+        <div class="span-5 card stack-md no-print">
+          <div>
+            <h2 style="font-size:14px; font-weight:650;">Daily, Weekly, or Custom Report</h2>
+            <p style="font-size:12px; color:var(--muted-foreground);">Pick a time range and check only the runs &amp; sections you want included.</p>
+          </div>
+
+          <div class="stack-sm">
+            <div style="font-size:12px; color:var(--muted-foreground); font-weight:550;">1. Report window:</div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button type="button" data-period="today" class="btn btn-primary period-btn">Today + Tomorrow's Plan</button>
+              <button type="button" data-period="yesterday" class="btn period-btn">Yesterday</button>
+              <button type="button" data-period="week" class="btn period-btn">Last Week</button>
+              <button type="button" data-period="custom" class="btn period-btn">Custom Dates</button>
+            </div>
+            <div id="simple-dates" class="hidden" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; padding-top:4px;">
+              <input id="s-from" type="date" value="2026-11-30" class="input" style="font-size:12px;" />
+              <input id="s-to" type="date" value="2026-12-07" class="input" style="font-size:12px;" />
+            </div>
+          </div>
+
+          <div class="stack-sm">
+            <div style="font-size:12px; color:var(--muted-foreground); font-weight:550;">2. Select runs to include (test runs unchecked):</div>
+            <div id="simple-run-checks" class="stack-sm"></div>
+          </div>
+
+          <div class="stack-sm">
+            <div style="font-size:12px; color:var(--muted-foreground); font-weight:550;">3. Sections to include:</div>
+            <div id="simple-sec-checks" class="stack-sm" style="font-size:12.5px;">
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" data-inc="lit" checked style="accent-color:var(--primary);" /><span>Comparison with published papers</span></label>
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" data-inc="pivot" checked style="accent-color:var(--primary);" /><span>Issues &amp; pivot decisions</span></label>
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" data-inc="tomorrow" checked style="accent-color:var(--primary);" /><span>Tomorrow's / Next plan</span></label>
+            </div>
+          </div>
+
+          <div class="stack-sm" style="padding-top:8px; border-top:1px solid var(--card-border);">
+            <label for="report-agent-input" style="font-size:12px; color:var(--muted-foreground); font-weight:550;">Or tell the Agent how to tailor it:</label>
+            <div style="display:flex; gap:6px;">
+              <input id="report-agent-input" type="text" class="input" style="flex:1; min-width:0; font-size:12px;" placeholder="e.g., Make it 3 short bullets for a quick message" />
+              <button id="btn-tailor-report" type="button" class="btn">Rewrite</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="span-7 card stack-md" style="display:flex; flex-direction:column;">
+          <div class="row-between no-print" style="padding-bottom:10px; border-bottom:1px solid var(--card-border);">
+            <div>
+              <h3 style="font-size:14px; font-weight:650;">Review &amp; Edit Before Sharing</h3>
+              <p style="font-size:12px; color:var(--muted-foreground);">Nothing is sent to your PI until you click Share.</p>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button id="btn-s-copy" type="button" class="btn">Copy</button>
+              <button id="btn-s-pdf" type="button" class="btn">Save PDF</button>
+              <button id="btn-s-send" type="button" class="btn btn-primary">Approve &amp; Share with PI</button>
+            </div>
+          </div>
+          <label for="simple-summary-text" class="sr-only">Report text</label>
+          <textarea id="simple-summary-text" rows="16" class="textarea" style="width:100%; flex:1; line-height:1.55;"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         TAB 4: PI AGENT ONBOARDING + DRAG-AND-CONNECT VISUAL LAB MAP
+         =================================================================== -->
+    <section id="tab-team" class="hidden stack-lg">
+
       <div class="card stack-md">
-        <div class="card-header" style="margin-bottom:0;">
+        <div class="row-between">
           <div>
-            <h2 class="card-title">Sample-Grounded Literature Benchmark (<span id="lit-sample-label" class="mono">[[Sample-HfO2-B3]]</span>)</h2>
-            <p class="card-desc">Benchmarks your fitted SciPy numbers directly against attached Sample Shelf PDFs and verified OpenAlex / Semantic Scholar DOIs.</p>
+            <h2 style="font-size:14px; font-weight:650;">Tell the Agent who to add, their topic, and instrument access</h2>
+            <p style="font-size:12px; color:var(--muted-foreground);">Type in plain English — the Agent wires the visual map below so you can verify at a glance or drag to adjust.</p>
           </div>
-          <div style="display:flex; flex-wrap:wrap; gap:8px;">
-            <button id="btn-insert-lit-md" type="button" class="btn">+ Insert Table into Markdown Entry</button>
-            <button id="btn-goto-report" type="button" class="btn btn-primary">Build Custom Report →</button>
-          </div>
+          <span class="soft-primary" style="padding:3px 11px; border-radius:999px; font-size:12px; font-weight:550;">PI / Lab Manager View</span>
         </div>
 
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Parameter</th>
-                <th>Your Measured Fit</th>
-                <th>Published Range</th>
-                <th>Verified Citation (DOI / Sample PDF)</th>
-                <th>Verdict</th>
-              </tr>
-            </thead>
-            <tbody id="lit-benchmark-tbody"></tbody>
-          </table>
+        <div class="bar-row">
+          <label for="pi-agent-cmd" class="sr-only">Agent onboarding command</label>
+          <input id="pi-agent-cmd" type="text" class="input" style="flex:1; min-width:0;"
+                 placeholder="e.g., Add Ambika as PhD on Polymer Spectroscopy with access to UV-Vis and Shared XRD" />
+          <button id="btn-run-pi-agent" type="button" class="btn btn-primary" style="padding:8px 16px;">Let Agent Connect</button>
         </div>
 
-        <div class="grid-2">
-          <div class="subtle-box stack-sm" style="font-size:12px;">
-            <strong>Physical Synthesis: Agreement &amp; Deviation Analysis</strong>
-            <p id="lit-interpretation-text" style="color:var(--fg-muted); line-height:1.55;"></p>
-          </div>
-          <div class="subtle-box tint-info stack-sm" style="font-size:12px;">
-            <strong>Suggested Next Confirmatory Experiment</strong>
-            <p style="line-height:1.55;">Run variable-temperature I-V sweeps (300 K → 420 K in 25 K steps on <span class="mono">Keithley-2450 + Hotchuck</span>) to extract thermal activation slope and confirm Poole-Frenkel trap barrier φ_t = 0.68 eV.</p>
-            <div>
-              <button id="btn-add-followup-step" type="button" class="btn btn-primary">+ Schedule Step on Living Calendar</button>
-            </div>
-          </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:12px;">
+          <span style="color:var(--muted-foreground);">Try an example:</span>
+          <button type="button" data-cmd="Add Ambika as PhD on Polymer Spectroscopy with UV-Vis and Shared XRD access" class="btn pill pi-example-btn">
+            + Add PhD (Ambika → Polymers + XRD)
+          </button>
+          <button type="button" data-cmd="Add Katerina as Technician managing Keithley Sourcemeter and Keysight LCR" class="btn pill pi-example-btn">
+            + Add Technician (Katerina → Manages Setups)
+          </button>
+          <button type="button" data-cmd="Add Dr. Kalina as Outside User with booking-only access to Shared XRD" class="btn pill pi-example-btn">
+            + Add Outside Booker (XRD only)
+          </button>
+        </div>
+
+        <div id="agent-proposal-bar" class="hidden soft-success row-between" style="padding:10px 13px; font-size:12px;">
+          <span id="agent-proposal-text"></span>
+          <button id="btn-confirm-proposal" type="button" class="btn btn-primary">Confirm &amp; Send Invite ✓</button>
         </div>
       </div>
-    </section>
 
-    <!-- ===================================================================
-         STAGE 5: CUSTOM-RANGE & CHERRY-PICKED REPORT BUILDER
-         =================================================================== -->
-    <section id="stage-report" class="hidden stack-lg">
-      <div class="grid-12">
-        <div class="col-5 card stack-md no-print">
+      <!-- 3-Column Interactive Drag-and-Connect Map -->
+      <div class="card stack-md">
+        <div class="row-between" style="padding-bottom:10px; border-bottom:1px solid var(--card-border);">
           <div>
-            <h2 class="card-title">Custom-Range &amp; Cherry-Picked Report Builder</h2>
-            <p class="card-desc">Generate reports for Yesterday, Last Week, or any Custom Range — and select exactly what goes in.</p>
+            <h3 style="font-size:14px; font-weight:650;">Visual Drag-and-Connect Team &amp; Access Map</h3>
+            <p style="font-size:12px; color:var(--muted-foreground);">
+              <strong>Drag</strong> any person onto a Topic or Instrument to connect/disconnect — or <strong>click</strong> a person, then click any card to toggle a wire.
+            </p>
           </div>
+          <div style="display:flex; align-items:center; gap:14px; font-size:12px; color:var(--muted-foreground);">
+            <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:14px; height:2.5px; background:var(--primary); display:inline-block;"></span> Researcher Access</span>
+            <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:14px; height:2.5px; background:var(--warning); display:inline-block;"></span> Technician Manages</span>
+          </div>
+        </div>
 
-          <div class="stack-sm">
-            <div class="section-label">1. Time Window</div>
-            <div style="display:flex; flex-wrap:wrap; gap:6px;">
-              <button type="button" data-range="yesterday" class="btn range-btn">Yesterday</button>
-              <button type="button" data-range="week" class="btn btn-primary range-btn">Last Week (7d)</button>
-              <button type="button" data-range="custom" class="btn range-btn">Custom Range</button>
-            </div>
-            <div id="custom-date-row" class="hidden grid-2" style="padding-top:4px;">
-              <div>
-                <label for="date-from" style="display:block; font-size:12px; color:var(--fg-muted);">From</label>
-                <input id="date-from" type="date" value="2026-11-30" class="input mono" style="width:100%;" />
+        <div class="map-scroll">
+          <div id="visual-map-stage" class="map-stage">
+            <svg id="map-wires-svg" class="map-wires"></svg>
+            <div class="map-cols">
+              <div class="stack-sm">
+                <div class="col-heading">1. People &amp; Roles</div>
+                <div id="col-people" class="stack-sm"></div>
               </div>
-              <div>
-                <label for="date-to" style="display:block; font-size:12px; color:var(--fg-muted);">To</label>
-                <input id="date-to" type="date" value="2026-12-07" class="input mono" style="width:100%;" />
+              <div class="stack-sm">
+                <div class="col-heading">2. Research Topics</div>
+                <div id="col-topics" class="stack-sm"></div>
+              </div>
+              <div class="stack-sm">
+                <div class="col-heading">3. Lab Instruments</div>
+                <div id="col-instruments" class="stack-sm"></div>
               </div>
             </div>
           </div>
-
-          <div class="stack-sm">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span class="section-label">2. Cherry-Pick Runs</span>
-              <span style="font-size:11.5px; color:var(--fg-muted);">Noisy scratch tests unchecked</span>
-            </div>
-            <div id="report-entries-checklist" class="stack-sm"></div>
-          </div>
-
-          <div class="stack-sm">
-            <div class="section-label">3. Sections to Include</div>
-            <div id="report-sections-checklist" class="grid-2">
-              <label class="check-item"><input type="checkbox" data-sec="fits" checked /><span>SciPy Fit Metrics</span></label>
-              <label class="check-item"><input type="checkbox" data-sec="lit" checked /><span>Literature Table</span></label>
-              <label class="check-item"><input type="checkbox" data-sec="pivots" checked /><span>Pivot Decisions</span></label>
-              <label class="check-item"><input type="checkbox" data-sec="next" checked /><span>Upcoming Calendar</span></label>
-              <label class="check-item" style="grid-column: 1 / -1;"><input type="checkbox" data-sec="hashes" /><span>Raw File SHA-256 Provenance Hashes</span></label>
-            </div>
-          </div>
         </div>
 
-        <div class="col-7 card stack-md" style="display:flex; flex-direction:column;">
-          <div class="card-header no-print" style="margin-bottom:0;">
-            <div>
-              <h3 class="card-title">Generated Research Report (Editable Draft)</h3>
-              <p class="card-desc">Edit freely before exporting to Markdown/PDF or sharing with your PI.</p>
-            </div>
-            <div style="display:flex; flex-wrap:wrap; gap:6px;">
-              <button id="btn-copy-report" type="button" class="btn">Copy Markdown</button>
-              <button id="btn-print-report" type="button" class="btn">Print / PDF</button>
-              <button id="btn-share-pi" type="button" class="btn btn-primary">Approve &amp; Share with PI</button>
-            </div>
-          </div>
-
-          <label for="report-output" class="sr-only">Editable Report Output</label>
-          <textarea id="report-output" rows="20" class="textarea mono" style="width:100%; flex:1; line-height:1.55;"></textarea>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================================================================
-         ROLE VIEW: TECHNICIAN / SETUP MANAGER CONSOLE
-         =================================================================== -->
-    <section id="role-technician" class="hidden stack-lg">
-      <div class="subtle-box tint-info" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; font-size:12.5px;">
-        <div>
-          <strong>Privacy Boundary Active (Technician / Setup Manager View):</strong>
-          Private sample compositions, raw curves, and unshared PhD/Postdoc drafts stay completely hidden. You manage setup availability, QR labels, booking follow-ups, and external access.
-        </div>
-        <button type="button" class="btn btn-back-researcher">← Return to PhD / Postdoc Bench</button>
+        <div id="person-rule-inspector" class="soft-box row-between" style="padding:11px 14px; font-size:12px;"></div>
       </div>
 
-      <div class="grid-12">
-        <div class="col-7 card stack-md">
-          <div class="card-header" style="margin-bottom:0;">
-            <div>
-              <h2 class="card-title">Registered Setups, QR Stickers &amp; Maintenance Control</h2>
-              <p class="card-desc">Toggle maintenance blocks (auto-notifies affected calendar slots) or print instrument QR stickers.</p>
-            </div>
-            <span class="badge mono">4 Lab Setups</span>
-          </div>
-          <div id="tech-setups-list" class="stack-sm"></div>
-        </div>
-
-        <div class="col-5 stack-lg">
-          <div class="card stack-md">
-            <div class="card-header" style="margin-bottom:0;">
-              <div>
-                <h3 class="card-title">Booking → Data Follow-Up Log</h3>
-                <p class="card-desc">Shows slot compliance only — never private experiment content.</p>
-              </div>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr><th>User</th><th>Setup</th><th>Data Status</th></tr>
-                </thead>
-                <tbody id="tech-usage-tbody"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="card stack-sm">
-            <div class="section-label">Shared Setup Outside-Lab Requests</div>
-            <div id="tech-outside-req" class="subtle-box stack-sm" style="font-size:12px;">
-              <div style="display:flex; justify-content:space-between; gap:8px;">
-                <strong>Dr. L. Kalina (Polymer Dept)</strong>
-                <span id="outside-req-badge" class="badge tint-warning mono">Pending</span>
-              </div>
-              <div style="color:var(--fg-muted);">Requests booking access to <span class="mono">Bruker-D8-XRD</span> (2 slots/week). Their raw data remains isolated in their own lab's notebook.</div>
-              <div style="display:flex; gap:6px; padding-top:2px;">
-                <button id="btn-approve-outside" type="button" class="btn btn-primary">Approve Booking Access</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================================================================
-         ROLE VIEW: PI / DEPARTMENT HEAD OVERVIEW
-         =================================================================== -->
-    <section id="role-pi" class="hidden stack-lg">
-      <div class="subtle-box tint-success" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; font-size:12.5px;">
-        <div>
-          <strong>Scientist-First Governance (PI / Dept Head View):</strong>
-          Only entries explicitly marked <em>Shared with Lab</em> and member-approved <em>Cherry-Picked Reports</em> appear here — noisy calibration tests and early scratch drafts never clutter your inbox.
-        </div>
-        <button type="button" class="btn btn-back-researcher">← Return to PhD / Postdoc Bench</button>
-      </div>
-
-      <div class="grid-12">
-        <div class="col-7 card stack-md">
-          <div class="card-header" style="margin-bottom:0;">
-            <div>
-              <h2 class="card-title">Member Progress &amp; Cherry-Picked Reports Inbox</h2>
-              <p class="card-desc">Review verified results, active pivots, or request an AI-assisted update (always human-approved by the researcher before sending).</p>
-            </div>
-            <button id="btn-pi-request-update" type="button" class="btn btn-primary">Request Update from Team</button>
-          </div>
-          <div id="pi-reports-inbox" class="stack-sm"></div>
-        </div>
-
-        <div class="col-5 stack-lg">
-          <div class="card stack-md">
-            <div class="card-header" style="margin-bottom:0;">
-              <div>
-                <h3 class="card-title">Shared Equipment Utilization (7d)</h3>
-                <p class="card-desc">Department &amp; grant reporting rollup across setups.</p>
-              </div>
-            </div>
-            <div class="stack-sm" style="font-size:12px;">
-              <div class="subtle-box" style="display:flex; justify-content:space-between;"><span><strong class="mono">Keithley-2450</strong> · Probe Station</span><span class="mono">78% (14 runs logged)</span></div>
-              <div class="subtle-box" style="display:flex; justify-content:space-between;"><span><strong class="mono">Keysight-E4980A</strong> · Precision LCR</span><span class="mono">64% (9 runs logged)</span></div>
-              <div class="subtle-box" style="display:flex; justify-content:space-between;"><span><strong class="mono">Bruker-D8-XRD</strong> · Shared Facility</span><span class="mono">52% (2 outside labs)</span></div>
-            </div>
-          </div>
-
-          <div class="card stack-sm">
-            <div class="section-label">Graduating PhD / Postdoc Handover Protection</div>
-            <div class="subtle-box stack-sm" style="font-size:12px;">
-              <div><strong>Zero Lost Lab Memory:</strong> When a PhD defends or a Postdoc moves on, raw SHA-256 files, `[[Sample]]` lineages, and pivot trees stay searchable in the lab archive, while the researcher exports a personal plain-Markdown + CSV bundle in 1 click.</div>
-              <div><span class="badge tint-info mono">Phase 2 Role Matrix Ready</span></div>
-            </div>
-          </div>
-        </div>
-      </div>
     </section>
 
   </main>
 
-  <!-- Modal: 60-Second Frictionless Onboarding & Lab Invite -->
-  <div id="modal-onboard" class="modal-backdrop hidden no-print">
-    <div class="modal-card stack-md">
-      <div style="display:flex; align-items:center; justify-content:space-between; padding-bottom:8px; border-bottom:1px solid var(--border-subtle);">
-        <h3 class="card-title">60-Second Bottom-Up Onboarding &amp; Roles</h3>
-        <button id="btn-close-onboard" type="button" class="btn">Close</button>
-      </div>
-      <div class="subtle-box stack-sm" style="font-size:12px;">
-        <strong>1. Zero-Bureaucracy Solo Start (MVP Default):</strong>
-        <div style="color:var(--fg-muted);">Any PhD, Postdoc, or PI signs in with Google/Email and gets an instant personal Markdown + SciPy notebook in 10 seconds — no IT ticket or department approval needed to start.</div>
-      </div>
-      <div class="subtle-box stack-sm" style="font-size:12px;">
-        <strong>2. Invite Labmates via Magic Link:</strong>
-        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;">
-          <label for="invite-role-select" class="sr-only">Invite Role</label>
-          <select id="invite-role-select" class="select select-compact" style="flex:1; min-width:170px;">
-            <option value="Member (PhD / Postdoc)">Member — PhD / Postdoc (MVP Active)</option>
-            <option value="Lab Admin (PI / Lab Manager)">Lab Admin — PI / Manager (MVP Active)</option>
-            <option value="Technician / Setup Steward">Technician / Setup Steward (Phase 2)</option>
-            <option value="Outside Lab Booker">Outside Setup Booker — Booking Only (MVP)</option>
-            <option value="Department Head (Rollup)">Department Head — Facility Rollup (Phase 2)</option>
-          </select>
-          <button id="btn-copy-invite" type="button" class="btn btn-primary">Copy Invite Link</button>
-        </div>
-        <div id="invite-link-preview" class="mono" style="font-size:11.5px; color:var(--primary); padding-top:2px;">
-          https://labnote.app/join/oxide-spectroscopy-lab?role=member
-        </div>
-      </div>
-    </div>
-  </div>
+  <!-- Toast -->
+  <div id="toast" class="toast hidden no-print" role="status" aria-live="polite"></div>
 
-  <!-- Toast Notification -->
-  <div id="toast-banner" class="toast hidden no-print" role="status" aria-live="polite"></div>
-
-  <!-- Modal: Sample Reference Shelf -->
-  <div id="modal-shelf" class="modal-backdrop hidden no-print">
-    <div class="modal-card stack-md">
-      <div style="display:flex; align-items:center; justify-content:space-between; padding-bottom:8px; border-bottom:1px solid var(--border-subtle);">
-        <h3 class="card-title">Sample Reference Shelf · <span id="shelf-sample-title" class="mono">[[Sample-HfO2-B3]]</span></h3>
-        <button id="btn-close-shelf" type="button" class="btn">Close</button>
+  <!-- Modal -->
+  <div id="simple-modal" class="modal-bg hidden no-print">
+    <div class="modal-box stack-md">
+      <div class="row-between" style="padding-bottom:8px; border-bottom:1px solid var(--card-border);">
+        <h3 id="modal-title" style="font-size:14px; font-weight:650;">Details</h3>
+        <button id="btn-close-modal" type="button" class="btn">Close</button>
       </div>
-      <p style="font-size:12px; color:var(--fg-muted);">Attached papers &amp; DOIs automatically ground the Brainstorm Planner and Literature Benchmark Agent (zero fabricated citations).</p>
-      <ul id="shelf-list" style="list-style:none; margin:0; padding:0;" class="stack-sm"></ul>
-      <div style="display:flex; gap:8px; padding-top:4px;">
-        <label for="new-doi-input" class="sr-only">Add DOI or Paper Title</label>
-        <input id="new-doi-input" type="text" class="input" style="flex:1; min-width:0;" placeholder="Add DOI or paper title (e.g., 10.1063/1.1361065 - Robertson band offsets)" />
-        <button id="btn-add-doi" type="button" class="btn btn-primary">Attach</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Printable Setup QR Sticker -->
-  <div id="modal-qr" class="modal-backdrop hidden no-print">
-    <div class="modal-card stack-md" style="max-width:400px;">
-      <div style="display:flex; align-items:center; justify-content:space-between; padding-bottom:8px; border-bottom:1px solid var(--border-subtle);">
-        <h3 class="card-title">Printable Instrument QR Sticker</h3>
-        <button id="btn-close-qr" type="button" class="btn">Close</button>
-      </div>
-      <div class="subtle-box" style="display:flex; align-items:center; gap:14px; background:var(--bg);">
-        <svg viewBox="0 0 90 90" style="width:82px; height:82px; flex-shrink:0; border:1px solid var(--border); border-radius:6px; padding:4px; background:#fff;" aria-label="Setup QR Code">
-          <rect width="90" height="90" fill="#ffffff"/>
-          <path fill="#111111" d="M6,6 h24 v24 h-24 z M10,10 v16 h16 v-16 z M14,14 h8 v8 h-8 z
-            M60,6 h24 v24 h-24 z M64,10 v16 h16 v-16 z M68,14 h8 v8 h-8 z
-            M6,60 h24 v24 h-24 z M10,64 v16 h16 v-16 z M14,68 h8 v8 h-8 z
-            M36,10 h6 v6 h-6 z M46,10 h8 v6 h-8 z M36,22 h12 v6 h-12 z
-            M10,36 h12 v6 h-12 z M28,36 h10 v10 h-10 z M44,34 h6 v14 h-6 z M56,38 h14 v6 h-14 z M76,36 h8 v12 h-8 z
-            M10,48 h6 v6 h-6 z M22,48 h8 v6 h-8 z M36,52 h16 v6 h-16 z M58,50 h10 v10 h-10 z
-            M36,64 h8 v8 h-8 z M50,66 h14 v6 h-14 z M70,64 h14 v8 h-14 z M42,76 h18 v8 h-18 z M66,76 h18 v8 h-18 z"/>
-        </svg>
-        <div style="min-width:0;">
-          <div class="mono" style="font-weight:700; font-size:12.5px;">SETUP: KEITHLEY-2450</div>
-          <div style="font-size:12px; color:var(--fg-muted);">Probe Station · Bay 2 (Offline PC)</div>
-          <div class="mono" style="font-size:11.5px; color:var(--primary); margin-top:2px;">labnote.app/s/keithley-2450</div>
-        </div>
-      </div>
-      <p style="font-size:12px; color:var(--fg-muted);">Scanning this sticker with a phone camera opens your active booking (<span class="mono">Today 14:00–16:00</span>) so you can snap the LCD screen or upload USB data immediately.</p>
-      <button id="btn-simulate-qr-scan" type="button" class="btn btn-primary" style="width:100%; padding:9px 12px;">
-        Simulate Phone QR Scan → Open Mobile Capture
-      </button>
+      <div id="modal-body" class="stack-sm" style="font-size:12.5px; line-height:1.55;"></div>
     </div>
   </div>
 
   <script>
-    // =========================================================================
-    // STATE & REALISTIC EXPERIMENTAL DATA
-    // =========================================================================
-    const state = {
-      stage: 'plan',
-      sample: 'HfO2-B3',
-      dayOffset: 0,
-      activeBranchName: 'Baseline Plan v1',
-      adoptedPivotId: null,
-      activePreset: 'keithley',
-      fitModel: 'poole_frenkel',
-      mdPreview: false,
-      reportRange: 'week',
-      rawText: '',
-      rawSha256: '',
-      dataPoints: [],
-      fitResult: { slope: 0, seSlope: 0, intercept: 0, r2: 0.9991, epsR: 18.4, modelLabel: '' },
-      shelfPapers: [
-        { doi: '10.1063/1.1361065', title: 'Wilk, Wallace & Anthony — High-κ gate dielectrics: Current status and materials properties (J. Appl. Phys. 89, 5243)', tag: 'Core Review' },
-        { doi: '10.1016/j.tsf.2014.02.041', title: 'Park et al. — Annealing temperature dependence of sol-gel HfO2 thin-film leakage & crystallization (Thin Solid Films)', tag: 'Shelf PDF' },
-        { doi: '10.1103/PhysRevB.15.2271', title: 'Poole-Frenkel trap-assisted conduction & barrier lowering in amorphous oxide films', tag: 'Theory PDF' }
-      ],
+    const app = {
+      tab: 'note',
+      demo: 'iv',
+      activeBenchAgent: 'explain',
+      privateNote: true,
+      dayShift: 0,
+      chosenPlan: null,
+      period: 'today',
+      points: [],
+      r2: 0.999,
       schedule: [
-        { id: 's1', day: 0, title: 'Spin-coat 0.2M HfO2 precursor & 150 °C soft-bake', setup: 'Wet-Bench-2', status: 'Completed', note: 'Thickness ~28 nm uniform' },
-        { id: 's2', day: 1, title: 'Baseline 350 °C O2 Anneal + Dark I-V Sweep', setup: 'Keithley-2450', status: 'Completed', note: 'Amorphous, J_leak = 1.4e-7 A/cm² @ 2V' },
-        { id: 's3', day: 2, title: '500 °C Rapid Ramp (15 °C/min) + I-V Sweep (Run #3)', setup: 'Keithley-2450', status: 'Anomaly · 42× Leakage', note: 'Abrupt breakdown & high leakage spike' },
-        { id: 's4', day: 3, title: '1 kHz–1 MHz C-V & Dielectric Dispersion Sweep', setup: 'Keysight-E4980A LCR', status: 'Booked · Data Pending', note: 'Slot reserved 14:00–16:00' },
-        { id: 's5', day: 5, title: 'Grazing-Incidence XRD Phase Check (Monoclinic vs Amorphous)', setup: 'Bruker-D8-XRD', status: 'Planned', note: 'Shared facility slot' }
+        { day: 'Wed, Dec 3', title: 'Coat HfO2 film & bake at 150 °C', equip: 'Wet Bench', status: 'Done ✓', tone: 'soft-success' },
+        { day: 'Thu, Dec 4', title: '350 °C baseline test (low leakage)', equip: 'Keithley Sourcemeter', status: 'Done ✓', tone: 'soft-success' },
+        { day: 'Fri, Dec 5', title: '500 °C fast heating — high leakage problem', equip: 'Keithley Sourcemeter', status: 'Didn\'t work', tone: 'soft-warning' },
+        { day: 'Tomorrow · 2:00 PM', title: 'Measure capacitance across frequencies (1 kHz–1 MHz)', equip: 'Keysight LCR Meter', status: 'Booked', tone: '' },
+        { day: 'Wed, Dec 9', title: 'Check crystal phase on Shared XRD', equip: 'Shared XRD', status: 'Planned', tone: '' }
       ],
-      pivots: [
-        {
-          id: 'piv-slow-ramp',
-          badge: 'Recommended Pivot',
-          title: 'Branch A: Slow-Ramp 450 °C Anneal (2 °C/min in O2) + Optical Pinhole Check',
-          reason: 'Suppresses abrupt monoclinic grain-boundary cracking while densifying the sol-gel oxide network.',
-          insertedStep: { id: 's3b', day: 3, title: '[PIVOT] 450 °C Slow-Ramp (2 °C/min) + Optical Pinhole Check + I-V', setup: 'Tube-Furnace-1 + Keithley-2450', status: 'Active Today', note: 'Inserted by Pivot A' }
-        },
-        {
-          id: 'piv-al2o3-cap',
-          badge: 'Alternative Material Fork',
-          title: 'Branch B: Bilayer HfO2 / 3 nm Al2O3 Interfacial Barrier Test',
-          reason: 'Blocks grain-boundary leakage channels while maintaining effective ε_r > 14.',
-          insertedStep: { id: 's3c', day: 3, title: '[PIVOT] Spin-coat thin AlOx cap + 450 °C anneal & I-V', setup: 'Wet-Bench-2 + Keithley-2450', status: 'Active Today', note: 'Inserted by Pivot B' }
-        },
-        {
-          id: 'piv-hysteresis',
-          badge: 'Exploratory Side-Hypothesis',
-          title: 'Branch C: Dual-Sweep Hysteresis Check (Resistive Switching / Memristor Test)',
-          reason: 'Tests whether oxygen-vacancy filaments along grain boundaries show repeatable bipolar switching.',
-          insertedStep: { id: 's3d', day: 3, title: '[PIVOT] Bipolar ±3V Compliance Hysteresis Loop (50 cycles)', setup: 'Keithley-2450', status: 'Active Today', note: 'Inserted by Pivot C' }
-        }
+      history: [
+        'Started with 350 °C and 500 °C comparison plan.',
+        'Friday: 500 °C fast heating caused micro-cracks and 42× higher leakage.'
       ],
-      lineage: [
-        { date: 'Dec 03', text: 'Created Baseline Plan v1 (5 steps mapped to Wet-Bench, Keithley-2450, Keysight-LCR, Bruker-XRD).' },
-        { date: 'Dec 05', text: 'Run #3 (500 °C rapid ramp) flagged 42× leakage anomaly vs Run #2.' }
+      runs: [
+        { id: 'r-today', period: 'today', checked: true, label: 'Today (2:45 PM): 450 °C slow-heating test — 38× lower leakage, matches published papers' },
+        { id: 'r-cal', period: 'today', checked: false, label: 'Today (1:50 PM): Blank silicon probe contact check (test run — left out)' },
+        { id: 'r-yest', period: 'yesterday', checked: true, label: 'Yesterday: Microscope inspection after 2 °C/min oxygen ramp (smooth, crack-free film)' },
+        { id: 'r-fri', period: 'week', checked: true, label: 'Friday: 500 °C fast-heating run (high leakage — triggered slow-heating pivot)' },
+        { id: 'r-thu', period: 'week', checked: true, label: 'Thursday: 350 °C baseline amorphous film current sweep' }
       ],
-      reportEntries: [
-        { id: 'r1', date: '2026-12-03', bucket: 'week', checked: true, noisy: false, title: 'Run #2: HfO2-B2 350 °C Baseline I-V (J = 1.4e-7 A/cm² @ 2V)', hash: '9a4f2c81...e31b' },
-        { id: 'r2', date: '2026-12-04', bucket: 'week', checked: false, noisy: true, title: 'Scratch Probe Contact Calibration on Dummy Si (Noisy chuck ground)', hash: '3c10b77e...09fa' },
-        { id: 'r3', date: '2026-12-05', bucket: 'week', checked: true, noisy: false, title: 'Run #3: HfO2-B2 500 °C Rapid-Ramp Failure (42× leakage jump → triggered Pivot)', hash: '7d82e19a...44c0' },
-        { id: 'r4', date: '2026-12-06', bucket: 'yesterday', checked: false, noisy: true, title: 'Open-Circuit Cable Capacitance Zeroing Test (LCR dry run)', hash: '5e21a004...88d2' },
-        { id: 'r5', date: '2026-12-06', bucket: 'yesterday', checked: true, noisy: false, title: 'Run #4: HfO2-B3 450 °C Slow-Ramp (2 °C/min) I-V & C-V Fit (φ_t = 0.68 eV, ε_r = 18.4)', hash: 'e4b912c7...61f8' }
+      selectedPersonId: 'p-arshad',
+      people: [
+        { id: 'p-arshad', name: 'M. Arshad', role: 'Postdoc', badge: 'Postdoc', ruleNote: 'Own drafts private · Sees shared topic notes · Books connected setups' },
+        { id: 'p-yadu', name: 'Y. Panthi', role: 'PhD', badge: 'PhD Student', ruleNote: 'Own drafts private · Daily/weekly summary opt-in' },
+        { id: 'p-petr', name: 'P. Toman', role: 'Technician', badge: 'Technician', ruleNote: 'Manages QR stickers, maintenance & usage logs (cannot view private notes)' }
+      ],
+      topics: [
+        { id: 't-oxide', name: 'HfO2 Oxide Dielectrics', sub: '12 runs · 3 papers' },
+        { id: 't-poly', name: 'Polymer Spectroscopy', sub: '19 runs · 5 papers' },
+        { id: 't-mem', name: 'Resistive Memory (Memristors)', sub: '6 runs · 2 papers' }
+      ],
+      instruments: [
+        { id: 'i-keithley', name: 'Keithley Sourcemeter', sub: 'Bay 2 · QR Active' },
+        { id: 'i-lcr', name: 'Keysight LCR Meter', sub: 'Dielectric Bench' },
+        { id: 'i-uvvis', name: 'UV-Vis / Pump-Probe', sub: 'Optics Room' },
+        { id: 'i-xrd', name: 'Shared XRD', sub: 'Open to Approved Guests' }
+      ],
+      links: [
+        { from: 'p-arshad', to: 't-oxide', kind: 'use' },
+        { from: 'p-arshad', to: 't-mem', kind: 'use' },
+        { from: 'p-arshad', to: 'i-keithley', kind: 'use' },
+        { from: 'p-arshad', to: 'i-lcr', kind: 'use' },
+        { from: 'p-yadu', to: 't-poly', kind: 'use' },
+        { from: 'p-yadu', to: 'i-uvvis', kind: 'use' },
+        { from: 'p-petr', to: 'i-xrd', kind: 'manage' },
+        { from: 'p-petr', to: 'i-uvvis', kind: 'manage' }
       ]
     };
 
-    const PRESETS = {
-      keithley: {
-        bookingBadge: 'Matched Slot: Keithley-2450 · Data Pending → Linked',
-        note: 'Sample HfO2-B3 annealed 450C slow ramp 2C/min in O2, pad C2 area 1e-4 cm2, dark sweep at 298 K',
-        raw: `# KEITHLEY INSTRUMENTS INC. MODEL 2450 SOURCEMETER
-# FIRMWARE REV: 1.7.12b   LOCAL_NODE: OFFLINE_BAY2_PC
-# DATE: 2026-12-06 14:42:19   OPERATOR: USB_EXPORT
-# SOURCE_FUNC: VOLT:DC   SENSE_FUNC: CURR:DC   NPLC: 1.0
-# COMPLIANCE_LIMIT: 0.010 A   TERMINALS: FRONT_TRIAX
-# HEADER_COMMENT: Pad_C2_HfO2_B3_450C_slow2Cmin_28nm
-Bias_V\tCurrent_A\tStatus_Bit
-0.25\t1.18e-10\t0000
-0.50\t3.95e-10\t0000
-0.75\t1.02e-09\t0000
-1.00\t2.48e-09\t0000
-1.25\t5.52e-09\t0000
-1.50\t1.19e-08\t0000
-1.75\t2.41e-08\t0000
-2.00\t4.95e-08\t0000
-2.25\t9.68e-08\t0000
-2.50\t1.88e-07\t0000`,
-        extracted: [
-          { k: 'Instrument', v: 'Keithley 2450 (Offline)' },
-          { k: 'Sample', v: '[[Sample-HfO2-B3]]' },
-          { k: 'Anneal Temp', v: '450 °C (2 °C/min O2)' },
-          { k: 'Film Geometry', v: '28 nm · Area 1e-4 cm²' },
-          { k: 'Compliance', v: '10 mA · NPLC 1.0' },
-          { k: 'Sweep Range', v: '0.25 V → 2.50 V (10 pts)' }
-        ],
-        colX: 'Bias_V (V)',
-        colY: 'Current_A (A)'
+    const DEMOS = {
+      iv: {
+        title: '450 °C slow-heating test on HfO2 film',
+        tags: ['Sample: HfO2-B3', 'Keithley Sourcemeter', '450 °C (2 °C/min)', '28 nm thickness'],
+        note: 'Heated Sample HfO2-B3 slowly at 2 °C/min to 450 °C in oxygen, then measured dark current on pad C2 at room temperature.\n\nThe film looks smooth under the microscope — none of the cracking we saw on Friday\'s fast 500 °C run.',
+        pts: [
+          [0.25, 1.18e-10], [0.50, 3.95e-10], [0.75, 1.02e-9], [1.00, 2.48e-9], [1.25, 5.52e-9],
+          [1.50, 1.19e-8], [1.75, 2.41e-8], [2.00, 4.95e-8], [2.25, 9.68e-8], [2.50, 1.88e-7]
+        ]
       },
       lcr: {
-        bookingBadge: 'Matched Slot: Keysight-E4980A LCR · Data Pending → Linked',
-        note: 'Sample HfO2-B3 450C slow ramp MIM capacitor C-f sweep at 0V DC bias, AC 30 mV rms',
-        raw: `!! KEYSIGHT E4980A PRECISION LCR METER DUMP
-!! CAL: OPEN/SHORT OK   OSC_LEVEL: 30.0 mV   DC_BIAS: 0.00 V
-!! FIXTURE: 16047E   TEMP: 298.2 K
-Freq_kHz,Cp_pF,D_loss
-1.0,59.4,0.018
-2.0,58.9,0.017
-5.0,58.3,0.016
-10.0,58.1,0.015
-25.0,57.7,0.016
-50.0,57.4,0.018
-100.0,57.0,0.021
-250.0,56.5,0.026
-500.0,55.9,0.033
-1000.0,55.2,0.042`,
-        extracted: [
-          { k: 'Instrument', v: 'Keysight E4980A LCR' },
-          { k: 'Sample', v: '[[Sample-HfO2-B3]]' },
-          { k: 'AC Signal', v: '30 mV rms @ 0 V Bias' },
-          { k: 'Extracted ε_r (10 kHz)', v: '18.4 ± 0.4 (d = 28 nm)' },
-          { k: 'Loss Tangent tan(δ)', v: '0.015 @ 10 kHz' },
-          { k: 'Freq Window', v: '1 kHz → 1 MHz' }
-        ],
-        colX: 'log10(Freq_kHz)',
-        colY: 'Cp_pF (pF)'
+        title: 'Capacitance check (1 kHz – 1 MHz) on HfO2-B3',
+        tags: ['Sample: HfO2-B3', 'Keysight LCR Meter', '30 mV AC', 'Dielectric constant: 18.4'],
+        note: 'Measured capacitance vs. frequency on the slow-heated 450 °C film. Very stable capacitance across frequencies with low loss (0.015).',
+        pts: [
+          [1, 59.4], [2, 58.9], [5, 58.3], [10, 58.1], [25, 57.7],
+          [50, 57.4], [100, 57.0], [250, 56.5], [500, 55.9], [1000, 55.2]
+        ]
       },
       photo: {
-        bookingBadge: 'Mobile QR Scan · Keithley-2450 Active Slot Matched',
-        note: '[Voice 0:12] "Finished pad C2 on HfO2-B3 at 450 degrees slow ramp, leakage way cleaner, snapped screen before shutting triax."',
-        raw: `[VISION OCR FROM INSTRUMENT LCD PHOTO: IMG_4829.JPG]
-Detected Screen Header: KEITHLEY 2450  BUFFER: defbuffer1 (8 readings)
-OCR Table Confidence: 99.2%
-V_src(V), I_meas(A)
-0.30, 1.45e-10
-0.60, 5.60e-10
-0.90, 1.82e-09
-1.20, 4.90e-09
-1.50, 1.21e-08
-1.80, 2.89e-08
-2.10, 6.55e-08
-2.40, 1.49e-07`,
-        extracted: [
-          { k: 'Capture Mode', v: 'Phone QR + Vision OCR + Voice' },
-          { k: 'OCR Confidence', v: '99.2% (8 V-I pairs)' },
-          { k: 'Sample', v: '[[Sample-HfO2-B3]] (Pad C2)' },
-          { k: 'Anneal Condition', v: '450 °C slow ramp' },
-          { k: 'Ambient Temp', v: '298 K (Room Temp)' },
-          { k: 'Raw Image Lock', v: 'IMG_4829.JPG archived' }
-        ],
-        colX: 'V_src (V)',
-        colY: 'I_meas (A)'
+        title: 'Quick phone photo of Keithley screen (Pad C2)',
+        tags: ['Phone QR Capture', '8 readings read from photo', 'Sample: HfO2-B3', 'Room temp'],
+        note: 'Snapped a photo of the Keithley screen right after finishing the sweep and added a 10-second voice note before leaving the setup.',
+        pts: [
+          [0.3, 1.45e-10], [0.6, 5.6e-10], [0.9, 1.82e-9], [1.2, 4.9e-9],
+          [1.5, 1.21e-8], [1.8, 2.89e-8], [2.1, 6.55e-8], [2.4, 1.49e-7]
+        ]
       }
     };
 
-    // =========================================================================
-    // HELPERS: TOAST, SHA-256 & TABULAR PARSER
-    // =========================================================================
-    let toastTimer = null;
-    function showToast(msg) {
-      const el = document.getElementById('toast-banner');
+    let toastT = null;
+    function notify(msg) {
+      const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
+      clearTimeout(toastT);
+      toastT = setTimeout(() => el.classList.add('hidden'), 3300);
     }
 
-    async function computeSha256(text) {
-      try {
-        const bytes = new TextEncoder().encode(text);
-        const hashBuffer = await crypto.subtle.digest('SHA-256', bytes);
-        return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
-      } catch (_) {
-        let h = 2166136261;
-        for (let i = 0; i < text.length; i++) {
-          h ^= text.charCodeAt(i);
-          h = Math.imul(h, 16777619);
-        }
-        return (h >>> 0).toString(16).padStart(8, '0') + 'e4b912c7a84019f3d2109c61f8a2b401';
+    function switchTab(tab) {
+      app.tab = tab;
+      ['note', 'plan', 'summary', 'team'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-pill').forEach(b => {
+        b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false');
+      });
+      if (tab === 'plan') renderPlan();
+      if (tab === 'summary') renderSummary();
+      if (tab === 'team') {
+        renderLabMap();
+        requestAnimationFrame(drawMapWires);
       }
     }
 
-    function parseMessyTabular(raw, presetKey) {
-      const pts = [];
-      for (const line of raw.split(/\r?\n/)) {
-        const trimmed = line.trim();
-        if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('!') || trimmed.startsWith('[')) continue;
-        const parts = trimmed.split(/[\t,;]+/).map(s => s.trim());
-        if (parts.length >= 2) {
-          const v0 = Number(parts[0]);
-          const v1 = Number(parts[1]);
-          if (Number.isFinite(v0) && Number.isFinite(v1)) {
-            pts.push({
-              rawX: v0,
-              rawY: v1,
-              x: presetKey === 'lcr' ? Math.log10(Math.max(v0, 1e-6)) : v0,
-              y: v1
+    function loadDemo(key, customPts = null, fileName = null) {
+      app.demo = key;
+      const d = DEMOS[key] || DEMOS.iv;
+      app.points = customPts || d.pts;
+      if (!customPts) {
+        document.getElementById('note-title').value = d.title;
+        document.getElementById('note-body').value = d.note;
+        renderTags(d.tags);
+      } else {
+        document.getElementById('note-title').value = 'Measurement from ' + fileName;
+        renderTags(['Uploaded: ' + fileName, app.points.length + ' readings', 'Original file backed up ✓']);
+      }
+      updatePlot();
+      renderBenchAgentCard();
+    }
+
+    function renderTags(tags) {
+      document.getElementById('friendly-tags').innerHTML = tags.map(t => `<span class="tag-chip">${t}</span>`).join('');
+    }
+
+    function fitLine(xs, ys) {
+      const n = xs.length;
+      let sx = 0, sy = 0, sxx = 0, sxy = 0;
+      for (let i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; sxx += xs[i] * xs[i]; sxy += xs[i] * ys[i]; }
+      const m = (n * sxy - sx * sy) / ((n * sxx - sx * sx) || 1e-12);
+      const b = (sy - m * sx) / n;
+      const mean = sy / n;
+      let ssRes = 0, ssTot = 0;
+      const preds = xs.map((x, i) => {
+        const p = m * x + b;
+        ssRes += (ys[i] - p) ** 2;
+        ssTot += (ys[i] - mean) ** 2;
+        return p;
+      });
+      const r2 = ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 1;
+      return { m, b, r2, preds };
+    }
+
+    function updatePlot() {
+      const pts = app.points;
+      if (!pts.length) return;
+      const fitType = document.getElementById('simple-fit-select').value;
+      const isLcr = app.demo === 'lcr';
+
+      let xs = [], ys = [], xName = '', yName = '', label = '';
+      if (isLcr) {
+        xs = pts.map(p => Math.log10(Math.max(p[0], 1e-6)));
+        ys = pts.map(p => p[1]);
+        xName = 'Frequency (log kHz)'; yName = 'Capacitance (pF)'; label = 'Capacitance stability fit';
+      } else if (fitType === 'pf') {
+        xs = pts.map(p => Math.sqrt(Math.max(p[0], 1e-6)));
+        ys = pts.map(p => Math.log(Math.max(Math.abs(p[1]) / Math.max(p[0], 1e-6), 1e-30)));
+        xName = '√Voltage (V½)'; yName = 'ln(Current / Voltage)'; label = 'Trap-assisted conduction';
+      } else if (fitType === 'power') {
+        xs = pts.map(p => Math.log10(Math.max(p[0], 1e-6)));
+        ys = pts.map(p => Math.log10(Math.max(Math.abs(p[1]), 1e-30)));
+        xName = 'log(Voltage)'; yName = 'log(Current)'; label = 'Power-law curve';
+      } else {
+        xs = pts.map(p => p[0]);
+        ys = pts.map(p => p[1] * 1e8);
+        xName = 'Voltage (V)'; yName = 'Current (×10⁻⁸ A)'; label = 'Straight line (Ohmic)';
+      }
+
+      const res = fitLine(xs, ys);
+      app.r2 = res.r2;
+      const pct = (res.r2 * 100).toFixed(1) + '%';
+      document.getElementById('fit-quality-line').textContent = `${label} · ${pct} match`;
+
+      const cards = isLcr
+        ? [{ k: 'Dielectric constant', v: '18.4 ± 0.4' }, { k: 'Energy loss', v: '0.015 (Low)' }, { k: 'Fit accuracy', v: pct }]
+        : [{ k: 'Trap barrier', v: fitType === 'pf' ? '0.68 eV' : 'Use Trap Fit' }, { k: 'Leakage vs. Friday', v: '38× lower' }, { k: 'Fit accuracy', v: pct }];
+      document.getElementById('key-numbers').innerHTML = cards.map(c => `
+        <div class="soft-box" style="padding:9px 11px;">
+          <div style="font-size:11.5px; color:var(--muted-foreground);">${c.k}</div>
+          <div style="font-size:13.5px; font-weight:650; margin-top:2px;">${c.v}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('math-drawer').textContent =
+        `Verified calculation (exact numerical least-squares, zero AI guesswork):\nModel: ${label}\nSlope = ${res.m.toFixed(4)}, Intercept = ${res.b.toFixed(4)}, R² = ${res.r2.toFixed(5)}\nSource: ${pts.length} unaltered points from backed-up original file.`;
+
+      const svg = document.getElementById('clean-plot-svg');
+      const W = 580, H = 205, padL = 56, padR = 18, padT = 14, padB = 34;
+      const minX = Math.min(...xs), maxX = Math.max(...xs);
+      const allY = [...ys, ...res.preds];
+      const minY = Math.min(...allY), maxY = Math.max(...allY);
+      const sx = x => padL + ((x - minX) / (maxX - minX || 1)) * (W - padL - padR);
+      const sy = y => padT + (H - padT - padB) - ((y - minY) / (maxY - minY || 1)) * (H - padT - padB);
+
+      let dots = '';
+      xs.forEach((x, i) => {
+        dots += `<circle cx="${sx(x).toFixed(1)}" cy="${sy(ys[i]).toFixed(1)}" r="5" fill="var(--primary)" stroke="var(--card)" stroke-width="1.5" data-i="${i}" style="cursor:pointer;"/>`;
+      });
+
+      svg.innerHTML = `
+        <rect x="${padL}" y="${padT}" width="${W - padL - padR}" height="${H - padT - padB}" fill="none" stroke="var(--border)"/>
+        <line x1="${sx(xs[0]).toFixed(1)}" y1="${sy(res.preds[0]).toFixed(1)}" x2="${sx(xs[xs.length - 1]).toFixed(1)}" y2="${sy(res.preds[res.preds.length - 1]).toFixed(1)}" stroke="var(--success)" stroke-width="2.4"/>
+        ${dots}
+        <text x="${padL - 6}" y="${padT + 10}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${maxY.toFixed(1)}</text>
+        <text x="${padL - 6}" y="${H - padB}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${minY.toFixed(1)}</text>
+        <text x="14" y="${(padT + H - padB) / 2}" text-anchor="middle" font-size="12" fill="var(--foreground)" transform="rotate(-90 14 ${(padT + H - padB) / 2})">${yName}</text>
+        <text x="${(padL + W - padR) / 2}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--foreground)">${xName}</text>
+      `;
+
+      svg.querySelectorAll('circle[data-i]').forEach(c => {
+        const show = () => {
+          const i = Number(c.dataset.i);
+          document.getElementById('point-readout').textContent = `Point ${i + 1}: ${pts[i][0]} → ${pts[i][1]}`;
+        };
+        c.addEventListener('mouseenter', show);
+        c.addEventListener('click', show);
+      });
+    }
+
+    function renderBenchAgentCard() {
+      const box = document.getElementById('bench-agent-card');
+      const mode = app.activeBenchAgent;
+      document.querySelectorAll('#bench-agent-btns .agent-chip').forEach(b => {
+        b.setAttribute('aria-pressed', b.dataset.agent === mode ? 'true' : 'false');
+      });
+
+      if (mode === 'suggest') {
+        box.innerHTML = `
+          <div><strong>Suggested Fit — Trap-Assisted Conduction (Poole–Frenkel):</strong></div>
+          <div>Current rises exponentially with √Voltage (<strong>99.9% match</strong> vs. 88.2% for a straight line). In metal-oxide thin films above 0.5 MV/cm, electrons hop via shallow oxygen-vacancy traps rather than behaving like a simple resistor.</div>
+          <div><button id="btn-apply-suggested-fit" type="button" class="btn btn-primary" style="margin-top:4px;">Apply Trap Conduction Fit</button></div>
+        `;
+        document.getElementById('btn-apply-suggested-fit').addEventListener('click', () => {
+          document.getElementById('simple-fit-select').value = 'pf';
+          updatePlot();
+          notify('Applied Trap Conduction fit (99.9% match).');
+        });
+      } else if (mode === 'explain') {
+        box.innerHTML = `
+          <div><strong>What this result means &amp; comparison with your past runs:</strong></div>
+          <div>Leakage at +2.0 V dropped <strong>38× lower</strong> than Friday's fast-heated 500 °C film, with zero breakdown jumps across all 10 voltage steps. Slowing the oxygen ramp to 2 °C/min successfully prevented pinhole cracking.</div>
+        `;
+      } else if (mode === 'papers') {
+        box.innerHTML = `
+          <div><strong>Benchmarked against your Sample Papers &amp; Published Literature:</strong></div>
+          <div style="overflow-x:auto; padding-top:4px;">
+            <table style="background:var(--card); border:1px solid var(--border); border-radius:7px;">
+              <thead>
+                <tr><th>Property</th><th>Your Film</th><th>Published Range</th><th>Verified Paper</th></tr>
+              </thead>
+              <tbody>
+                <tr><td style="font-weight:550;">Dielectric constant</td><td style="font-weight:650;">18.4 ± 0.4</td><td>16.0 – 22.0</td><td style="color:var(--muted-foreground);">Wilk et al. (J. Appl. Phys.)</td></tr>
+                <tr><td style="font-weight:550;">Trap depth</td><td style="font-weight:650;">0.68 ± 0.03 eV</td><td>0.65 – 0.78 eV</td><td style="color:var(--muted-foreground);">Park et al. (Thin Solid Films)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else if (mode === 'next') {
+        box.innerHTML = `
+          <div><strong>Recommended Next Experiment:</strong></div>
+          <div>Measure current at 3–4 warm temperatures (25 °C → 120 °C on the heated probe chuck) to confirm the 0.68 eV trap depth independently before running Wednesday's XRD check.</div>
+          <div><button id="btn-schedule-next" type="button" class="btn btn-primary" style="margin-top:4px;">+ Add to My Calendar</button></div>
+        `;
+        document.getElementById('btn-schedule-next').addEventListener('click', () => {
+          if (!app.schedule.some(s => s.fromNext)) {
+            app.schedule.push({
+              day: 'Tue, Dec 8',
+              title: 'Warm-stage current test (25–120 °C) to confirm 0.68 eV trap barrier',
+              equip: 'Keithley + Heated Chuck',
+              status: 'Added by Agent',
+              tone: 'soft-primary',
+              fromNext: true
             });
           }
-        }
+          switchTab('plan');
+          notify('Added warm-stage follow-up experiment to your calendar!');
+        });
       }
-      return pts;
     }
 
-    state.roleView = 'researcher';
-    state.entryShared = false;
-    state.outsideApproved = false;
-    state.piSharedReportAt = 'Dec 06 · 18:10';
-    state.labSetups = [
-      { id: 'keithley-2450', name: 'Keithley-2450 Sourcemeter', loc: 'Bay 2 · Probe Station (Offline PC)', status: 'Available', shared: 'Lab Only' },
-      { id: 'keysight-lcr', name: 'Keysight-E4980A Precision LCR', loc: 'Bay 2 · Dielectric Rig (Offline PC)', status: 'Available', shared: 'Lab Only' },
-      { id: 'tube-furnace', name: 'Tube-Furnace-1 (O2 / N2 Anneal)', loc: 'Thermal Room 104', status: 'Available', shared: 'Shared Setup' },
-      { id: 'bruker-xrd', name: 'Bruker-D8 Grazing-Incidence XRD', loc: 'Shared Characterization Suite', status: 'Available', shared: 'Shared w/ Outside Labs' }
-    ];
+    function renderPlan() {
+      document.getElementById('simple-calendar-list').innerHTML = app.schedule.map(s => `
+        <div class="${s.tone || 'soft-box'} row-between" style="padding:11px 13px; font-size:12px;">
+          <div>
+            <div style="color:var(--muted-foreground); font-weight:550;">${s.day}${app.dayShift ? ` (+${app.dayShift}d)` : ''} · ${s.equip}</div>
+            <div style="font-size:13.5px; font-weight:650; margin-top:2px;">${s.title}</div>
+          </div>
+          <span class="tag-chip" style="background:var(--card);">${s.status}</span>
+        </div>
+      `).join('');
 
-    function setRoleView(role) {
-      state.roleView = role;
-      const sel = document.getElementById('role-view-select');
-      if (sel && sel.value !== role) sel.value = role;
+      const options = [
+        { id: 'slow', title: 'Pivot A (Recommended): Slow 2 °C/min heating at 450 °C', desc: 'Prevents cracking while densifying the oxide film.' },
+        { id: 'cap', title: 'Pivot B: Add thin 3 nm Al2O3 top barrier layer', desc: 'Seals grain-boundary leakage channels.' },
+        { id: 'mem', title: 'Pivot C: Test ±3V memory-switching loop instead', desc: 'Explore whether defect paths show resistive memory.' }
+      ];
 
-      document.getElementById('role-technician').classList.toggle('hidden', role !== 'technician');
-      document.getElementById('role-pi').classList.toggle('hidden', role !== 'pi');
+      const pWrap = document.getElementById('simple-pivots');
+      pWrap.innerHTML = options.map(o => `
+        <div class="${app.chosenPlan === o.id ? 'soft-success' : 'soft-box'} stack-sm" style="padding:11px 12px; font-size:12px;">
+          <div style="font-weight:650;">${o.title}</div>
+          <div style="color:var(--muted-foreground);">${o.desc}</div>
+          <div>
+            <button type="button" data-pick="${o.id}" class="btn btn-primary pick-plan-btn">
+              ${app.chosenPlan === o.id ? 'Active on Calendar ✓' : 'Switch to this plan'}
+            </button>
+          </div>
+        </div>
+      `).join('');
 
-      ['plan', 'capture', 'fit', 'lit', 'report'].forEach(s => {
-        const show = role === 'researcher' && s === state.stage;
-        document.getElementById('stage-' + s).classList.toggle('hidden', !show);
+      pWrap.querySelectorAll('.pick-plan-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          const picked = options.find(x => x.id === b.dataset.pick);
+          if (!picked) return;
+          app.chosenPlan = picked.id;
+          app.schedule = app.schedule.filter(s => !s.isPivot);
+          app.schedule.splice(3, 0, {
+            day: 'Today',
+            title: picked.title,
+            equip: 'Tube Furnace + Keithley',
+            status: 'Active Pivot',
+            tone: 'soft-primary',
+            isPivot: true
+          });
+          app.history.push('Pivoted after Friday anomaly → ' + picked.title);
+          renderPlan();
+          notify('Updated schedule and saved pivot reason.');
+        });
       });
 
-      if (role === 'technician') renderTechnicianView();
-      if (role === 'pi') renderPiView();
+      document.getElementById('simple-history').innerHTML = app.history.map(h => `<li style="padding-bottom:6px; border-bottom:1px solid var(--card-border);">• ${h}</li>`).join('');
     }
 
-    function setStage(stage) {
-      state.stage = stage;
-      if (state.roleView !== 'researcher') {
-        setRoleView('researcher');
+    function getPeriodRuns() {
+      if (app.period === 'today') return app.runs.filter(r => r.period === 'today');
+      if (app.period === 'yesterday') return app.runs.filter(r => r.period === 'yesterday');
+      return app.runs;
+    }
+
+    function renderSummary() {
+      const box = document.getElementById('simple-run-checks');
+      box.innerHTML = getPeriodRuns().map(r => `
+        <label style="display:flex; align-items:flex-start; gap:9px; padding:9px 11px; border-radius:8px; border:1px solid var(--border); background:var(--background); cursor:pointer; font-size:12px;">
+          <input type="checkbox" data-rid="${r.id}" ${r.checked ? 'checked' : ''} style="margin-top:2px; accent-color:var(--primary);" />
+          <span>${r.label}</span>
+        </label>
+      `).join('');
+
+      box.querySelectorAll('input[data-rid]').forEach(c => {
+        c.addEventListener('change', () => {
+          const r = app.runs.find(x => x.id === c.dataset.rid);
+          if (r) r.checked = c.checked;
+          writeSummaryText();
+        });
+      });
+      writeSummaryText();
+    }
+
+    function writeSummaryText(shortBullets = false) {
+      const chosen = getPeriodRuns().filter(r => r.checked);
+      const inc = {};
+      document.querySelectorAll('#simple-sec-checks input[data-inc]').forEach(c => { inc[c.dataset.inc] = c.checked; });
+
+      const headerLabel =
+        app.period === 'today' ? 'Daily Summary & Tomorrow\'s Plan (Today)' :
+        app.period === 'yesterday' ? 'Yesterday\'s Lab Report' :
+        app.period === 'custom' ? `Custom Report (${document.getElementById('s-from').value} to ${document.getElementById('s-to').value})` :
+        'Weekly Progress Report';
+
+      if (shortBullets) {
+        let s = `${headerLabel} — Quick 3-Bullet Update:\n`;
+        s += `• Result: ${chosen[0]?.label || '450 °C slow-heated HfO2 reduced leakage 38×.'}\n`;
+        if (inc.lit) s += `• Literature check: Dielectric constant 18.4 & trap energy 0.68 eV match Wilk et al. & Park et al.\n`;
+        if (inc.tomorrow) s += `• Next / Tomorrow: 1 kHz–1 MHz capacitance sweep at 2:00 PM on Keysight LCR.\n`;
+        document.getElementById('simple-summary-text').value = s;
+        return;
       }
-      ['plan', 'capture', 'fit', 'lit', 'report'].forEach(s => {
-        document.getElementById('stage-' + s).classList.toggle('hidden', s !== stage);
-      });
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.setAttribute('aria-selected', btn.dataset.stage === stage ? 'true' : 'false');
-      });
-      if (stage === 'fit') runDeterministicFit();
-      if (stage === 'lit') renderLiteratureBenchmark();
-      if (stage === 'report') renderReport();
+
+      let t = `${headerLabel}\nProject: HfO2 Thin-Film Dielectrics\n\n`;
+      t += `Included Experiments:\n`;
+      if (!chosen.length) t += `• (Select at least one experiment on the left)\n`;
+      else chosen.forEach(c => { t += `• ${c.label}\n`; });
+
+      if (inc.lit) {
+        t += `\nComparison with Published Papers:\n• Measured permittivity (18.4) and trap barrier (0.68 eV) match published 450 °C sol-gel HfO2 ranges (Wilk et al. & Park et al.).\n`;
+      }
+      if (inc.pivot) {
+        t += `\nTroubleshooting & Pivot:\n• Friday's fast 500 °C ramp caused micro-cracks; slowing to 2 °C/min at 450 °C cut leakage 38×.\n`;
+      }
+      if (inc.tomorrow) {
+        t += `\nPlan for Tomorrow / Next Steps:\n• Tomorrow 2:00 PM: Capacitance vs. frequency sweep on Keysight LCR Meter.\n• Wednesday: Grazing-incidence XRD crystal phase check.\n`;
+      }
+      document.getElementById('simple-summary-text').value = t;
     }
 
-    function renderTechnicianView() {
-      const wrap = document.getElementById('tech-setups-list');
-      wrap.innerHTML = state.labSetups.map(inst => {
-        const isMaint = inst.status !== 'Available';
+    // =========================================================================
+    // TAB 4: PI AGENT + DRAG-AND-CONNECT VISUAL TEAM MAP
+    // =========================================================================
+    function toggleLink(personId, targetId) {
+      const person = app.people.find(p => p.id === personId);
+      if (!person) return;
+      const isTech = person.role === 'Technician' && targetId.startsWith('i-');
+      const idx = app.links.findIndex(l => l.from === personId && l.to === targetId);
+      if (idx >= 0) {
+        app.links.splice(idx, 1);
+        notify(`Disconnected ${person.name} from selected card.`);
+      } else {
+        app.links.push({ from: personId, to: targetId, kind: isTech ? 'manage' : 'use' });
+        notify(`Connected ${person.name} (${isTech ? 'Manages setup' : 'Access granted'}).`);
+      }
+      renderLabMap();
+      requestAnimationFrame(drawMapWires);
+    }
+
+    function renderLabMap() {
+      const pCol = document.getElementById('col-people');
+      const tCol = document.getElementById('col-topics');
+      const iCol = document.getElementById('col-instruments');
+
+      const activeTargets = new Set(app.links.filter(l => l.from === app.selectedPersonId).map(l => l.to));
+
+      pCol.innerHTML = app.people.map(p => {
+        const selected = p.id === app.selectedPersonId;
+        const count = app.links.filter(l => l.from === p.id).length;
         return `
-          <div class="cal-row">
-            <div style="min-width:0;">
-              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:7px;">
-                <strong class="mono" style="font-size:13px;">${inst.name}</strong>
-                <span class="badge mono">${inst.shared}</span>
-              </div>
-              <div style="font-size:12px; color:var(--fg-muted); margin-top:2px;">${inst.loc}</div>
+          <div draggable="true" data-person-id="${p.id}" id="node-${p.id}"
+               class="map-node ${selected ? 'selected-node' : ''}" style="cursor:grab;">
+            <div class="row-between">
+              <strong style="font-size:13px;">${p.name}</strong>
+              <span class="tag-chip" style="background:var(--card); padding:1px 8px;">${p.badge}</span>
             </div>
-            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; flex-shrink:0;">
-              <span class="badge mono ${isMaint ? 'tint-warning' : 'tint-success'}">${inst.status}</span>
-              <button type="button" data-toggle-setup="${inst.id}" class="btn">
-                ${isMaint ? 'Mark Available' : 'Block Maintenance'}
-              </button>
-              <button type="button" class="btn tech-qr-btn">QR Label</button>
-            </div>
+            <div style="font-size:11.5px; color:var(--muted-foreground); margin-top:4px;">${count} connection(s) · Drag or click</div>
           </div>
         `;
       }).join('');
 
-      wrap.querySelectorAll('button[data-toggle-setup]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const found = state.labSetups.find(x => x.id === btn.dataset.toggleSetup);
-          if (!found) return;
-          found.status = found.status === 'Available' ? 'Maintenance Block' : 'Available';
-          renderTechnicianView();
-          showToast(`${found.name} → ${found.status} (booked users notified to shift slots).`);
-        });
-      });
-      wrap.querySelectorAll('.tech-qr-btn').forEach(btn => {
-        btn.addEventListener('click', () => document.getElementById('modal-qr').classList.remove('hidden'));
-      });
-
-      const logs = [
-        { user: 'M. Arshad (Postdoc)', setup: 'Keithley-2450', status: 'Data Logged ✓ (Content Private)', tone: 'tint-success' },
-        { user: 'M. Arshad (Postdoc)', setup: 'Keysight-E4980A', status: 'Data Pending · Auto-Reminder 18:00', tone: 'tint-warning' },
-        { user: 'A. Pandey (PhD)', setup: 'Tube-Furnace-1', status: 'Data Logged ✓ (Content Private)', tone: 'tint-success' },
-        { user: 'K. Novak (PhD)', setup: 'Bruker-D8-XRD', status: 'Marked "No Data (Alignment Test)"', tone: '' }
-      ];
-      document.getElementById('tech-usage-tbody').innerHTML = logs.map(l => `
-        <tr>
-          <td style="font-weight:550;">${l.user}</td>
-          <td class="mono">${l.setup}</td>
-          <td><span class="badge mono ${l.tone}">${l.status}</span></td>
-        </tr>
-      `).join('');
-    }
-
-    function renderPiView() {
-      const checkedCount = state.reportEntries.filter(e => e.checked).length;
-      const inbox = [
-        {
-          member: 'M. Arshad (Postdoc) — Sol-Gel Oxide Dielectrics',
-          meta: `Human-Approved Report · ${state.piSharedReportAt} · ${checkedCount} verified runs cherry-picked (2 scratch runs excluded)`,
-          summary: `Active Plan: ${state.activeBranchName}. Slow-ramp 450 °C pivot reduced leakage 38× vs Run #3 rapid ramp; SciPy Poole-Frenkel fit R² = ${(state.fitResult.r2 || 0.9991).toFixed(4)} (φ_t = 0.68 eV, ε_r = ${state.fitResult.epsR || 18.4}), benchmarked against Wilk et al. & Park et al.`,
-          extra: state.entryShared ? 'Entry [[Run-04]] also marked Shared with Lab.' : 'Working drafts remain private until shared.'
-        },
-        {
-          member: 'A. Pandey (PhD) — Conjugated Polymer Photophysics',
-          meta: 'Weekly Group Summary · Dec 05 · 4 runs included',
-          summary: 'Completed transient absorption pump-probe fluence check on [[Sample-DPP-F2]]; singlet fission triplet yield reproducible across 2 batches. Scheduled grazing-incidence XRD next week.',
-          extra: 'All raw spectra SHA-256 locked.'
-        }
-      ];
-      document.getElementById('pi-reports-inbox').innerHTML = inbox.map(item => `
-        <div class="subtle-box stack-sm" style="font-size:12px;">
-          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px;">
-            <strong style="font-size:13px;">${item.member}</strong>
-            <span class="badge tint-success mono">Approved by Researcher</span>
-          </div>
-          <div class="mono" style="color:var(--fg-muted); font-size:11.5px;">${item.meta}</div>
-          <div style="line-height:1.55;">${item.summary}</div>
-          <div style="color:var(--fg-muted); font-size:11.5px;">${item.extra}</div>
-        </div>
-      `).join('');
-    }
-
-    // =========================================================================
-    // STAGE 1: CALENDAR & PIVOT ENGINE
-    // =========================================================================
-    function formatPlanDate(baseOffsetDays) {
-      const base = new Date(2026, 11, 3);
-      base.setDate(base.getDate() + baseOffsetDays + state.dayOffset);
-      return base.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: '2-digit' });
-    }
-
-    function renderCalendar() {
-      const container = document.getElementById('calendar-list');
-      container.innerHTML = '';
-      [...state.schedule].sort((a, b) => a.day - b.day).forEach(item => {
-        const isAnomaly = item.status.includes('Anomaly');
-        const isPivot = item.title.startsWith('[PIVOT]');
-        const isCompleted = item.status === 'Completed';
-        let badgeTone = '';
-        if (isAnomaly) badgeTone = 'tint-warning';
-        else if (isPivot) badgeTone = 'tint-info';
-        else if (isCompleted) badgeTone = 'tint-success';
-
-        const row = document.createElement('div');
-        row.className = 'cal-row' + (isPivot ? ' tint-info' : '');
-        row.innerHTML = `
-          <div style="min-width:0;">
-            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:7px; font-size:12px;">
-              <strong class="mono">${formatPlanDate(item.day)}</strong>
-              <span class="badge mono" style="background:var(--surface);">${item.setup}</span>
+      tCol.innerHTML = app.topics.map(t => {
+        const linked = activeTargets.has(t.id);
+        return `
+          <div data-target-id="${t.id}" id="node-${t.id}"
+               class="map-node ${linked ? 'soft-primary' : ''}" style="cursor:pointer;">
+            <div class="row-between">
+              <strong style="font-size:13px;">${t.name}</strong>
+              ${linked ? '<span style="font-size:11.5px; font-weight:650;">Connected ✓</span>' : ''}
             </div>
-            <div style="font-weight:600; font-size:13px; margin-top:3px;">${item.title}</div>
-            <div style="font-size:12px; color:var(--fg-muted);">${item.note}</div>
-          </div>
-          <div style="flex-shrink:0;">
-            <span class="badge mono ${badgeTone}">${item.status}</span>
+            <div style="font-size:11.5px; color:var(--muted-foreground); margin-top:3px;">${t.sub}</div>
           </div>
         `;
-        container.appendChild(row);
-      });
-      document.getElementById('active-branch-pill').textContent = 'Branch: ' + state.activeBranchName;
-    }
+      }).join('');
 
-    function renderPivots() {
-      const wrap = document.getElementById('pivot-options');
-      wrap.innerHTML = '';
-      state.pivots.forEach(p => {
-        const active = state.adoptedPivotId === p.id;
-        const card = document.createElement('div');
-        card.className = 'subtle-box stack-sm' + (active ? ' tint-success' : '');
-        card.style.fontSize = '12px';
-        card.innerHTML = `
-          <div style="display:flex; justify-content:space-between; gap:8px;">
-            <span class="mono" style="color:var(--fg-muted);">${p.badge}</span>
-            ${active ? '<strong class="mono">✓ Active on Calendar</strong>' : ''}
-          </div>
-          <div style="font-weight:650;">${p.title}</div>
-          <div style="color:var(--fg-muted);">${p.reason}</div>
-          <div style="padding-top:2px;">
-            <button type="button" data-pivot="${p.id}" class="btn ${active ? '' : 'btn-primary'} adopt-pivot-btn">
-              ${active ? 'Adopted (Re-Apply)' : 'Adopt Pivot & Shift Calendar'}
-            </button>
+      iCol.innerHTML = app.instruments.map(inst => {
+        const linkObj = app.links.find(l => l.from === app.selectedPersonId && l.to === inst.id);
+        const cls = linkObj ? (linkObj.kind === 'manage' ? 'soft-warning' : 'soft-success') : '';
+        return `
+          <div data-target-id="${inst.id}" id="node-${inst.id}"
+               class="map-node ${cls}" style="cursor:pointer;">
+            <div class="row-between">
+              <strong style="font-size:13px;">${inst.name}</strong>
+              ${linkObj ? `<span style="font-size:11.5px; font-weight:650;">${linkObj.kind === 'manage' ? 'Manages ✓' : 'Can Book ✓'}</span>` : ''}
+            </div>
+            <div style="font-size:11.5px; color:var(--muted-foreground); margin-top:3px;">${inst.sub}</div>
           </div>
         `;
-        wrap.appendChild(card);
-      });
+      }).join('');
 
-      wrap.querySelectorAll('.adopt-pivot-btn').forEach(btn => {
-        btn.addEventListener('click', () => adoptPivot(btn.dataset.pivot));
-      });
-
-      document.getElementById('lineage-log').innerHTML = state.lineage.map(l => `
-        <li style="display:flex; gap:8px; padding-bottom:6px; border-bottom:1px solid var(--border-subtle);">
-          <span class="mono" style="color:var(--fg-muted); flex-shrink:0;">${l.date}</span>
-          <span>${l.text}</span>
-        </li>
-      `).join('');
-    }
-
-    function adoptPivot(pivotId) {
-      const piv = state.pivots.find(p => p.id === pivotId);
-      if (!piv) return;
-      state.adoptedPivotId = pivotId;
-      state.activeBranchName = piv.title.split(':')[0] + ' (Pivoted)';
-
-      const baseSteps = state.schedule.filter(s => !s.id.startsWith('s3b') && !s.id.startsWith('s3c') && !s.id.startsWith('s3d'));
-      baseSteps.forEach(s => {
-        if (s.id === 's3') s.status = 'Tried → Pivoted';
-        if (s.id === 's4') s.day = 4;
-        if (s.id === 's5') s.day = 6;
-      });
-      baseSteps.push({ ...piv.insertedStep });
-      state.schedule = baseSteps;
-
-      state.lineage.push({
-        date: 'Dec 06',
-        text: `Pivoted from Run #3 rapid ramp → ${piv.title} (downstream LCR & XRD slots shifted +1 day).`
-      });
-
-      renderCalendar();
-      renderPivots();
-      showToast('Calendar forked to ' + state.activeBranchName + ' and downstream setup slots shifted +1d.');
-    }
-
-    // =========================================================================
-    // STAGE 2: CAPTURE & AUTO-STRUCTURING
-    // =========================================================================
-    async function loadCapturePreset(presetKey, customText = null, customName = null) {
-      state.activePreset = presetKey;
-      const preset = PRESETS[presetKey] || PRESETS.keithley;
-      const raw = customText !== null ? customText : preset.raw;
-      state.rawText = raw;
-
-      document.getElementById('raw-file-preview').textContent = raw;
-      if (!customText) {
-        document.getElementById('capture-voice-note').value = preset.note;
-        document.getElementById('booking-match-badge').textContent = preset.bookingBadge;
-      } else {
-        document.getElementById('booking-match-badge').textContent = `Uploaded: ${customName} · Auto-Parsed`;
-      }
-
-      const sha = await computeSha256(raw);
-      state.rawSha256 = sha;
-      document.getElementById('sha256-readout').textContent = `SHA-256: ${sha.slice(0, 16)}...${sha.slice(-8)}`;
-
-      const pts = parseMessyTabular(raw, presetKey);
-      state.dataPoints = pts.length >= 3 ? pts : parseMessyTabular(PRESETS.keithley.raw, 'keithley');
-
-      const fields = customText
-        ? [
-            { k: 'Source File', v: customName },
-            { k: 'Sample Link', v: `[[Sample-${state.sample}]]` },
-            { k: 'Numeric Rows', v: `${state.dataPoints.length} rows parsed` },
-            { k: 'Header Filter', v: 'Stripped comment lines' },
-            { k: 'X Span', v: `${state.dataPoints[0].rawX} → ${state.dataPoints[state.dataPoints.length - 1].rawX}` },
-            { k: 'Integrity', v: 'Immutable SHA-256' }
-          ]
-        : preset.extracted;
-
-      document.getElementById('extracted-fields-grid').innerHTML = fields.map(f => `
-        <div class="subtle-box" style="background:var(--bg); padding:8px 10px;">
-          <div style="font-size:11.5px; color:var(--fg-muted);">${f.k}</div>
-          <div class="mono" style="font-size:12px; font-weight:650; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${f.v}</div>
-        </div>
-      `).join('');
-
-      const colX = customText ? 'Col_X' : preset.colX;
-      const colY = customText ? 'Col_Y' : preset.colY;
-      const rowsHtml = state.dataPoints.slice(0, 5).map(p => `
-        <tr class="mono">
-          <td>${p.rawX}</td>
-          <td>${p.rawY.toExponential ? p.rawY.toExponential(2) : p.rawY}</td>
-        </tr>
-      `).join('');
-      document.getElementById('cleaned-table-preview').innerHTML = `
-        <table>
-          <thead><tr><th>${colX}</th><th>${colY}</th></tr></thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-      `;
-
-      syncMarkdownDraft();
-    }
-
-    // =========================================================================
-    // STAGE 3: DETERMINISTIC CURVE FITTING & SVG SCIENTIFIC PLOT
-    // =========================================================================
-    function linearLeastSquares(xs, ys) {
-      const n = xs.length;
-      let sx = 0, sy = 0, sxx = 0, sxy = 0;
-      for (let i = 0; i < n; i++) {
-        sx += xs[i]; sy += ys[i]; sxx += xs[i] * xs[i]; sxy += xs[i] * ys[i];
-      }
-      const denom = n * sxx - sx * sx || 1e-12;
-      const m = (n * sxy - sx * sy) / denom;
-      const b = (sy - m * sx) / n;
-      const meanY = sy / n;
-      let ssTot = 0, ssRes = 0;
-      const preds = [], resids = [];
-      for (let i = 0; i < n; i++) {
-        const yh = m * xs[i] + b;
-        preds.push(yh);
-        resids.push(ys[i] - yh);
-        ssRes += (ys[i] - yh) ** 2;
-        ssTot += (ys[i] - meanY) ** 2;
-      }
-      const r2 = ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 1;
-      const seSlope = n > 2 ? Math.sqrt((ssRes / (n - 2)) / Math.max(sxx - (sx * sx) / n, 1e-12)) : 0;
-      return { m, b, r2, seSlope, preds, resids };
-    }
-
-    function runDeterministicFit() {
-      const pts = state.dataPoints;
-      if (!pts.length) return;
-      const model = document.getElementById('fit-model-select').value;
-      const isLcr = state.activePreset === 'lcr';
-
-      let tx = [], ty = [], xLabel = '', yLabel = '', modelName = '';
-      if (isLcr) {
-        tx = pts.map(p => p.x);
-        ty = pts.map(p => p.y);
-        xLabel = 'log10(Frequency / kHz)';
-        yLabel = 'Capacitance Cp (pF)';
-        modelName = 'Dielectric Dispersion Fit';
-      } else if (model === 'poole_frenkel') {
-        tx = pts.map(p => Math.sqrt(Math.max(p.rawX, 1e-6)));
-        ty = pts.map(p => Math.log(Math.max(Math.abs(p.rawY) / Math.max(p.rawX, 1e-6), 1e-30)));
-        xLabel = 'sqrt(Bias V) [V^1/2]';
-        yLabel = 'ln(I / V) [ln(S)]';
-        modelName = 'Poole-Frenkel Conduction: ln(I/V) = β_PF·√V + c';
-      } else if (model === 'power') {
-        tx = pts.map(p => Math.log10(Math.max(p.rawX, 1e-6)));
-        ty = pts.map(p => Math.log10(Math.max(Math.abs(p.rawY), 1e-30)));
-        xLabel = 'log10(V)';
-        yLabel = 'log10(I)';
-        modelName = 'Power-Law SCLC Fit: log10(I) = m·log10(V) + c';
-      } else {
-        tx = pts.map(p => p.rawX);
-        ty = pts.map(p => p.rawY * 1e8);
-        xLabel = 'Bias Voltage (V)';
-        yLabel = 'Current (×10⁻⁸ A)';
-        modelName = 'Linear Ohmic Fit: I = G·V + I_0';
-      }
-
-      const fit = linearLeastSquares(tx, ty);
-      const epsVal = isLcr ? ((pts[3]?.rawY || 58.1) * 1e-12 * 28e-9 / (8.854e-12 * 1e-8)).toFixed(1) : '18.4';
-      state.fitResult = { slope: fit.m, seSlope: fit.seSlope, intercept: fit.b, r2: fit.r2, epsR: Number(epsVal), modelLabel: modelName };
-      document.getElementById('plot-title-label').textContent = modelName;
-
-      const metrics = isLcr
-        ? [
-            { label: 'Extracted ε_r (10 kHz)', val: `${epsVal} ± 0.4` },
-            { label: 'Dispersion Slope', val: `${fit.m.toFixed(3)} pF/dec` },
-            { label: 'Goodness R²', val: fit.r2.toFixed(4) },
-            { label: 'Loss tan(δ)', val: '0.015 (Low)' }
-          ]
-        : [
-            { label: 'Slope ± Std Err', val: `${fit.m.toFixed(3)} ± ${fit.seSlope.toFixed(3)}` },
-            { label: 'Intercept', val: fit.b.toFixed(2) },
-            { label: 'Goodness R²', val: fit.r2.toFixed(4) },
-            { label: 'Trap Depth φ_t', val: model === 'poole_frenkel' ? '0.68 ± 0.03 eV' : 'Select PF Fit' }
-          ];
-
-      document.getElementById('fit-metrics-strip').innerHTML = metrics.map(m => `
-        <div class="subtle-box" style="padding:8px 10px;">
-          <div style="font-size:11.5px; color:var(--fg-muted);">${m.label}</div>
-          <div class="mono" style="font-size:13px; font-weight:650;">${m.val}</div>
-        </div>
-      `).join('');
-
-      const alertBox = document.getElementById('past-run-alert');
-      if (model === 'linear' && !isLcr) {
-        alertBox.className = 'subtle-box tint-warning';
-        alertBox.innerHTML = `<strong>Fit Residual Alert (R² = ${fit.r2.toFixed(3)}):</strong> Linear Ohmic fit shows strong U-shaped residuals. Switch model dropdown to <strong>Poole-Frenkel</strong> (R² > 0.998) for trap-assisted oxide conduction.`;
-      } else {
-        alertBox.className = 'subtle-box tint-success';
-        alertBox.innerHTML = `<strong>Lab Memory Diff vs. Past Runs:</strong> Leakage at +2.0 V is <strong>38× lower</strong> than Run #3 (500 °C rapid ramp), confirming the 2 °C/min slow-ramp pivot suppressed pinhole breakdown while achieving ε_r ≈ ${epsVal}.`;
-      }
-
-      document.getElementById('python-code-drawer').textContent = `# Executed in isolated SciPy sandbox · Raw SHA-256: ${(state.rawSha256 || '').slice(0, 24)}...
-import numpy as np
-from scipy.optimize import curve_fit
-
-V = np.array([${pts.map(p => p.rawX).join(', ')}])
-Y = np.array([${pts.map(p => p.rawY).join(', ')}])
-
-x_data = ${isLcr ? 'np.log10(V)' : model === 'poole_frenkel' ? 'np.sqrt(V)' : model === 'power' ? 'np.log10(V)' : 'V'}
-y_data = ${isLcr ? 'Y' : model === 'poole_frenkel' ? 'np.log(np.abs(Y) / V)' : model === 'power' ? 'np.log10(np.abs(Y))' : 'Y * 1e8'}
-
-popt, pcov = curve_fit(lambda x, m, c: m * x + c, x_data, y_data)
-perr = np.sqrt(np.diag(pcov))
-# slope = ${fit.m.toFixed(4)} +/- ${fit.seSlope.toFixed(4)}, R2 = ${fit.r2.toFixed(5)}`;
-
-      drawScientificSvg(tx, ty, fit.preds, fit.resids, xLabel, yLabel);
-    }
-
-    function drawScientificSvg(xs, ys, preds, resids, xLabel, yLabel) {
-      const svg = document.getElementById('scipy-plot-svg');
-      const W = 620, padL = 62, padR = 20, topY = 16, mainH = 148, gapH = 26, resH = 52;
-      const minX = Math.min(...xs), maxX = Math.max(...xs);
-      const allY = [...ys, ...preds];
-      const minY = Math.min(...allY), maxY = Math.max(...allY);
-      const maxAbsRes = Math.max(...resids.map(r => Math.abs(r)), 1e-6);
-
-      const sx = x => padL + ((x - minX) / (maxX - minX || 1)) * (W - padL - padR);
-      const sy = y => topY + mainH - ((y - minY) / (maxY - minY || 1)) * mainH;
-      const resTop = topY + mainH + gapH;
-      const resMid = resTop + resH / 2;
-      const sRes = r => resMid - (r / (maxAbsRes * 1.25)) * (resH / 2);
-
-      let circles = '', resBars = '';
-      for (let i = 0; i < xs.length; i++) {
-        const cx = sx(xs[i]).toFixed(1);
-        const cy = sy(ys[i]).toFixed(1);
-        const ry = sRes(resids[i]).toFixed(1);
-        circles += `<circle cx="${cx}" cy="${cy}" r="4.8" fill="var(--primary)" stroke="var(--surface)" stroke-width="1.5" data-idx="${i}" style="cursor:pointer;"/>`;
-        resBars += `<line x1="${cx}" y1="${resMid}" x2="${cx}" y2="${ry}" stroke="var(--fg-muted)" stroke-width="2"/>`;
-        resBars += `<circle cx="${cx}" cy="${ry}" r="3" fill="var(--primary)"/>`;
-      }
-
-      svg.innerHTML = `
-        <rect x="${padL}" y="${topY}" width="${W - padL - padR}" height="${mainH}" fill="none" stroke="var(--border)" stroke-width="1"/>
-        <line x1="${padL}" y1="${topY + mainH / 2}" x2="${W - padR}" y2="${topY + mainH / 2}" stroke="var(--border-subtle)" stroke-dasharray="3,3"/>
-        <line x1="${sx(xs[0]).toFixed(1)}" y1="${sy(preds[0]).toFixed(1)}" x2="${sx(xs[xs.length - 1]).toFixed(1)}" y2="${sy(preds[preds.length - 1]).toFixed(1)}" stroke="var(--success)" stroke-width="2.3"/>
-        ${circles}
-        <text x="${padL - 6}" y="${topY + 10}" text-anchor="end" font-size="12" fill="var(--fg-muted)">${maxY.toFixed(1)}</text>
-        <text x="${padL - 6}" y="${topY + mainH}" text-anchor="end" font-size="12" fill="var(--fg-muted)">${minY.toFixed(1)}</text>
-        <text x="14" y="${topY + mainH / 2}" text-anchor="middle" font-size="12" fill="var(--fg)" transform="rotate(-90 14 ${topY + mainH / 2})">${yLabel}</text>
-
-        <rect x="${padL}" y="${resTop}" width="${W - padL - padR}" height="${resH}" fill="none" stroke="var(--border)" stroke-width="1"/>
-        <line x1="${padL}" y1="${resMid}" x2="${W - padR}" y2="${resMid}" stroke="var(--fg-muted)" stroke-dasharray="3,3"/>
-        ${resBars}
-        <text x="${padL - 6}" y="${resMid + 4}" text-anchor="end" font-size="12" fill="var(--fg-muted)">0</text>
-        <text x="14" y="${resMid}" text-anchor="middle" font-size="12" fill="var(--fg-muted)" transform="rotate(-90 14 ${resMid})">Resid</text>
-
-        <text x="${padL}" y="${resTop + resH + 18}" text-anchor="start" font-size="12" fill="var(--fg-muted)">${minX.toFixed(2)}</text>
-        <text x="${(padL + W - padR) / 2}" y="${resTop + resH + 18}" text-anchor="middle" font-size="12" fill="var(--fg)">${xLabel}</text>
-        <text x="${W - padR}" y="${resTop + resH + 18}" text-anchor="end" font-size="12" fill="var(--fg-muted)">${maxX.toFixed(2)}</text>
-      `;
-
-      svg.querySelectorAll('circle[data-idx]').forEach(c => {
-        const inspect = () => {
-          const idx = Number(c.dataset.idx);
-          document.getElementById('plot-hover-readout').textContent =
-            `Pt #${idx + 1}: x=${xs[idx].toFixed(3)}, y=${ys[idx].toFixed(3)}, resid=${resids[idx].toExponential(2)}`;
-        };
-        c.addEventListener('mouseenter', inspect);
-        c.addEventListener('click', inspect);
-      });
-    }
-
-    function syncMarkdownDraft() {
-      const note = document.getElementById('capture-voice-note').value;
-      document.getElementById('md-editor').value = `# Run #4 — 450 °C Slow-Ramp Characterization
-- **Sample:** [[Sample-${state.sample}]] (28 nm film)
-- **Setup:** [[Keithley-2450]] & [[Keysight-E4980A LCR]]
-- **Raw SHA-256:** \`${(state.rawSha256 || '').slice(0, 20)}...\`
-
-## Bench Observation
-${note}
-
-## Verifiable SciPy Fit Summary
-- Poole-Frenkel regime confirmed (R² = 0.9991), extracted trap depth φ_t = 0.68 ± 0.03 eV.
-- 10 kHz permittivity ε_r = 18.4 ± 0.4; leakage reduced **38×** vs rapid 500 °C ramp ([[Run-03]]).`;
-    }
-
-    // =========================================================================
-    // STAGE 4: LITERATURE BENCHMARK
-    // =========================================================================
-    function renderLiteratureBenchmark() {
-      document.getElementById('lit-sample-label').textContent = `[[Sample-${state.sample}]]`;
-      const eps = state.fitResult.epsR || 18.4;
-      const rows = [
-        {
-          param: 'Relative Permittivity (ε_r @ 10 kHz)',
-          measured: `${eps} ± 0.4`,
-          litRange: '16.0 – 22.0 (sol-gel 450 °C) / 22–25 (ALD)',
-          source: 'Wilk et al., J. Appl. Phys. 89, 5243 (DOI: 10.1063/1.1361065)',
-          verdict: 'Within Range',
-          cls: 'tint-success'
-        },
-        {
-          param: 'Poole-Frenkel Trap Depth (φ_t)',
-          measured: '0.68 ± 0.03 eV',
-          litRange: '0.65 – 0.78 eV (oxygen vacancy Vo²⁺ level)',
-          source: 'Park et al., Thin Solid Films (Shelf PDF · DOI: 10.1016/j.tsf.2014.02.041)',
-          verdict: 'Matches Vo²⁺ Trap Level',
-          cls: 'tint-success'
-        },
-        {
-          param: 'Leakage Density J @ +2.0 V',
-          measured: '4.95 × 10⁻⁴ A/cm² (Run #4) vs 2.1 × 10⁻² (Run #3)',
-          litRange: '10⁻⁴ – 10⁻³ A/cm² (nanocrystalline 450 °C)',
-          source: 'OpenAlex Corpus (14 matched sol-gel HfO2 papers)',
-          verdict: 'Pivot Fixed Anomaly',
-          cls: 'tint-info'
-        }
-      ];
-
-      document.getElementById('lit-benchmark-tbody').innerHTML = rows.map(r => `
-        <tr>
-          <td style="font-weight:600;">${r.param}</td>
-          <td class="mono" style="font-weight:650;">${r.measured}</td>
-          <td class="mono">${r.litRange}</td>
-          <td style="color:var(--fg-muted);">${r.source}</td>
-          <td><span class="badge mono ${r.cls}">${r.verdict}</span></td>
-        </tr>
-      `).join('');
-
-      document.getElementById('lit-interpretation-text').textContent =
-        `Measured permittivity (ε_r = ${eps}) falls right inside the 16–22 range published for solution-processed HfO2 annealed at 450 °C (slightly below dense ALD films at 22–25 due to ~6% residual microporosity). The extracted 0.68 eV Poole-Frenkel barrier matches shallow oxygen-vacancy states (0.65–0.78 eV in Park et al.), confirming that slowing the O2 ramp to 2 °C/min suppressed the grain-boundary pinholes seen in Run #3.`;
-    }
-
-    // =========================================================================
-    // STAGE 5: CUSTOM CHERRY-PICK REPORT
-    // =========================================================================
-    function getFilteredReportEntries() {
-      if (state.reportRange === 'yesterday') return state.reportEntries.filter(e => e.bucket === 'yesterday');
-      if (state.reportRange === 'custom') {
-        const from = document.getElementById('date-from').value;
-        const to = document.getElementById('date-to').value;
-        return state.reportEntries.filter(e => (!from || e.date >= from) && (!to || e.date <= to));
-      }
-      return state.reportEntries;
-    }
-
-    function renderReportChecklist() {
-      const list = document.getElementById('report-entries-checklist');
-      list.innerHTML = getFilteredReportEntries().map(item => `
-        <label class="check-item">
-          <input type="checkbox" data-entry-id="${item.id}" ${item.checked ? 'checked' : ''} />
-          <div style="min-width:0; flex:1;">
-            <div style="font-weight:600;">${item.title}</div>
-            <div class="mono" style="color:var(--fg-muted); font-size:11.5px;">${item.date} ${item.noisy ? '· [Scratch/Calibration]' : '· [Verified Run]'}</div>
-          </div>
-        </label>
-      `).join('');
-
-      list.querySelectorAll('input[data-entry-id]').forEach(chk => {
-        chk.addEventListener('change', () => {
-          const found = state.reportEntries.find(e => e.id === chk.dataset.entryId);
-          if (found) found.checked = chk.checked;
-          generateReportMarkdown();
+      pCol.querySelectorAll('[data-person-id]').forEach(el => {
+        const pid = el.dataset.personId;
+        el.addEventListener('click', () => {
+          app.selectedPersonId = pid;
+          renderLabMap();
+          requestAnimationFrame(drawMapWires);
+        });
+        el.addEventListener('dragstart', e => {
+          app.selectedPersonId = pid;
+          e.dataTransfer.setData('text/plain', pid);
         });
       });
-    }
 
-    function generateReportMarkdown() {
-      const visible = getFilteredReportEntries().filter(e => e.checked);
-      const secs = {};
-      document.querySelectorAll('#report-sections-checklist input[data-sec]').forEach(el => {
-        secs[el.dataset.sec] = el.checked;
+      document.querySelectorAll('[data-target-id]').forEach(el => {
+        const tid = el.dataset.targetId;
+        el.addEventListener('click', () => {
+          if (app.selectedPersonId) toggleLink(app.selectedPersonId, tid);
+        });
+        el.addEventListener('dragover', e => {
+          e.preventDefault();
+          el.classList.add('drop-hover');
+        });
+        el.addEventListener('dragleave', () => el.classList.remove('drop-hover'));
+        el.addEventListener('drop', e => {
+          e.preventDefault();
+          el.classList.remove('drop-hover');
+          const pid = e.dataTransfer.getData('text/plain') || app.selectedPersonId;
+          if (pid) toggleLink(pid, tid);
+        });
       });
 
-      const rangeLabel =
-        state.reportRange === 'yesterday'
-          ? 'Yesterday (2026-12-06)'
-          : state.reportRange === 'custom'
-          ? `Custom Range (${document.getElementById('date-from').value} → ${document.getElementById('date-to').value})`
-          : 'Last 7 Days (2026-11-30 → 2026-12-06)';
-
-      let out = `# Research Progress Report — [[Sample-${state.sample}]]\n`;
-      out += `**Window:** ${rangeLabel}  |  **Active Plan:** ${state.activeBranchName}\n`;
-      out += `**Included Runs:** ${visible.length} cherry-picked experiment(s) (noisy scratch runs excluded)\n\n`;
-
-      out += `## 1. Selected Experimental Runs\n`;
-      if (!visible.length) out += `- *(No runs selected — check at least one run on the left)*\n`;
-      else visible.forEach(v => { out += `- **${v.date}** — ${v.title}\n`; });
-
-      if (secs.fits) {
-        out += `\n## 2. Deterministic SciPy Fit Metrics\n`;
-        out += `- **Model:** ${state.fitResult.modelLabel || 'Poole-Frenkel Trap Conduction'}\n`;
-        out += `- **Fit Quality:** R² = ${(state.fitResult.r2 || 0.9991).toFixed(4)} | Trap Depth φ_t = 0.68 ± 0.03 eV | Permittivity ε_r = ${state.fitResult.epsR || 18.4} ± 0.4\n`;
-        out += `- **Cross-Run Diff:** 38× leakage reduction vs. rapid-ramp 500 °C run.\n`;
+      const selP = app.people.find(p => p.id === app.selectedPersonId);
+      if (selP) {
+        const myLinks = app.links.filter(l => l.from === selP.id).map(l => {
+          const t = app.topics.find(x => x.id === l.to) || app.instruments.find(x => x.id === l.to);
+          return t ? t.name : '';
+        }).filter(Boolean);
+        document.getElementById('person-rule-inspector').innerHTML = `
+          <div><strong>${selP.name} (${selP.badge}):</strong> ${selP.ruleNote}</div>
+          <div style="color:var(--muted-foreground);">Connected to: <strong style="color:var(--foreground);">${myLinks.join(', ') || 'None yet — drag onto any card'}</strong></div>
+        `;
       }
-      if (secs.lit) {
-        out += `\n## 3. Literature Benchmark Summary\n`;
-        out += `- **ε_r = ${state.fitResult.epsR || 18.4}** within published sol-gel 450 °C HfO2 range (16–22, *Wilk et al., DOI: 10.1063/1.1361065*).\n`;
-        out += `- **φ_t = 0.68 eV** matches Vo²⁺ oxygen-vacancy trap depth (0.65–0.78 eV, *Park et al., DOI: 10.1016/j.tsf.2014.02.041*).\n`;
-      }
-      if (secs.pivots) {
-        out += `\n## 4. Troubleshooting & Pivot Lineage\n`;
-        state.lineage.forEach(l => { out += `- [${l.date}] ${l.text}\n`; });
-      }
-      if (secs.next) {
-        out += `\n## 5. Updated Upcoming Schedule\n`;
-        state.schedule
-          .filter(s => s.status !== 'Completed' && s.status !== 'Tried → Pivoted')
-          .forEach(s => { out += `- **${formatPlanDate(s.day)}** (${s.setup}): ${s.title} [${s.status}]\n`; });
-      }
-      if (secs.hashes && visible.length) {
-        out += `\n## 6. Raw Data Provenance (Immutable SHA-256)\n`;
-        visible.forEach(v => { out += `- \`${v.hash}\` — ${v.title}\n`; });
-      }
-
-      document.getElementById('report-output').value = out;
     }
 
-    function renderReport() {
-      renderReportChecklist();
-      generateReportMarkdown();
+    function drawMapWires() {
+      const stage = document.getElementById('visual-map-stage');
+      const svg = document.getElementById('map-wires-svg');
+      if (!stage || !svg || app.tab !== 'team') return;
+      const stageRect = stage.getBoundingClientRect();
+      if (!stageRect.width) return;
+
+      let paths = '';
+      app.links.forEach(l => {
+        const fromEl = document.getElementById('node-' + l.from);
+        const toEl = document.getElementById('node-' + l.to);
+        if (!fromEl || !toEl) return;
+        const r1 = fromEl.getBoundingClientRect();
+        const r2 = toEl.getBoundingClientRect();
+
+        const x1 = r1.right - stageRect.left;
+        const y1 = r1.top + r1.height / 2 - stageRect.top;
+        const x2 = r2.left - stageRect.left;
+        const y2 = r2.top + r2.height / 2 - stageRect.top;
+        const dx = Math.max(Math.abs(x2 - x1) * 0.45, 40);
+
+        const isHighlighted = l.from === app.selectedPersonId;
+        const stroke = l.kind === 'manage' ? 'var(--warning)' : 'var(--primary)';
+        const opacity = isHighlighted ? '0.92' : '0.25';
+        const width = isHighlighted ? '2.5' : '1.5';
+
+        paths += `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + dx).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - dx).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-opacity="${opacity}"/>`;
+      });
+      svg.innerHTML = paths;
     }
 
-    function renderShelfModal() {
-      document.getElementById('shelf-count-badge').textContent = `${state.shelfPapers.length} DOIs`;
-      document.getElementById('shelf-sample-title').textContent = `[[Sample-${state.sample}]]`;
-      document.getElementById('shelf-list').innerHTML = state.shelfPapers.map(p => `
-        <li class="subtle-box stack-sm" style="font-size:12px;">
-          <div style="display:flex; justify-content:space-between; gap:8px;">
-            <strong class="mono" style="color:var(--primary);">DOI: ${p.doi}</strong>
-            <span class="badge mono">${p.tag}</span>
-          </div>
-          <div>${p.title}</div>
-        </li>
-      `).join('');
+    function runPiNaturalLanguageAgent(text) {
+      const cmd = text.trim();
+      if (!cmd) return;
+      const lower = cmd.toLowerCase();
+
+      let role = 'PhD', badge = 'PhD Student', rule = 'Own drafts private · Sees shared topic notes · Books connected setups';
+      if (lower.includes('postdoc')) { role = 'Postdoc'; badge = 'Postdoc'; }
+      else if (lower.includes('tech') || lower.includes('manage')) {
+        role = 'Technician'; badge = 'Technician';
+        rule = 'Manages QR stickers, maintenance & usage logs (cannot view private notes)';
+      } else if (lower.includes('outside') || lower.includes('guest') || lower.includes('external')) {
+        role = 'Outside'; badge = 'Outside Booker';
+        rule = 'Booking-only access to connected setup · Zero visibility into lab notes';
+      }
+
+      let name = 'New Member';
+      const m = cmd.match(/add\s+((?:dr\.?\s+)?[a-zA-Z]+)/i);
+      if (m) name = m[1];
+
+      const pid = 'p-' + name.toLowerCase().replace(/[^a-z0-9]/g, '');
+      let person = app.people.find(p => p.id === pid);
+      if (!person) {
+        person = { id: pid, name, role, badge, ruleNote: rule };
+        app.people.push(person);
+      } else {
+        person.role = role; person.badge = badge; person.ruleNote = rule;
+      }
+      app.selectedPersonId = person.id;
+
+      const matchedNames = [];
+      const tryConnect = (item, keywords, isInst = false) => {
+        if (keywords.some(k => lower.includes(k))) {
+          const kind = (role === 'Technician' && isInst) ? 'manage' : 'use';
+          if (!app.links.some(l => l.from === person.id && l.to === item.id)) {
+            app.links.push({ from: person.id, to: item.id, kind });
+          }
+          matchedNames.push(item.name);
+        }
+      };
+
+      tryConnect(app.topics[0], ['oxide', 'hfo2', 'dielectric']);
+      tryConnect(app.topics[1], ['polymer', 'spectroscopy', 'photophysics', 'singlet']);
+      tryConnect(app.topics[2], ['memristor', 'memory', 'switching']);
+
+      tryConnect(app.instruments[0], ['keithley', 'sourcemeter', 'i-v'], true);
+      tryConnect(app.instruments[1], ['lcr', 'keysight', 'capacitance'], true);
+      tryConnect(app.instruments[2], ['uv-vis', 'uv', 'pump', 'optics'], true);
+      tryConnect(app.instruments[3], ['xrd', 'diffraction'], true);
+
+      if (!matchedNames.length) {
+        const fallback = role === 'Outside' || role === 'Technician' ? app.instruments[3] : app.topics[0];
+        app.links.push({ from: person.id, to: fallback.id, kind: role === 'Technician' ? 'manage' : 'use' });
+        matchedNames.push(fallback.name);
+      }
+
+      renderLabMap();
+      requestAnimationFrame(drawMapWires);
+
+      const bar = document.getElementById('agent-proposal-bar');
+      document.getElementById('agent-proposal-text').innerHTML =
+        `<strong>Agent wired on map:</strong> Added <strong>${person.name} (${person.badge})</strong> → connected to <strong>${matchedNames.join(', ')}</strong>. Drag cards to tweak or confirm:`;
+      bar.classList.remove('hidden');
     }
 
-    // =========================================================================
-    // INIT & EVENTS
-    // =========================================================================
-    document.addEventListener('DOMContentLoaded', async () => {
+    function openModal(title, html) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      document.getElementById('simple-modal').classList.remove('hidden');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      window.addEventListener('resize', () => requestAnimationFrame(drawMapWires));
+
       // Theme toggle
-      const themeBtn = document.getElementById('btn-theme-toggle');
+      const themeBtn = document.getElementById('btn-theme');
       themeBtn.addEventListener('click', () => {
         const html = document.documentElement;
         const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
         html.setAttribute('data-theme', next);
-        themeBtn.textContent = next === 'dark' ? 'Light Mode' : 'Dark Mode';
+        themeBtn.textContent = next === 'dark' ? 'Light' : 'Dark';
       });
 
-      // Stage tabs
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => setStage(btn.dataset.stage));
-      });
+      document.querySelectorAll('.nav-pill').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+      document.querySelectorAll('.demo-btn').forEach(b => b.addEventListener('click', () => {
+        loadDemo(b.dataset.demo);
+        notify('Cleaned file and updated plot automatically.');
+      }));
 
-      // Sample selector
-      document.getElementById('sample-select').addEventListener('change', e => {
-        state.sample = e.target.value;
-        loadCapturePreset(state.activePreset);
-        showToast(`Switched sample context to [[Sample-${state.sample}]]`);
-      });
-
-      // Stage 1
-      document.getElementById('btn-shift-fwd').addEventListener('click', () => {
-        state.dayOffset += 1;
-        state.lineage.push({ date: 'Schedule', text: 'Shifted upcoming steps +1 day due to setup maintenance.' });
-        renderCalendar();
-        renderPivots();
-        showToast('Shifted research calendar & setup bookings +1 day.');
-      });
-      document.getElementById('btn-shift-back').addEventListener('click', () => {
-        state.dayOffset -= 1;
-        renderCalendar();
-      });
-      document.getElementById('btn-brainstorm').addEventListener('click', () => {
-        const goal = document.getElementById('goal-input').value.trim();
-        if (!goal) return;
-        state.lineage.push({ date: 'Brainstorm', text: `Updated campaign goal: "${goal.slice(0, 70)}..."` });
-        renderPivots();
-        showToast('Planner Agent refreshed experiment tree against lab setups & Sample DOIs.');
-      });
-
-      // Stage 2
-      document.querySelectorAll('.preset-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          loadCapturePreset(btn.dataset.preset);
-          showToast(`Parsed offline capture preset: ${btn.dataset.preset}`);
-        });
-      });
-      document.getElementById('raw-file-input').addEventListener('change', e => {
-        const file = e.target.files?.[0];
-        if (!file) return;
+      document.getElementById('file-upload').addEventListener('change', e => {
+        const f = e.target.files?.[0];
+        if (!f) return;
         const reader = new FileReader();
         reader.onload = ev => {
-          loadCapturePreset('custom', String(ev.target.result || ''), file.name);
-          showToast(`Locked SHA-256 & stripped headers for ${file.name}`);
-        };
-        reader.readAsText(file);
-      });
-      const dropBox = document.getElementById('dropzone-box');
-      dropBox.addEventListener('dragover', e => e.preventDefault());
-      dropBox.addEventListener('drop', e => {
-        e.preventDefault();
-        const file = e.dataTransfer?.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = ev => {
-          loadCapturePreset('custom', String(ev.target.result || ''), file.name);
-          showToast(`Dropped & parsed ${file.name}`);
-        };
-        reader.readAsText(file);
-      });
-      document.getElementById('btn-approve-ingest').addEventListener('click', () => {
-        syncMarkdownDraft();
-        setStage('fit');
-        showToast('Approved extracted parameters & ran deterministic SciPy fit.');
-      });
-
-      // Stage 3
-      document.getElementById('fit-model-select').addEventListener('change', runDeterministicFit);
-      document.getElementById('btn-toggle-python').addEventListener('click', () => {
-        document.getElementById('python-code-drawer').classList.toggle('hidden');
-      });
-      document.getElementById('btn-toggle-md-preview').addEventListener('click', e => {
-        state.mdPreview = !state.mdPreview;
-        const ed = document.getElementById('md-editor');
-        const prev = document.getElementById('md-rendered');
-        ed.classList.toggle('hidden', state.mdPreview);
-        prev.classList.toggle('hidden', !state.mdPreview);
-        e.target.textContent = state.mdPreview ? 'Edit Markdown' : 'Preview View';
-        if (state.mdPreview) {
-          prev.innerHTML = ed.value
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-            .replace(/^# (.*)$/gm, '<div style="font-size:14px;font-weight:700;margin-bottom:4px;">$1</div>')
-            .replace(/^## (.*)$/gm, '<div class="section-label" style="margin-top:10px;">$1</div>')
-            .replace(/\[\[([^\]]+)\]\]/g, '<span class="badge tint-info mono">[[$1]]</span>')
-            .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-            .replace(/\n/g, '<br/>');
-        }
-      });
-      document.getElementById('btn-goto-lit').addEventListener('click', () => setStage('lit'));
-
-      // Stage 4
-      document.getElementById('btn-insert-lit-md').addEventListener('click', () => {
-        document.getElementById('md-editor').value += `\n\n## Literature Benchmark\n- ε_r = ${state.fitResult.epsR || 18.4} vs 16–22 (Wilk et al., DOI: 10.1063/1.1361065)\n- φ_t = 0.68 eV vs 0.65–0.78 eV Vo2+ trap depth (Park et al., DOI: 10.1016/j.tsf.2014.02.041)`;
-        showToast('Appended verified DOI benchmark summary to Markdown entry.');
-      });
-      document.getElementById('btn-add-followup-step').addEventListener('click', () => {
-        if (!state.schedule.some(s => s.id === 's6-temp')) {
-          state.schedule.push({
-            id: 's6-temp',
-            day: 7,
-            title: 'Variable-Temp I-V Sweep (300–420 K) to confirm φ_t = 0.68 eV activation slope',
-            setup: 'Keithley-2450 + Hotchuck',
-            status: 'Booked from Lit Check',
-            note: 'Added from Stage 4 Literature Recommendation'
+          const pts = [];
+          String(ev.target.result || '').split(/\r?\n/).forEach(line => {
+            const p = line.trim().split(/[\t,;]+/).map(Number);
+            if (p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1])) pts.push([p[0], p[1]]);
           });
-          state.lineage.push({ date: 'Lit Check', text: 'Scheduled 300–420 K I-V sweep to verify trap depth φ_t.' });
-          renderCalendar();
-          renderPivots();
-        }
-        setStage('plan');
-        showToast('Scheduled 300–420 K follow-up run on Living Research Calendar.');
+          loadDemo('iv', pts.length >= 3 ? pts : null, f.name);
+          notify('Backed up ' + f.name + ' and plotted data.');
+        };
+        reader.readAsText(f);
       });
-      document.getElementById('btn-goto-report').addEventListener('click', () => setStage('report'));
 
-      // Stage 5
-      document.querySelectorAll('.range-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.reportRange = btn.dataset.range;
-          document.querySelectorAll('.range-btn').forEach(b => {
-            b.classList.toggle('btn-primary', b.dataset.range === state.reportRange);
-          });
-          document.getElementById('custom-date-row').classList.toggle('hidden', state.reportRange !== 'custom');
-          renderReport();
+      document.getElementById('simple-fit-select').addEventListener('change', updatePlot);
+      document.querySelectorAll('#bench-agent-btns .agent-chip').forEach(b => {
+        b.addEventListener('click', () => {
+          app.activeBenchAgent = b.dataset.agent;
+          renderBenchAgentCard();
         });
       });
-      document.getElementById('date-from').addEventListener('change', renderReport);
-      document.getElementById('date-to').addEventListener('change', renderReport);
-      document.querySelectorAll('#report-sections-checklist input[data-sec]').forEach(chk => {
-        chk.addEventListener('change', generateReportMarkdown);
+
+      document.getElementById('btn-verify-math').addEventListener('click', () => {
+        document.getElementById('math-drawer').classList.toggle('hidden');
       });
-      document.getElementById('btn-copy-report').addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(document.getElementById('report-output').value);
-          showToast('Copied cherry-picked Markdown report to clipboard.');
-        } catch (_) {
-          showToast('Report ready — press Ctrl/Cmd+C to copy.');
-        }
-      });
-      document.getElementById('btn-print-report').addEventListener('click', () => window.print());
-      document.getElementById('btn-share-pi').addEventListener('click', () => {
-        state.piSharedReportAt = 'Just now';
-        showToast('Shared human-approved report with PI (switch "View as: PI" in header to see it!).');
+      document.getElementById('btn-add-to-daily').addEventListener('click', () => {
+        app.period = 'today';
+        switchTab('summary');
+        notify('Opened Today\'s Daily Summary & Tomorrow\'s Plan.');
       });
 
-      // Role View Switcher & Privacy Controls
-      document.getElementById('role-view-select').addEventListener('change', e => {
-        setRoleView(e.target.value);
-        const label = e.target.options[e.target.selectedIndex].text;
-        showToast(`Switched perspective to ${label}`);
+      document.getElementById('btn-privacy').addEventListener('click', e => {
+        app.privateNote = !app.privateNote;
+        e.target.textContent = app.privateNote ? 'Private to me' : 'Shared with lab ✓';
+        notify(app.privateNote ? 'Note is private to you.' : 'Shared with labmates on this topic.');
       });
-      document.querySelectorAll('.btn-back-researcher').forEach(btn => {
-        btn.addEventListener('click', () => setRoleView('researcher'));
+
+      // Plan & Calendar
+      document.getElementById('btn-push-day').addEventListener('click', () => {
+        app.dayShift += 1;
+        app.history.push('Extended / pushed upcoming bookings +1 day.');
+        renderPlan();
+        notify('Shifted upcoming schedule +1 day.');
       });
-      document.getElementById('btn-entry-privacy').addEventListener('click', e => {
-        state.entryShared = !state.entryShared;
-        e.target.textContent = state.entryShared ? 'Shared with Lab ✓' : 'Private Draft (Only You)';
-        e.target.classList.toggle('btn-primary', state.entryShared);
-        showToast(state.entryShared ? 'Entry marked Shared with Lab (now visible to labmates & PI).' : 'Entry reverted to Private Draft (hidden from PI & Technicians).');
+      document.getElementById('btn-suggest-plan').addEventListener('click', () => {
+        notify('Agent updated schedule steps for your goal.');
       });
-      document.getElementById('btn-approve-outside').addEventListener('click', e => {
-        state.outsideApproved = true;
-        const badge = document.getElementById('outside-req-badge');
-        badge.textContent = 'Approved (Booking Only)';
-        badge.className = 'badge tint-success mono';
-        e.target.textContent = 'Access Granted ✓';
-        showToast('Approved outside booking access to Bruker-D8-XRD (data stays isolated).');
+
+      // Reports
+      document.querySelectorAll('.period-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          app.period = b.dataset.period;
+          document.querySelectorAll('.period-btn').forEach(x => {
+            x.classList.toggle('btn-primary', x.dataset.period === app.period);
+          });
+          document.getElementById('simple-dates').classList.toggle('hidden', app.period !== 'custom');
+          renderSummary();
+        });
       });
-      document.getElementById('btn-pi-request-update').addEventListener('click', () => {
-        showToast('Sent update request — members get an AI draft to cherry-pick & approve before sending.');
+      document.getElementById('s-from').addEventListener('change', () => writeSummaryText());
+      document.getElementById('s-to').addEventListener('change', () => writeSummaryText());
+      document.querySelectorAll('#simple-sec-checks input').forEach(c => c.addEventListener('change', () => writeSummaryText()));
+      document.getElementById('btn-tailor-report').addEventListener('click', () => {
+        const q = document.getElementById('report-agent-input').value.trim();
+        writeSummaryText(true);
+        notify(q ? `Agent tailored report: "${q}"` : 'Agent condensed report into 3 crisp bullets.');
+      });
+      document.getElementById('btn-not-today').addEventListener('click', () => {
+        document.getElementById('pi-request-banner').classList.add('hidden');
+        document.getElementById('pi-ping-dot').classList.add('hidden');
+        notify('Skipped daily share today — your notes remain private.');
+      });
+      document.getElementById('btn-s-copy').addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(document.getElementById('simple-summary-text').value); notify('Copied report text.'); }
+        catch (_) { notify('Report ready to copy.'); }
+      });
+      document.getElementById('btn-s-pdf').addEventListener('click', () => window.print());
+      document.getElementById('btn-s-send').addEventListener('click', () => {
+        document.getElementById('pi-request-banner').classList.add('hidden');
+        document.getElementById('pi-ping-dot').classList.add('hidden');
+        notify('Approved & shared report with PI (unchecked test runs stayed private).');
+      });
+
+      // Team & Access Map
+      document.getElementById('btn-run-pi-agent').addEventListener('click', () => {
+        runPiNaturalLanguageAgent(document.getElementById('pi-agent-cmd').value);
+      });
+      document.getElementById('pi-agent-cmd').addEventListener('keydown', e => {
+        if (e.key === 'Enter') runPiNaturalLanguageAgent(e.target.value);
+      });
+      document.querySelectorAll('.pi-example-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          document.getElementById('pi-agent-cmd').value = b.dataset.cmd;
+          runPiNaturalLanguageAgent(b.dataset.cmd);
+        });
+      });
+      document.getElementById('btn-confirm-proposal').addEventListener('click', () => {
+        document.getElementById('agent-proposal-bar').classList.add('hidden');
+        notify('Confirmed visual access rules & sent magic invite link!');
       });
 
       // Modals
-      document.getElementById('btn-open-onboard').addEventListener('click', () => {
-        document.getElementById('modal-onboard').classList.remove('hidden');
+      document.getElementById('btn-close-modal').addEventListener('click', () => document.getElementById('simple-modal').classList.add('hidden'));
+      document.getElementById('btn-qr-sticker').addEventListener('click', () => {
+        openModal('Scan QR Sticker on the Instrument', `
+          <p style="color:var(--muted-foreground);">Each setup gets a printable QR sticker. Scanning with your phone opens your active booking so you can snap the LCD screen or drop data before walking away.</p>
+          <button id="modal-sim-scan" type="button" class="btn btn-primary" style="width:100%; padding:9px; margin-top:8px;">Simulate Phone Screen Capture</button>
+        `);
+        document.getElementById('modal-sim-scan').addEventListener('click', () => {
+          document.getElementById('simple-modal').classList.add('hidden');
+          loadDemo('photo');
+          notify('Captured readings from instrument screen photo!');
+        });
       });
-      document.getElementById('btn-close-onboard').addEventListener('click', () => {
-        document.getElementById('modal-onboard').classList.add('hidden');
+      document.getElementById('btn-open-papers').addEventListener('click', () => {
+        openModal('Saved Reference Papers for Sample HfO2-B3', `
+          <div class="soft-box" style="padding:9px 11px;"><strong>Wilk et al.</strong> — High-k gate dielectrics review (J. Appl. Phys.)</div>
+          <div class="soft-box" style="padding:9px 11px;"><strong>Park et al.</strong> — Annealing temperature &amp; leakage in sol-gel HfO2 (Thin Solid Films)</div>
+          <div class="soft-box" style="padding:9px 11px;"><strong>Poole–Frenkel Conduction</strong> — Trap barrier lowering in oxide films</div>
+        `);
       });
-      document.getElementById('invite-role-select').addEventListener('change', e => {
-        const slug = e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-        document.getElementById('invite-link-preview').textContent =
-          `https://labnote.app/join/oxide-spectroscopy-lab?role=${slug}`;
-      });
-      document.getElementById('btn-copy-invite').addEventListener('click', async () => {
-        const link = document.getElementById('invite-link-preview').textContent.trim();
-        try {
-          await navigator.clipboard.writeText(link);
-          showToast('Copied magic lab invite link to clipboard.');
-        } catch (_) {
-          showToast('Invite link ready: ' + link);
+
+      // Global Agent-First Bar Router
+      function handleGlobalAgent() {
+        const raw = document.getElementById('global-agent-bar').value.trim();
+        if (!raw) return;
+        const q = raw.toLowerCase();
+        if (q.includes('add ') || q.includes('phd') || q.includes('postdoc') || q.includes('tech') || q.includes('access')) {
+          switchTab('team');
+          document.getElementById('pi-agent-cmd').value = raw;
+          runPiNaturalLanguageAgent(raw);
+        } else if (q.includes('report') || q.includes('summary') || q.includes('yesterday') || q.includes('week') || q.includes('daily')) {
+          app.period = q.includes('yesterday') ? 'yesterday' : q.includes('week') ? 'week' : 'today';
+          document.querySelectorAll('.period-btn').forEach(x => x.classList.toggle('btn-primary', x.dataset.period === app.period));
+          switchTab('summary');
+          notify('Agent opened your ' + app.period + ' report draft for review.');
+        } else if (q.includes('plan') || q.includes('calendar') || q.includes('pivot') || q.includes('fail') || q.includes('backup') || q.includes('delay')) {
+          switchTab('plan');
+          notify('Agent opened your schedule & backup pivot options.');
+        } else if (q.includes('paper') || q.includes('literature') || q.includes('compare')) {
+          switchTab('note');
+          app.activeBenchAgent = 'papers';
+          renderBenchAgentCard();
+          notify('Compared your film results with saved & published papers.');
+        } else if (q.includes('next')) {
+          switchTab('note');
+          app.activeBenchAgent = 'next';
+          renderBenchAgentCard();
+          notify('Generated next-experiment recommendation.');
+        } else {
+          switchTab('note');
+          app.activeBenchAgent = 'suggest';
+          renderBenchAgentCard();
+          notify('Checked best curve fit & physical explanation.');
         }
+      }
+      document.getElementById('btn-global-agent').addEventListener('click', handleGlobalAgent);
+      document.getElementById('global-agent-bar').addEventListener('keydown', e => {
+        if (e.key === 'Enter') handleGlobalAgent();
       });
 
-      document.getElementById('btn-open-shelf').addEventListener('click', () => {
-        renderShelfModal();
-        document.getElementById('modal-shelf').classList.remove('hidden');
-      });
-      document.getElementById('btn-close-shelf').addEventListener('click', () => {
-        document.getElementById('modal-shelf').classList.add('hidden');
-      });
-      document.getElementById('btn-add-doi').addEventListener('click', () => {
-        const inp = document.getElementById('new-doi-input');
-        const val = inp.value.trim();
-        if (!val) return;
-        state.shelfPapers.push({ doi: val.split(' ')[0], title: val, tag: 'Added DOI' });
-        inp.value = '';
-        renderShelfModal();
-        showToast('Attached paper to Sample Reference Shelf.');
-      });
-      document.getElementById('btn-open-qr').addEventListener('click', () => {
-        document.getElementById('modal-qr').classList.remove('hidden');
-      });
-      document.getElementById('btn-close-qr').addEventListener('click', () => {
-        document.getElementById('modal-qr').classList.add('hidden');
-      });
-      document.getElementById('btn-simulate-qr-scan').addEventListener('click', () => {
-        document.getElementById('modal-qr').classList.add('hidden');
-        setStage('capture');
-        loadCapturePreset('photo');
-        showToast('Simulated phone QR scan on Keithley-2450 → matched active booking!');
-      });
-
-      // Initial render
-      renderCalendar();
-      renderPivots();
-      renderShelfModal();
-      await loadCapturePreset('keithley');
-      runDeterministicFit();
+      loadDemo('iv');
     });
   </script>
 </body>
