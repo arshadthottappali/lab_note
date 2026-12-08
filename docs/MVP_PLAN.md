@@ -1,15 +1,17 @@
-# Lab Note — Agent-First ELN MVP Plan
+# Lab Notebook — Agent-First ELN MVP Plan
 
-An electronic lab notebook (ELN) built for **small experimental labs** (2–20 researchers) working with shared setups and offline instruments.
+*(Working title: **Lab Notebook** — final conflict-free brand name to be locked in after pilot validation.)*
 
-> **Core Philosophy — Agent-First for Simplicity, Not for Jargon:**
-> Traditional ELNs fail within three months because they force scientists into rigid forms, settings menus, and software bureaucracy. **Lab Note is agent-first for one reason: the agent absorbs the technical mess** (messy instrument headers, curve-fitting scripts, literature lookups, schedule adjustments, report formatting, and permission tables) so the human scientist experiences a calm, zero-jargon workspace as effortless as Apple Notes.
+An electronic lab notebook (ELN) built for **small experimental labs** (2–20 researchers) working with shared setups and offline instruments—starting with **Experimental Materials, Spectroscopy/Photonics & Device Labs** (sweep files, UV-Vis/TA spectra, I-V/C-V curves, XRD, annealing setups) and expanding to all experimental labs.
+
+> **Core Philosophy — Familiar Muscle-Memory UX, Agent Under the Hood:**
+> Traditional ELNs fail within three months because they overwhelm scientists with rigid forms, nested cards, and software bureaucracy ("builder thinking" instead of "user thinking"). **Lab Notebook looks and feels like tools researchers already know without a manual**—an **Apple-Notes-style sheet** for daily experiments, a **Google-Calendar-style 5-day grid** for instrument bookings and backup plans, and a **single WhatsApp/ChatGPT-style Agent dock** at the bottom of every view.
 >
-> Every action works **two ways**: **say it in plain English** to the Lab Agent, and **verify or adjust it visually** (click, check, or drag-and-connect)—with exact math, raw files, and verified paper citations tucked neatly underneath whenever anyone wants to check.
+> Every screen has **1 slim 48px top bar + 1 clean canvas + 1 unified bottom Agent dock**. The Agent absorbs the technical mess (messy vendor headers, curve-fitting scripts, literature lookups, schedule shifts, report formatting, and permission wiring) while keeping exact math, immutable raw files, and verified paper DOIs one click underneath.
 
-- **Pilot:** One pilot lab first, built as a general platform for any experimental lab.
+- **Beachhead Pilot:** 1 experimental spectroscopy / materials / device lab first, architected for any experimental lab.
 - **Timeline:** 4 weeks.
-- **Trust Rule:** The agent never guesses numbers, never invents citations, and never changes records or permissions silently—every action previews visually for 1-click human confirmation.
+- **Trust Rule:** The Agent never guesses numbers, never invents citations, and never shares notes or changes permissions silently—every action previews visually for 1-click human confirmation.
 
 ---
 
@@ -17,79 +19,66 @@ An electronic lab notebook (ELN) built for **small experimental labs** (2–20 r
 
 | Topic | Decision |
 |---|---|
-| **Surface UX** | **Zero developer jargon on screen** (`Today's Note`, `Plan & Calendar`, `Daily & Custom Reports`, `Team & Access Map`); plain Markdown, checksums, and Python/SciPy scripts run invisibly under the hood (inspectable on click) |
-| **Agent-First Interaction** | Persistent **"Ask Lab Agent"** plain-English bar + contextual 1-click chips paired with visual cards across the entire app |
-| **Team & Access Setup** | **60-second solo start**; PIs onboard **PhDs, Postdocs, Technicians, and Outside Users** either by telling the Agent in plain English **or** via a **3-column Drag-and-Connect Visual Map** (`People ↔ Research Topics ↔ Instruments`) |
-| **Offline Instrument Capture** | Printable QR sticker per setup, USB raw file drop (`.csv`, `.txt`, `.dat`, `.xlsx`), LCD screen photo OCR, or short voice/text note |
-| **Analysis & Literature** | On-click deterministic Python/SciPy curve fitting + comparison against your own past runs **and** verified published papers (OpenAlex / Semantic Scholar DOIs + saved sample PDFs) |
-| **Adaptive Planning** | Day-0 plain-English brainstorm → living schedule & setup bookings + **Pivot / Backup Plans** when runs fail (saving *"Why we changed plans"*) |
-| **Daily & Custom Reports** | **Today's Summary + Tomorrow's Plan** (*Share* or *Not Today* opt-in + PI-requested updates), **Yesterday**, **Last Week**, or **Custom Dates**—with a **Cherry-Pick Checklist** & *"Tell Agent how to tailor"* bar |
-| **AI Privacy** | On-click / user-triggered AI with zero training on customer data; drafts stay private to the experimenter until shared |
+| **Familiar Zero-Jargon UX** | Built on everyday muscle memory (**Apple Notes** chronological sidebar + clean page with inline figures, **Google Calendar** 5-day week grid, **1 unified bottom Agent dock**). Zero developer jargon (`JSONB`, `SHA-256`, `SciPy`, `MCP`) on the main surface |
+| **4 Role-Tailored Home Screens** | Login routes each person directly to the **one uncluttered home screen** for their job (**Researcher**, **PI**, **Lab Manager / Technician**, **Outside Guest**)—no clutter from other roles' tools |
+| **Tailored Bottom Agent Dock** | Every tab of every role has **one bottom Agent dock** with 3–4 role-and-tab-specific 1-click task chips + plain-English input; answers unfold right above the dock only when asked |
+| **Team & Access Setup** | **60-second solo start**; PIs onboard **PhDs, Postdocs, Technicians, and Outside Guests** either by telling the Agent in plain English **or** via the **3-column Drag-and-Connect Visual Map** (`People ↔ Research Topics ↔ Instruments`) |
+| **Offline Instrument Capture** | `+` button in the Note dock (or printable bench **QR sticker** on a phone): USB raw file drop (`.csv`, `.txt`, `.dat`, `.xlsx`), LCD screen photo OCR, or short voice/text note |
+| **Analysis & Literature** | On-click deterministic Python/SciPy curve fitting + comparison against your own past runs **and** verified published papers (OpenAlex / Semantic Scholar / CrossRef / arXiv DOIs + saved lab PDFs) |
+| **Adaptive Calendar & Pivots** | Plain-English weekly brainstorm → 5-day setup booking grid + **3 Backup Pivot Plans** directly inside the calendar when a run fails (saving *"Why we changed plans"*) |
+| **Opt-In & Targeted Updates** | Researcher controls **Send Update** (`Today + Tomorrow`, `Yesterday`, `Last Week`, `Custom Dates` with a **Cherry-Pick Checklist** and **Not Today** privacy option). PI **Ask Update** targets **1 specific researcher or 1 specific topic**—never spamming technicians, guests, or the whole lab |
+| **AI Privacy** | User-triggered AI with zero training on lab data; working notes stay private to the experimenter until explicitly shared |
 
 ---
 
-## 2. Effortless Onboarding, Roles & Visual Access Map
+## 2. Four Role-Tailored Home Screens ( & What the Agent Does on Each )
 
-### Bottom-Up Adoption First
-- Anyone (PhD, Postdoc, Technician, or PI) signs up with Email or Google and lands immediately in a working personal notebook in **under 60 seconds**—no IT ticket or mandatory admin setup wall.
+In production, signing in opens **only** the home screen matching that person's role (previewable anytime in the live prototype via the top-left `Home: Role ▾` switcher):
 
-### PI Onboarding: "Tell the Agent ⇄ Drag-and-Connect Visual Map"
-Instead of complex enterprise role tables, creating and managing a lab uses a **3-Column Visual Board** synced with the Lab Agent:
-
-```
-[1. People & Roles]        ◄══════►  [2. Research Topics]   ◄══════►  [3. Lab Instruments]
- • Postdoc / PhD                      • Oxide Dielectrics              • Keithley Sourcemeter
- • Technician / Setup Mgr             • Polymer Spectroscopy           • Keysight LCR Meter
- • Lab Manager / Co-PI                • Resistive Memory               • Shared XRD (Open to Guests)
- • Outside Booker
-```
-
-1. **Tell the Agent in Plain English:**
-   The PI types (or speaks): *"Add Ambika as a PhD on Polymer Spectroscopy with UV-Vis and Shared XRD access, and add Katerina as Technician managing the Keithley and LCR."*
-2. **Visual Verification & Drag-and-Connect Editing:**
-   The Agent draws the proposed connection wires on the visual map. The PI sees every rule at a glance, **drags (or clicks) between cards** to connect or disconnect access anytime, and clicks **Confirm & Send Invite**.
-
-| Role / Connection | Plain-English Access Rule |
-|---|---|
-| **PI / Lab Manager** | Full lab map control, setup registry, request team updates, view shared topic entries & approved member reports |
-| **Postdoc / PhD (`Works on Topic` + `Can Book`)** | Own working notes private by default; sees shared notes on connected topics; books & uploads data on connected instruments |
-| **Technician / Setup Manager (`Manages Setup`)** | Controls setup status (`Available` / `Maintenance`), prints QR stickers, approves outside slot requests, sees *"Booked · Data Pending"* logs—**never** sees private experimental notes |
-| **Outside User (`Booking Only`)** | Books approved shared instruments only; their experimental data stays isolated in their own notebook |
+| User Role | Default Home Screen | Top Bar Controls | Unified Bottom Agent Dock Tasks |
+|---|---|---|---|
+| **1. Researcher** *(PhD / Postdoc)* | **Today's Note** *(Apple-Notes list + clean page with inline plots)* | `Notes \| Calendar` toggle · **`Send Update`** *(cherry-picked opt-in summary or `Not Today`)* | **Notes tab:** `+` *(Drop raw file / Phone QR photo / Link sample)* · `Suggest Fit` · `Compare Past Notes` · `Compare Papers` · `Next Step`<br>**Calendar tab:** `Brainstorm Week` · `Find Open Slot` · `3 Backup Plans` · `Shift +1 Day` |
+| **2. PI** *(Group Leader)* | **Group Updates Feed** *(approved member updates + pending requests)* | `Updates \| Team Map` toggle · **`Ask Update`** *(targeted to **1 person** or **1 topic**)* | **Updates tab:** `Meeting Brief` · `Grant Paragraph` · `Bottlenecks` *(+ plain-English `"Ask Yadu..."` routing)*<br>**Team Map tab:** `+ Add PhD` · `+ Add Technician` · `+ Add Guest` · `Audit Privacy` *(+ plain-English `"Wire..."` input)* |
+| **3. Lab Manager / Technician** | **Instruments & Bench QR Console** *(private research notes hidden)* | `Online / Maintenance` toggles · `QR` sticker print · External guest approval · `Export Hours (.csv)` | `Plan Maintenance` · `Grant Hours Table` · `Check Conflicts` · `QR Sticker Sheet` |
+| **4. Outside Guest** *(External Collaborator)* | **Scoped 1-Setup Slot Picker** *(shows **only** setups wired to that guest on the PI's Team Map)* | 1-click slot request on permitted shared setup(s) only | `Earliest Slot` · `Stage Specs` · `Release Slot` *(strictly isolated from internal lab notes, people, and non-wired setups)* |
 
 ---
 
-## 3. Four Everyday Workspace Views (Powered by the Lab Agent)
+## 3. Core Workflows in Detail
 
-### 3.1 `Today's Note` — Capture, Plot & 4 Co-Researcher Agent Actions
-- **Clean Apple-Notes-Style Editor:** Write naturally without learning syntax (stored cleanly as portable Markdown + `[[links]]` behind the scenes, with Obsidian `.md` drag-and-drop import).
-- **Zero-Config Offline Instrument Drop:**
-  - Drop any messy file from a USB stick **or** scan the instrument's **QR sticker** on a phone to snap a photo of the screen + a 10-second voice note.
-  - The Ingestion Agent strips vendor headers, tags key conditions (`450 °C`, `2 °C/min`, `Keithley`), matches your active booking (`Data pending → Logged`), locks an unaltered backup copy (SHA-256 verified), and draws an interactive plot.
-- **4 On-Click Co-Researcher Agent Buttons** *(backed by sandboxed Python/SciPy + verified DOIs)*:
-  1. **Suggest Best Fit:** Recommends the right physical curve model (linear, exponential, Gaussian/Lorentzian, Arrhenius, Poole-Frenkel/I-V, RC/LCR, or custom equation) and explains why in plain language.
-  2. **Explain Result & Past Runs:** Flags anomalies, fit quality, and how today's measurement compares with earlier runs on that sample or instrument.
-  3. **Compare with Papers:** Benchmarks your fitted values side-by-side against saved sample PDFs and published ranges from **OpenAlex / Semantic Scholar / CrossRef / arXiv** (real clickable DOIs).
-  4. **Advise Next Experiment:** Suggests the next diagnostic or confirmatory step and adds it to your calendar in 1 click.
-  - *(Optional **"Verify exact equation & raw readings"** link expands the executed Python/SciPy script and checksum for full scientific transparency.)*
+### 3.1 Researcher Home: `Notes` & `Calendar`
+- **Clean Note Sheet with Inline Embedded Figures:** Write plain notes like Apple Notes (stored cleanly as portable Markdown + `[[links]]` behind the scenes, with `.md` import/export). Raw instrument files and fitted plots sit inline inside the page where the experiment happened—no dashboard maze.
+- **Zero-Config Offline Capture (`+` Menu & Bench QR):**
+  - Drop a raw USB sweep file (`.csv`, `.txt`, `.dat`, `.xlsx`) or scan the setup's **QR sticker** on a phone to snap an LCD screen photo + quick note.
+  - Under the hood, the Ingestion Agent strips messy vendor headers, tags experimental conditions (`450 °C`, `2 °C/min`, `Keithley`), matches the active calendar booking (`Data pending → Logged`), locks an immutable raw backup copy (checksum-verified), and plots the data inline.
+- **4 Co-Researcher Agent Actions in the Note Dock:**
+  1. **`Suggest Fit`:** Recommends and runs the right deterministic Python/SciPy physical model (linear, multi-exponential TA decay, Gaussian/Lorentzian peak, Arrhenius, Poole-Frenkel/Schottky I-V, RC/LCR) with plain-English interpretation + expandable *"Verify exact equation & raw backup"*.
+  2. **`Compare Past Notes`:** Flags anomalies, baseline drift, and parameter trends across earlier runs on the same sample series or setup.
+  3. **`Compare Papers`:** Benchmarks your fitted numbers side-by-side against saved group PDFs and verified DOIs from **OpenAlex / Semantic Scholar / CrossRef / arXiv**.
+  4. **`Next Step`:** Proposes the concrete confirmatory experiment and books it onto your `Calendar` in 1 click.
+- **Google-Calendar-Style 5-Day Week Grid + In-Calendar Pivots:**
+  - Click any open cell to book a connected setup (with conflict & maintenance checks), or click a failed/surprising run block (or `3 Backup Plans` in the dock) to swap in a concrete backup pivot while preserving a **"Why we changed plans"** trail for papers and theses.
 
-### 3.2 `Plan & Calendar` — Brainstorming, Bookings & Backup Pivots
-- **Day-0 Brainstorming:** Tell the Agent what you want to investigate; grounded in saved sample papers and your lab's instruments, it drafts a realistic step-by-step schedule linked to instrument booking slots (with double-booking prevention).
-- **Adapt When Things Go Wrong:**
-  - **Extend / Push Schedule:** Shift delayed steps in 1 click when an instrument is under maintenance or a run needs repeating.
-  - **Pivot / Diversion Plans:** Click *"Didn't work — suggest backup plans"* on any failed or surprising run. The Agent proposes **2–3 concrete pivot branches** and saves a simple **"Why we changed plans"** history for future papers and theses.
+### 3.2 Frictionless Updates: Researcher Opt-In + Targeted PI `Ask Update`
+- **Researcher `Send Update` Modal:**
+  - Choose window: **Today + Tomorrow**, **Yesterday**, **Last Week**, or **Custom Dates**.
+  - **Cherry-Pick Checklist:** Uncheck scratch/calibration runs so only meaningful results are summarized, edit freely or ask the Agent to condense, and click **Approve & Send to PI**—or click **Not Today (Keep Private)** on quiet measurement days.
+- **PI Targeted `Ask Update` Modal:**
+  - A PI rarely wants to ping the whole group at once. Clicking **`Ask Update`** lets the PI pick **1 specific researcher** (e.g., *Yadu* or *Ambika*—Technicians and Outside Guests are automatically excluded) **or 1 specific research topic** (e.g., *Oxide Dielectrics*), add an optional 1-line question (*"Did the 400 °C N₂ anneal fix leakage?"*), and send a gentle nudge.
+  - The researcher still sees an auto-drafted card on their own screen and chooses **Approve & Send** or **Not Today**.
 
-### 3.3 `Daily & Custom Reports` — Cherry-Picked Summaries
-- **Both Daily Sharing Flows Built In:**
-  - **End-of-Day Draft:** Drafts **Today's Summary + Tomorrow's Plan**; researcher reviews, edits, and clicks **Share with PI** or **Not Today (Keep Private)**.
-  - **PI-Requested Update:** PI can request a quick update anytime; the member gets an auto-drafted card to review and approve before sending.
-- **Any Custom Window + Cherry-Pick Control:**
-  - Switch between **Today + Tomorrow's Plan**, **Yesterday**, **Last Week**, or **Custom Dates**.
-  - **Interactive Checklist:** Uncheck noisy probe-calibration or scratch runs so only real findings go into group meetings or PI updates.
-  - **Tailor via Agent:** Type *"Make it 3 short bullets"* or export cleanly to **PDF / Markdown**.
+### 3.3 PI `Team Map`: Plain-English Agent ⇄ 3-Column Drag-and-Connect Board
+Instead of enterprise permission matrices, lab access is a single visual diagram synced with the Agent dock:
 
-### 3.4 Storage, Search & Open Portability
-- Plain-English + parameter search across notes, auto-detected tags, samples, and instruments (*"Show HfO2 runs above 400 °C with low leakage"*).
-- Cloud database (PostgreSQL) + immutable raw file storage, 1-click full lab export, optional **Google Drive (`drive.file`)** connection for large raw files to keep MVP hosting free, and an optional `/api/mcp` connector for power users.
+```
+[1. People]                ◄══════►  [2. Research Topics]      ◄══════►  [3. Instruments]
+ • Postdoc / PhD                      • Oxide Dielectrics                 • Keithley 2450
+ • Lab Manager / Tech                 • Polymer Spectroscopy              • Keysight LCR
+ • Outside Guest                      • Resistive Memory                  • Shared XRD
+```
+
+- **Click Two Cards (or Tell the Agent):** Click any two cards to toggle a live wire—or type *"Add Ambika as PhD on Polymer Spectroscopy with Shared XRD"* in the bottom dock.
+- **Live Cross-Role Effect:** Connecting or disconnecting an instrument wire on the PI's Team Map immediately updates what that PhD, Technician, or Outside Guest can see and book on their own Home Screen.
 
 ---
 
@@ -97,36 +86,34 @@ Instead of complex enterprise role tables, creating and managing a lab uses a **
 
 | Week | Build Focus | Done When ("Aha!" Milestone) |
 |---|---|---|
-| **Week 1** | **Calm Core UI, Auth, QR Setups & Visual Access Map:** Sign-in (Email + Google), 60-second solo notebook, Setup Cards + printable QR stickers, and PI **Agent + Drag-and-Connect Team Map** (`People ↔ Topics ↔ Instruments`). | A PI types one sentence (or drags wires) to add a PhD and Technician, prints a setup QR sticker, and logs a backed-up raw instrument file on a phone. |
-| **Week 2** | **Zero-Config File/Photo Ingestion & Sandboxed SciPy Fits:** Automatic vendor-header cleaning, LCD photo OCR, voice/text condition tagging, interactive plotting, and **Suggest Fit** + **Explain Result & Past Runs** (with collapsible *"Verify math"* drawer). | Three totally different unformatted raw files/screen photos are dropped with zero setup—cleanly plotted and fitted via real SciPy with plain-English takeaways. |
-| **Week 3** | **Paper Benchmarking + Adaptive Plan, Bookings & Pivot Engine:** Sample saved-paper shelf + OpenAlex/Semantic Scholar **Compare with Papers** table; **Advise Next Experiment**; unified schedule & setup booking calendar + **Pivot Plans** when runs fail. | Measured parameters are compared side-by-side against real DOIs, and a failed run pivots into a new calendar branch in 1 click without losing history. |
-| **Week 4** | **Daily & Custom Cherry-Picked Reports, Search & Live Pilot:** **Today + Tomorrow's Plan** (*Share / Not Today* + PI update requests), **Yesterday / Last Week / Custom** cherry-picked report builder, natural search, Google Drive large-file backup, and 1-week lab pilot. | Pilot lab members use Lab Note daily for a week without a single tutorial and share cherry-picked daily/weekly updates in under 30 seconds. |
+| **Week 1** | **4 Role Home Screens, Auth, Bench QR & Visual Team Map:** Email/Google sign-in, role-routed 48px-header shell, printable instrument QR stickers, Lab Manager console, Outside Guest 1-setup slot picker, and PI **Agent + Drag-and-Connect Team Map**. | A PI wires a PhD, a Technician, and an Outside Guest in 30 seconds; each role sees only their own clean Home Screen, and a raw file is logged via QR. |
+| **Week 2** | **Zero-Config File/Photo Ingestion & Sandboxed SciPy Fits:** `+` attachment menu in `Today's Note`, vendor-header stripping, LCD photo OCR, immutable raw backup, inline interactive plots, and **`Suggest Fit`** + **`Compare Past Notes`** in the bottom Agent dock. | Three unformatted raw files/screen photos from real setups drop into a note with zero config—plotted inline and fitted via real SciPy. |
+| **Week 3** | **Paper Benchmarking + 5-Day Calendar & Backup Pivots:** Group PDF shelf + OpenAlex/Semantic Scholar **`Compare Papers`** table, **`Next Step`**, 5-day Google-Calendar-style setup booking grid, and **`3 Backup Plans`** pivot blocks. | Fitted parameters benchmark side-by-side against real DOIs, and a failed run swaps cleanly to a backup plan on the calendar in 1 click. |
+| **Week 4** | **Cherry-Picked Updates, Targeted PI Requests, Search & Pilot:** Researcher **`Send Update`** (*Approve / Not Today* + cherry-pick checklist), PI targeted **`Ask Update`** (1 person or 1 topic) + **`Meeting Brief` / `Grant Paragraph`**, plain-English search, Google Drive large-file backup, and 1-week live lab pilot. | Pilot lab members use their role Home Screen daily for a week without a tutorial and exchange cherry-picked updates in under 30 seconds. |
 
 ---
 
-## 5. Technology Stack (Rigorous Under the Hood, Invisible to Users)
+## 5. Technology Stack (Rigorous Under the Hood, Invisible on Screen)
 
-- **Web & Mobile QR App:** Next.js (App Router, TypeScript, Tailwind CSS) + interactive SVG/Canvas plots & 3-column Drag-and-Connect Visual Map
-- **Database, Auth & Files:** Supabase (PostgreSQL `JSONB` + `pgvector`, Email + Google Auth, immutable raw file storage + optional Google Drive `drive.file`)
-- **Deterministic Scientific Math:** Sandboxed Python runner (`scipy`, `numpy`, `pandas`, `lmfit`)
-- **Agent Layer & Vision OCR:** Claude API (structured tool-use, multimodal instrument photo/note parsing, zero-training data policy)
-- **Literature Grounding:** OpenAlex, Semantic Scholar, CrossRef, and arXiv APIs + sample PDF parser
-- **Hosting:** Vercel + lightweight Python compute service
+- **Web & Mobile QR App:** Next.js (App Router, TypeScript, Tailwind CSS) + inline interactive SVG/Canvas figures & 3-column SVG Drag-and-Connect Team Map
+- **Database, Auth & Files:** Supabase (PostgreSQL `JSONB` + `pgvector`, Email + Google Auth, row-level security mapped directly to Team Map wires, immutable raw file storage + optional Google Drive `drive.file`)
+- **Deterministic Scientific Math:** Sandboxed Python compute service (`scipy`, `numpy`, `pandas`, `lmfit`)
+- **Agent Layer & Vision OCR:** Claude API (role-scoped tool-use for each bottom Agent dock, multimodal LCD photo/note parsing, zero-training policy)
+- **Literature Grounding:** OpenAlex, Semantic Scholar, CrossRef, and arXiv APIs + group PDF parser
+- **Hosting:** Vercel + lightweight Python runner
 
 ---
 
 ## 6. Version 2 Roadmap (Post-MVP)
 
-- **Department & Graduating-Student Handover:** Department Head utilization rollups, expiring safety/training certificate files, and 1-click alumni handover archiving.
-- **Privacy-Preserving Setup Health Drift:** Alerts Technicians when an instrument's baseline noise/calibration drifts across bookings without exposing private sample notes.
-- **Multi-Model AI Roundtable:** Multiple models debate an unexpected experimental anomaly before proposing a pivot.
-- **Automated Offline Instrument Bridges:** Watched local network folder, offline PC sync agent, Raspberry Pi USB-to-Wi-Fi bridge, and direct REST API for custom acquisition scripts.
-- **Ecosystem & Self-Hosting:** Chemical/sample inventory, Notion/Obsidian sync plugins, RO-Crate export, and Docker self-hosting for restricted institutes.
+- **Department & Graduating-Student Handover:** Institute utilization rollups, safety/training expiry alerts, and 1-click alumni thesis/data handover packages.
+- **Privacy-Preserving Setup Health Drift:** Alerts Lab Managers when an instrument's baseline noise drifts across runs without exposing private sample notes.
+- **Automated Offline Instrument Bridges:** Watched local folder sync agent and Raspberry Pi USB-to-Wi-Fi bridge for air-gapped Windows XP/7 lab PCs.
+- **Ecosystem & Self-Hosting:** Sample/chemical barcode labels, Obsidian/Notion two-way sync, RO-Crate export for journal data availability, and Docker self-hosting.
 
 ---
 
-## 7. Needed to Start Building
+## 7. Ready to Start Building
 
-- GitHub repo (`arshadthottappali/lab_note`) & live UX prototype (`https://arshadthottappali.github.io/lab_note/`) — *ready*
-- Supabase project (free tier) + Anthropic Claude API key
-- 2–3 real raw instrument files/photos + 1–2 reference papers from the pilot lab to validate zero-config fitting and paper benchmarking
+- GitHub repo (`arshadthottappali/lab_note`) & live simplified 4-role UX prototype (`https://arshadthottappali.github.io/lab_note/`) — **live**
+- Next inputs for Week 1 kickoff: Supabase project (free tier), Claude API key, and 2–3 real raw sweep/spectrum files + 1–2 reference papers from the pilot lab.

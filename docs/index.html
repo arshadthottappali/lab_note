@@ -3,80 +3,67 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lab Note — Agent-First Electronic Lab Notebook</title>
-  <meta name="description" content="Effortless Agent-First Electronic Lab Notebook for experimental labs: plain-English Co-Researcher Agents, Daily & Custom Reports, and a Drag-and-Connect Visual Team Access Map." />
+  <title>Lab Notebook — Calm, Role-Tailored Agent-First ELN</title>
+  <meta name="description" content="Effortless Agent-First Electronic Lab Notebook built on familiar Apple Notes & Google Calendar patterns, with tailored home screens and bottom Agent docks for Researchers, PIs, Lab Managers, and Outside Guests." />
   <style>
-    /* =====================================================================
-       CALM, ZERO-JARGON SCIENTIFIC UI (100% Self-Contained Vanilla CSS)
-       ===================================================================== */
     :root,
     [data-theme="light"] {
-      --background: hsl(40, 22%, 97%);
+      --bg: hsl(40, 22%, 96.8%);
       --card: hsl(0, 0%, 100%);
       --soft: hsl(40, 18%, 94.5%);
       --border: hsl(35, 14%, 86%);
-      --card-border: hsl(35, 14%, 91%);
-      --foreground: hsl(210, 22%, 13%);
-      --muted-foreground: hsl(210, 11%, 43%);
+      --line: hsl(35, 14%, 91%);
+      --fg: hsl(210, 22%, 13%);
+      --muted: hsl(210, 10%, 44%);
       --primary: hsl(183, 70%, 26%);
-      --primary-hover: hsl(183, 74%, 21%);
-      --primary-foreground: hsl(0, 0%, 100%);
-      --secondary: hsl(40, 15%, 92%);
-      --success: hsl(152, 60%, 30%);
-      --success-soft: hsl(152, 48%, 94%);
-      --success-border: hsl(152, 42%, 75%);
+      --primary-fg: hsl(0, 0%, 100%);
+      --hover: hsl(40, 15%, 92%);
+      --primary-soft: hsl(183, 50%, 94%);
+      --primary-border: hsl(183, 40%, 75%);
+      --success: hsl(152, 60%, 29%);
+      --success-soft: hsl(152, 46%, 94%);
+      --success-border: hsl(152, 40%, 75%);
       --warning: hsl(32, 82%, 35%);
       --warning-soft: hsl(38, 86%, 94%);
-      --warning-border: hsl(36, 68%, 74%);
-      --primary-soft: hsl(183, 52%, 94%);
-      --primary-border: hsl(183, 42%, 74%);
-      --shadow-sm: 0 1px 2px rgba(15, 23, 32, 0.04);
-      --shadow-lg: 0 12px 28px rgba(15, 23, 32, 0.14);
+      --warning-border: hsl(36, 66%, 74%);
+      --shadow: 0 12px 28px rgba(15, 23, 32, 0.14);
     }
 
     [data-theme="dark"] {
-      --background: hsl(205, 20%, 9%);
+      --bg: hsl(205, 20%, 9%);
       --card: hsl(205, 18%, 12.5%);
       --soft: hsl(205, 17%, 15.5%);
       --border: hsl(205, 14%, 22%);
-      --card-border: hsl(205, 14%, 18%);
-      --foreground: hsl(40, 15%, 93%);
-      --muted-foreground: hsl(205, 10%, 64%);
+      --line: hsl(205, 14%, 18.5%);
+      --fg: hsl(40, 15%, 93%);
+      --muted: hsl(205, 10%, 64%);
       --primary: hsl(178, 56%, 43%);
-      --primary-hover: hsl(178, 58%, 49%);
-      --primary-foreground: hsl(205, 25%, 8%);
-      --secondary: hsl(205, 15%, 18.5%);
-      --success: hsl(152, 55%, 58%);
+      --primary-fg: hsl(205, 25%, 8%);
+      --hover: hsl(205, 15%, 19%);
+      --primary-soft: hsla(178, 55%, 24%, 0.34);
+      --primary-border: hsla(178, 52%, 46%, 0.45);
+      --success: hsl(152, 55%, 60%);
       --success-soft: hsla(152, 50%, 24%, 0.34);
       --success-border: hsla(152, 50%, 46%, 0.45);
       --warning: hsl(36, 86%, 64%);
       --warning-soft: hsla(36, 70%, 25%, 0.34);
       --warning-border: hsla(36, 70%, 48%, 0.45);
-      --primary-soft: hsla(178, 55%, 24%, 0.34);
-      --primary-border: hsla(178, 52%, 46%, 0.45);
-      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
-      --shadow-lg: 0 14px 32px rgba(0, 0, 0, 0.5);
+      --shadow: 0 14px 34px rgba(0, 0, 0, 0.52);
     }
 
     *, *::before, *::after { box-sizing: border-box; }
-
     body {
       margin: 0;
-      padding: 0;
-      background: var(--background);
-      color: var(--foreground);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
       font-size: 14px;
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
     }
-
     h1, h2, h3, p { margin: 0; }
     button, input, select, textarea { font: inherit; color: inherit; }
-    pre, .mono {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-variant-numeric: tabular-nums;
-    }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 
     .sr-only {
       position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -84,801 +71,888 @@
     }
     .hidden { display: none !important; }
 
-    /* Layout Shell */
-    .shell {
-      max-width: 1160px;
-      margin: 0 auto;
-      padding-left: 16px;
-      padding-right: 16px;
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
     }
 
+    /* Slim Single Top Bar */
     .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 30;
+      position: sticky; top: 0; z-index: 30;
       background: var(--card);
       border-bottom: 1px solid var(--border);
-      box-shadow: var(--shadow-sm);
     }
     .topbar-inner {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding-top: 11px;
-      padding-bottom: 11px;
+      max-width: 1040px; margin: 0 auto; padding: 0 14px;
+      min-height: 48px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .brand-row { display: flex; align-items: center; gap: 9px; }
+    .logo {
+      width: 26px; height: 26px; border-radius: 7px;
+      background: var(--primary); color: var(--primary-fg);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 12px; flex-shrink: 0;
+    }
+    .brand-title { font-size: 14px; font-weight: 650; letter-spacing: -0.01em; }
+    @media (max-width: 560px) { .brand-title { display: none; } }
+
+    .seg-group {
+      display: inline-flex; align-items: center; padding: 2px;
+      border-radius: 999px; border: 1px solid var(--border); background: var(--bg);
+    }
+    .seg-btn {
+      border: 0; background: transparent; padding: 4px 14px;
+      border-radius: 999px; font-size: 12px; font-weight: 550;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .seg-btn[aria-selected="true"] {
+      background: var(--primary); color: var(--primary-fg);
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .brand-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      background: var(--primary);
-      color: var(--primary-foreground);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-size: 14px;
-    }
-    .brand-name { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
-    .brand-group { font-size: 12px; color: var(--muted-foreground); }
+    .top-right { display: flex; align-items: center; gap: 6px; }
 
-    .tabs-strip {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      overflow-x: auto;
-      white-space: nowrap;
-      padding-bottom: 2px;
-    }
-
-    .util-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    /* Buttons & Pills */
+    /* Buttons & Inputs */
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: var(--background);
-      color: var(--foreground);
-      font-size: 12px;
-      font-weight: 550;
-      cursor: pointer;
-      text-decoration: none;
-      transition: background 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 6px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg);
+      font-size: 12px; font-weight: 550; cursor: pointer; text-decoration: none;
+      transition: background 0.12s ease, border-color 0.12s ease;
     }
-    .btn:hover { background: var(--secondary); }
-
+    .btn:hover { background: var(--hover); }
     .btn-primary {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: var(--primary-foreground);
+      background: var(--primary); border-color: var(--primary); color: var(--primary-fg);
     }
-    .btn-primary:hover {
-      background: var(--primary-hover);
-      border-color: var(--primary-hover);
+    .btn-primary:hover { opacity: 0.93; background: var(--primary); }
+    .pill { border-radius: 999px; padding: 4px 11px; }
+
+    .chip {
+      border: 1px solid var(--border); background: var(--card);
+      border-radius: 999px; padding: 3px 11px; font-size: 12px; font-weight: 500;
+      cursor: pointer; white-space: nowrap; transition: background 0.12s ease;
+    }
+    .chip:hover { background: var(--hover); }
+    .chip[aria-pressed="true"] {
+      background: var(--primary); border-color: var(--primary); color: var(--primary-fg);
     }
 
-    .pill {
-      border-radius: 999px;
-      padding: 6px 14px;
+    .text-btn {
+      background: none; border: 0; padding: 0; font-size: 12px;
+      color: var(--muted); cursor: pointer;
     }
-    .nav-pill[aria-selected="true"],
-    .agent-chip[aria-pressed="true"] {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: var(--primary-foreground);
+    .text-btn:hover { color: var(--fg); text-decoration: underline; }
+    .primary-link { color: var(--primary); font-weight: 550; }
+
+    .select, .input, .textarea {
+      border: 1px solid var(--border); background: var(--bg);
+      border-radius: 8px; padding: 6px 10px; font-size: 12.5px; outline: none;
+    }
+    .select:focus, .input:focus, .textarea:focus { border-color: var(--primary); }
+
+    .badge-dot {
+      padding: 0 6px; border-radius: 999px; background: var(--card);
+      color: var(--fg); font-size: 11px; font-weight: 700;
+    }
+    .warn-dot {
+      width: 7px; height: 7px; border-radius: 999px; background: var(--warning); display: inline-block;
     }
 
-    .link-btn {
-      background: none;
-      border: none;
-      padding: 0;
-      color: var(--primary);
-      font-size: 12px;
-      font-weight: 550;
-      cursor: pointer;
-    }
-    .link-btn:hover { text-decoration: underline; }
-
-    .muted-link {
-      background: none;
-      border: none;
-      padding: 0;
-      color: var(--muted-foreground);
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .muted-link:hover { text-decoration: underline; color: var(--foreground); }
-
-    /* Inputs */
-    .input, .select, .textarea {
-      background: var(--background);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 11px;
-      font-size: 13px;
-      color: var(--foreground);
-      outline: none;
-      transition: border-color 0.14s ease;
-    }
-    .input:focus, .select:focus, .textarea:focus {
-      border-color: var(--primary);
-    }
-    .title-input {
-      width: 100%;
-      font-size: 16px;
-      font-weight: 650;
-      background: transparent;
-      border: none;
-      border-bottom: 1px solid var(--card-border);
-      padding: 2px 0 7px 0;
-      outline: none;
-    }
-    .title-input:focus { border-bottom-color: var(--primary); }
-
-    /* Surfaces & Grids */
-    .main-area {
-      padding-top: 18px;
-      padding-bottom: 44px;
-    }
-    .stack-lg > * + * { margin-top: 16px; }
-    .stack-md > * + * { margin-top: 12px; }
-    .stack-sm > * + * { margin-top: 8px; }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      box-shadow: var(--shadow-sm);
+    /* Main Container & Unified Sheet */
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 16px 14px 36px; }
+    .wrap-narrow { max-width: 600px; margin: 0 auto; }
+    .sheet {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; overflow: hidden;
+      display: flex; flex-direction: column;
     }
 
-    .soft-box {
-      background: var(--soft);
-      border: 1px solid var(--border);
-      border-radius: 9px;
+    /* Tones */
+    .soft-box { background: var(--soft); }
+    .soft-primary { background: var(--primary-soft); border: 1px solid var(--primary-border); }
+    .soft-success { background: var(--success-soft); border: 1px solid var(--success-border); }
+    .soft-warning { background: var(--warning-soft); border: 1px solid var(--warning-border); }
+
+    /* Apple-Notes Two-Pane Layout */
+    .notes-grid {
+      display: grid; grid-template-columns: 1fr;
     }
-    .soft-primary {
-      background: var(--primary-soft);
-      border: 1px solid var(--primary-border);
-      border-radius: 9px;
+    @media (min-width: 760px) {
+      .notes-grid { grid-template-columns: 245px 1fr; }
     }
-    .soft-success {
-      background: var(--success-soft);
-      border: 1px solid var(--success-border);
-      border-radius: 9px;
+    .sidebar {
+      background: var(--soft); border-bottom: 1px solid var(--line);
+      padding: 10px; display: flex; flex-direction: column; gap: 8px;
     }
-    .soft-warning {
-      background: var(--warning-soft);
-      border: 1px solid var(--warning-border);
-      border-radius: 9px;
+    @media (min-width: 760px) {
+      .sidebar { border-bottom: 0; border-right: 1px solid var(--line); }
+    }
+    .sidebar-top { display: flex; gap: 6px; }
+    .note-list { display: flex; flex-direction: column; gap: 3px; }
+    .note-item {
+      width: 100%; text-align: left; border: 0; background: transparent;
+      padding: 8px 10px; border-radius: 9px; cursor: pointer; display: block;
+    }
+    .note-item:hover { background: var(--hover); }
+    .note-item[aria-current="true"] { background: var(--primary-soft); }
+    .note-item-title {
+      font-size: 12.5px; font-weight: 620;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .note-item-sub {
+      font-size: 11.5px; color: var(--muted); margin-top: 2px;
+      display: flex; justify-content: space-between; gap: 4px;
     }
 
-    .tag-chip {
-      display: inline-flex;
-      align-items: center;
-      padding: 3px 10px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--soft);
-      font-size: 12px;
-      font-weight: 500;
+    /* Right Note Paper */
+    .paper { display: flex; flex-direction: column; min-height: 510px; min-width: 0; }
+    .paper.page-drop-active { outline: 2px dashed var(--primary); outline-offset: -4px; }
+    .paper-meta {
+      padding: 14px 20px 6px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12px; color: var(--muted);
+    }
+    .paper-body { padding: 8px 20px 16px; flex: 1; display: flex; flex-direction: column; gap: 13px; }
+    .note-title-input {
+      width: 100%; border: 0; background: transparent; padding: 0;
+      font-size: 18px; font-weight: 660; outline: none;
+    }
+    .note-tags-line { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .note-textarea {
+      width: 100%; border: 0; background: transparent; padding: 0;
+      font-size: 13.5px; line-height: 1.55; outline: none; resize: vertical;
     }
 
+    .empty-drop {
+      border: 1px dashed var(--border); border-radius: 12px;
+      padding: 16px; text-align: center; background: var(--soft);
+    }
+
+    /* Clean Inline Figure */
+    .figure-box {
+      background: var(--soft); border: 1px solid var(--line);
+      border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
     .row-between {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .plot-svg {
+      width: 100%; height: auto; display: block;
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: 9px; padding: 6px;
+    }
+    .math-pre {
+      margin: 0; padding: 8px 10px; border-radius: 8px;
+      background: var(--card); border: 1px solid var(--line);
+      font-size: 12px; overflow-x: auto;
     }
 
-    .bar-row {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+    /* Unified Bottom Agent Dock (Identical Calm Pattern Across Every Screen) */
+    .dock {
+      margin-top: auto; padding: 11px 16px;
+      border-top: 1px solid var(--line); background: var(--soft);
+      display: flex; flex-direction: column; gap: 8px; position: relative;
     }
-    @media (min-width: 640px) {
-      .bar-row { flex-direction: row; }
+    .agent-answer {
+      padding: 10px 12px; border-radius: 11px; font-size: 12.5px;
+      line-height: 1.5; display: flex; flex-direction: column; gap: 7px;
     }
+    .chips-strip {
+      display: flex; align-items: center; gap: 6px;
+      overflow-x: auto; white-space: nowrap; padding-bottom: 1px;
+    }
+    .dock-input-row { display: flex; align-items: center; gap: 8px; }
+    .plus-btn {
+      width: 32px; height: 32px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--card);
+      font-size: 16px; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .plus-btn:hover { background: var(--hover); }
+    .dock-input {
+      flex: 1; min-width: 0; padding: 7px 14px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--card);
+      font-size: 13px; outline: none;
+    }
+    .dock-input:focus { border-color: var(--primary); }
 
-    .drop-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
+    .plus-menu {
+      position: absolute; bottom: 54px; left: 16px; z-index: 25;
+      width: 235px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; box-shadow: var(--shadow); padding: 7px;
+      display: flex; flex-direction: column; gap: 2px; font-size: 12px;
     }
-    @media (min-width: 680px) {
-      .drop-grid { grid-template-columns: 2fr 1fr; }
+    .menu-item {
+      display: block; width: 100%; text-align: left; border: 0; background: transparent;
+      padding: 7px 9px; border-radius: 8px; cursor: pointer; font-weight: 500;
     }
+    .menu-item:hover { background: var(--hover); }
 
-    .dropzone {
-      border: 1.5px dashed var(--border);
-      border-radius: 9px;
-      padding: 16px 14px;
-      text-align: center;
-      cursor: pointer;
-      background: var(--soft);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      transition: border-color 0.14s ease;
-    }
-    .dropzone:hover { border-color: var(--primary); }
-
-    .split-12 {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
-    }
-    @media (min-width: 960px) {
-      .split-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-      .span-5 { grid-column: span 5 / span 5; }
-      .span-7 { grid-column: span 7 / span 7; }
-    }
-
-    .metrics-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    /* Tables */
-    table {
-      width: 100%;
-      border-collapse: collapse;
+    /* Calendar 5-Day Grid */
+    .section-head {
+      padding: 11px 16px; border-bottom: 1px solid var(--line);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
       font-size: 12px;
-      text-align: left;
     }
-    th {
-      padding: 8px 10px;
-      color: var(--muted-foreground);
-      border-bottom: 1px solid var(--border);
-      font-weight: 600;
+    .week-scroll { padding: 14px; overflow-x: auto; }
+    .week-grid {
+      min-width: 660px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
     }
-    td {
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--card-border);
+    .day-col {
+      background: var(--soft); border: 1px solid var(--line); border-radius: 12px;
+      padding: 10px; min-height: 195px; display: flex; flex-direction: column;
+      justify-content: space-between; gap: 8px;
     }
-    tr:last-child td { border-bottom: none; }
+    .day-col.today-col { border-color: var(--primary); }
+    .ev-card {
+      padding: 8px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card); font-size: 12px; margin-top: 6px;
+    }
+    .slot-add {
+      width: 100%; padding: 5px; border-radius: 7px;
+      border: 1px dashed var(--border); background: transparent;
+      font-size: 12px; color: var(--muted); cursor: pointer;
+    }
+    .slot-add:hover { color: var(--fg); border-color: var(--primary); }
+    .pivots-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 720px) { .pivots-grid { grid-template-columns: repeat(3, 1fr); } }
 
-    /* Visual Drag-and-Connect Lab Map */
-    .map-scroll {
-      overflow-x: auto;
-      padding-bottom: 4px;
+    /* PI Feed & Visual Drag-and-Connect Map */
+    .feed-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+    .feed-card {
+      padding: 13px 14px; border-radius: 12px; border: 1px solid var(--line);
+      background: var(--soft); display: flex; flex-direction: column; gap: 4px;
     }
-    .map-stage {
-      position: relative;
-      min-width: 680px;
-      padding: 8px 2px;
-    }
-    .map-wires {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-    }
-    .map-cols {
-      position: relative;
-      z-index: 10;
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 32px;
-      align-items: start;
-    }
-    .col-heading {
-      font-size: 11.5px;
-      font-weight: 650;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted-foreground);
-      padding: 0 4px;
-    }
+
+    .map-scroll { overflow-x: auto; }
+    .map-stage { position: relative; min-width: 640px; padding: 4px 0; }
+    .map-wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+    .map-cols { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .map-col { display: flex; flex-direction: column; gap: 7px; }
     .map-node {
-      padding: 11px 12px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--background);
-      user-select: none;
-      transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      padding: 10px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--bg); font-size: 12px; user-select: none;
+      transition: border-color 0.12s ease, background 0.12s ease;
     }
     .map-node.selected-node {
       border-color: var(--primary);
-      background: var(--primary-soft);
-      box-shadow: 0 0 0 2px hsla(183, 60%, 40%, 0.22);
+      box-shadow: 0 0 0 2px var(--primary-border);
     }
-    .map-node.drop-hover {
-      border-color: var(--success);
-      transform: scale(1.015);
-    }
+    .map-node.drop-hover { border-color: var(--success); }
 
-    /* Modal & Toast */
-    .modal-bg {
-      position: fixed;
-      inset: 0;
-      z-index: 40;
-      background: rgba(10, 16, 22, 0.55);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
+    /* Manager Setups Grid */
+    .setups-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 640px) { .setups-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    /* Modals & Toast */
+    .backdrop {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(0, 0, 0, 0.46);
+      display: flex; align-items: center; justify-content: center; padding: 14px;
     }
     .modal-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      max-width: 440px;
-      width: 100%;
-      padding: 16px;
-      box-shadow: var(--shadow-lg);
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; width: 100%; max-width: 540px;
+      max-height: 92vh; overflow-y: auto; padding: 16px;
+      box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px;
     }
     .toast {
-      position: fixed;
-      right: 16px;
-      bottom: 16px;
-      z-index: 50;
-      max-width: 350px;
-      padding: 10px 14px;
-      border-radius: 9px;
-      border: 1px solid var(--primary);
-      background: var(--card);
-      font-size: 12px;
-      font-weight: 550;
-      box-shadow: var(--shadow-lg);
-    }
-
-    @media print {
-      .no-print { display: none !important; }
-      body, .card { background: #fff !important; color: #000 !important; box-shadow: none !important; }
+      position: fixed; bottom: 16px; right: 16px; z-index: 60;
+      background: var(--card); border: 1px solid var(--primary);
+      border-radius: 10px; padding: 9px 14px; font-size: 12px; font-weight: 550;
+      box-shadow: var(--shadow); max-width: 320px;
     }
   </style>
 </head>
 <body>
 
-  <!-- Calm, Minimal Header -->
+  <!-- ===================================================================== -->
+  <!-- ONE SLIM TOP BAR (Role preview dropdown + 2-word toggle + 1 action)   -->
+  <!-- ===================================================================== -->
   <header class="topbar no-print">
-    <div class="shell topbar-inner">
-      <div class="brand">
-        <div class="brand-icon">L</div>
-        <div>
-          <h1 class="brand-name">Lab Note</h1>
-          <p class="brand-group">Thin-Film &amp; Spectroscopy Group</p>
-        </div>
+    <div class="topbar-inner">
+
+      <div class="brand-row">
+        <div class="logo">L</div>
+        <span class="brand-title">Lab Notebook</span>
+        <label for="role-select" class="sr-only">Preview user home screen</label>
+        <select id="role-select" class="select" title="Preview each user's dedicated home screen">
+          <option value="researcher">Home: Researcher</option>
+          <option value="pi">Home: PI (Leader)</option>
+          <option value="manager">Home: Lab Manager</option>
+          <option value="guest">Home: Outside Guest</option>
+        </select>
       </div>
 
-      <!-- 4 Everyday Tabs (Zero Jargon) -->
-      <nav aria-label="Workspace views" class="tabs-strip">
-        <button type="button" data-tab="note" aria-selected="true" class="btn pill nav-pill">
-          Today's Note
-        </button>
-        <button type="button" data-tab="plan" aria-selected="false" class="btn pill nav-pill">
-          Plan &amp; Calendar
-        </button>
-        <button type="button" data-tab="summary" aria-selected="false" class="btn pill nav-pill">
-          <span>Daily &amp; Custom Reports</span>
-          <span id="pi-ping-dot" class="soft-warning" style="padding:0 6px; border-radius:999px; font-size:11px;">1</span>
-        </button>
-        <button type="button" data-tab="team" aria-selected="false" class="btn pill nav-pill">
-          Team &amp; Access Map (PI)
+      <nav id="nav-researcher" aria-label="Researcher views" class="seg-group">
+        <button type="button" data-mode="notes" aria-selected="true" class="seg-btn">Notes</button>
+        <button type="button" data-mode="calendar" aria-selected="false" class="seg-btn">
+          <span>Calendar</span>
+          <span id="cal-issue-dot" class="warn-dot" title="1 failed run ready to pivot"></span>
         </button>
       </nav>
 
-      <div class="util-actions">
-        <a href="https://github.com/arshadthottappali/lab_note/pull/1" target="_blank" rel="noopener noreferrer" class="btn">
-          MVP Plan ↗
-        </a>
-        <button id="btn-theme" type="button" class="btn" aria-label="Switch color theme">
-          Dark
+      <nav id="nav-pi" aria-label="PI views" class="seg-group hidden">
+        <button type="button" data-pimode="updates" aria-selected="true" class="seg-btn">Updates</button>
+        <button type="button" data-pimode="access" aria-selected="false" class="seg-btn">Team Map</button>
+      </nav>
+
+      <div id="nav-spacer" class="hidden"></div>
+
+      <div class="top-right">
+        <button id="top-act-researcher" type="button" class="btn btn-primary">
+          <span>Send Update</span>
+          <span id="pi-ping-dot" class="badge-dot">1</span>
         </button>
+
+        <button id="top-act-pi" type="button" class="btn btn-primary hidden">Ask Update</button>
+        <button id="top-act-manager" type="button" class="btn hidden">Export Hours (.csv)</button>
+        <span id="top-act-guest" class="btn pill soft-box hidden" style="cursor:default;">Guest Pass</span>
+
+        <button id="btn-theme" type="button" class="btn" aria-label="Toggle dark mode">Dark</button>
       </div>
+
     </div>
   </header>
 
-  <main class="shell main-area stack-lg">
+  <main class="wrap">
 
-    <!-- ===================================================================
-         PERSISTENT AGENT-FIRST BAR: PLAIN ENGLISH -> VISUAL ACTION
-         =================================================================== -->
-    <div class="card no-print" style="padding:12px 14px;">
-      <div class="bar-row">
-        <label for="global-agent-bar" class="sr-only">Tell Lab Note what to do</label>
-        <input id="global-agent-bar" type="text" class="input" style="flex:1; min-width:0;"
-               placeholder="Tell Lab Note anything in plain words: 'Compare my result with papers', '500°C failed, suggest a backup plan', 'Draft yesterday's report', 'Add Ambika as PhD on Polymers'..." />
-        <button id="btn-global-agent" type="button" class="btn btn-primary" style="padding:8px 16px; flex-shrink:0;">
-          Ask Lab Agent
-        </button>
-      </div>
+    <!-- =================================================================== -->
+    <!-- HOME SCREEN 1: RESEARCHER (APPLE NOTES + CALENDAR + AGENT DOCK)     -->
+    <!-- =================================================================== -->
+    <div id="role-researcher">
+
+      <!-- VIEW 1A: NOTES -->
+      <section id="view-notes" class="sheet notes-grid">
+
+        <aside class="sidebar no-print">
+          <div class="sidebar-top">
+            <button id="btn-new-note" type="button" class="btn btn-primary" style="flex:1;">+ New Note</button>
+            <label for="topic-filter" class="sr-only">Filter notes</label>
+            <select id="topic-filter" class="select" style="background:var(--card);">
+              <option value="all">All</option>
+              <option value="HfO2 Films">HfO2</option>
+              <option value="Polymers">Polymers</option>
+            </select>
+          </div>
+          <div id="notes-sidebar-list" class="note-list"></div>
+        </aside>
+
+        <div id="note-paper" class="paper">
+          <div class="paper-meta">
+            <div>
+              <span id="page-date-label">Today · 2:45 PM</span>
+              <span> · </span>
+              <strong id="page-topic-pill" style="color:var(--fg);">HfO2 Films</strong>
+            </div>
+            <div class="no-print" style="display:flex; align-items:center; gap:12px;">
+              <button id="btn-open-papers" type="button" class="text-btn">3 Papers</button>
+              <button id="btn-privacy" type="button" class="text-btn" style="font-weight:550;">🔒 Private</button>
+            </div>
+          </div>
+
+          <div class="paper-body">
+            <div>
+              <label for="note-title" class="sr-only">Title</label>
+              <input id="note-title" type="text" class="note-title-input" placeholder="Experiment title..." />
+              <div id="friendly-tags" class="note-tags-line"></div>
+            </div>
+
+            <div>
+              <label for="note-body" class="sr-only">Notes</label>
+              <textarea id="note-body" rows="3" class="note-textarea" placeholder="Write observations, or drag any .csv / photo onto this page..."></textarea>
+            </div>
+
+            <div id="empty-figure-drop" class="empty-drop no-print hidden">
+              <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Drop a <code>.csv</code> / <code>.txt</code> file or screen photo here — or try a sample:</div>
+              <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px;">
+                <label for="page-file-input" class="btn btn-primary pill">
+                  <input id="page-file-input" type="file" accept=".csv,.txt,.dat,.tsv" class="hidden" />
+                  Choose file
+                </label>
+                <button type="button" data-demo="iv" class="chip demo-btn">Voltage–Current</button>
+                <button type="button" data-demo="lcr" class="chip demo-btn">Capacitance</button>
+                <button type="button" data-demo="photo" class="chip demo-btn">Screen Photo</button>
+              </div>
+            </div>
+
+            <div id="inline-figure-card" class="figure-box">
+              <div class="row-between" style="font-size:12px;">
+                <div>
+                  <strong id="fig-file-name">HfO2_450C_IV.csv</strong>
+                  <span style="color:var(--muted);"> · </span>
+                  <span id="key-numbers" style="font-weight:550;"></span>
+                </div>
+                <div class="no-print">
+                  <label for="simple-fit-select" class="sr-only">Curve fit</label>
+                  <select id="simple-fit-select" class="select" style="background:var(--card); padding:3px 8px; font-size:12px;">
+                    <option value="pf">Trap Fit (99.9%)</option>
+                    <option value="linear">Linear Fit</option>
+                    <option value="power">Power-Law</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="failed-run-callout" class="soft-warning row-between hidden" style="padding:7px 10px; border-radius:8px; font-size:12px;">
+                <span>42× higher leakage (cracked film)</span>
+                <button id="btn-jump-pivot" type="button" class="text-btn" style="color:var(--fg); font-weight:650; text-decoration:underline;">Pick backup plan →</button>
+              </div>
+
+              <svg id="clean-plot-svg" viewBox="0 0 580 180" class="plot-svg" role="img" aria-label="Measurement curve"></svg>
+
+              <div class="row-between" style="font-size:12px; color:var(--muted);">
+                <button id="btn-verify-math" type="button" class="text-btn no-print">Raw file backed up ✓ · Show equation</button>
+                <span id="point-readout">Tap point for value</span>
+              </div>
+
+              <pre id="math-drawer" class="math-pre hidden"></pre>
+            </div>
+          </div>
+
+          <!-- Unified Bottom Co-Researcher Dock -->
+          <div class="dock no-print">
+            <div id="bench-agent-card" class="agent-answer soft-primary hidden"></div>
+
+            <div id="plus-attach-menu" class="plus-menu hidden">
+              <label for="bottom-file-upload" class="menu-item">
+                <input id="bottom-file-upload" type="file" accept=".csv,.txt,.dat,.tsv" class="hidden" />
+                📄 Upload .csv / .txt file
+              </label>
+              <button id="btn-menu-qr" type="button" class="menu-item">📷 Scan Setup QR / Screen Photo</button>
+              <div style="border-top:1px solid var(--line); margin:3px 0;"></div>
+              <button type="button" data-demo="iv" class="menu-item demo-btn" style="color:var(--muted);">Sample: I–V sweep</button>
+              <button type="button" data-demo="lcr" class="menu-item demo-btn" style="color:var(--muted);">Sample: LCR capacitance</button>
+              <button type="button" data-demo="photo" class="menu-item demo-btn" style="color:var(--muted);">Sample: Phone LCD photo</button>
+            </div>
+
+            <div class="row-between">
+              <div id="bench-agent-btns" class="chips-strip">
+                <button type="button" data-agent="suggest" aria-pressed="false" class="chip agent-chip">Suggest Fit</button>
+                <button type="button" data-agent="explain" aria-pressed="false" class="chip agent-chip">Compare Past Notes</button>
+                <button type="button" data-agent="papers" aria-pressed="false" class="chip agent-chip">Compare Papers</button>
+                <button type="button" data-agent="next" aria-pressed="false" class="chip agent-chip">Next Step</button>
+              </div>
+              <button id="btn-close-agent-card" type="button" class="text-btn hidden">✕</button>
+            </div>
+
+            <div class="dock-input-row">
+              <button id="btn-plus-attach" type="button" class="plus-btn" aria-label="Attach data">+</button>
+              <label for="chat-bar-input" class="sr-only">Ask Co-Researcher</label>
+              <input id="chat-bar-input" type="text" class="dock-input" placeholder="Ask Co-Researcher about this note, papers, or next step..." />
+              <button id="btn-chat-send" type="button" class="btn btn-primary pill">Ask</button>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- VIEW 1B: CALENDAR -->
+      <section id="view-calendar" class="sheet hidden">
+        <div class="section-head">
+          <strong style="font-size:14px;">Dec 4 – Dec 10, 2026</strong>
+          <button id="btn-toggle-cal-log" type="button" class="text-btn">Pivot log (2) ▾</button>
+        </div>
+
+        <div id="cal-log-drawer" class="soft-box hidden" style="padding:9px 16px; border-bottom:1px solid var(--line); font-size:12px;">
+          <ul id="cal-history-list" style="list-style:none; margin:0; padding:0; color:var(--muted);"></ul>
+        </div>
+
+        <div class="week-scroll">
+          <div id="week-grid" class="week-grid"></div>
+        </div>
+
+        <div id="cal-pivot-drawer" class="soft-warning hidden" style="margin:0 14px 12px; padding:12px; border-radius:12px; font-size:12px;">
+          <div class="row-between" style="margin-bottom:8px;">
+            <strong>Friday's 500 °C run cracked — pick a backup block for Today:</strong>
+            <button id="btn-close-cal-pivots" type="button" class="text-btn">✕</button>
+          </div>
+          <div id="cal-pivot-cards" class="pivots-grid"></div>
+        </div>
+
+        <div class="dock">
+          <div id="cal-agent-card" class="agent-answer soft-primary hidden"></div>
+          <div class="row-between">
+            <div id="cal-agent-btns" class="chips-strip">
+              <button type="button" data-calagent="brainstorm" aria-pressed="false" class="chip agent-chip">Brainstorm Week</button>
+              <button type="button" data-calagent="slot" aria-pressed="false" class="chip agent-chip">Find Open Slot</button>
+              <button type="button" data-calagent="pivot" aria-pressed="false" class="chip agent-chip">3 Backup Plans</button>
+              <button type="button" data-calagent="shift" aria-pressed="false" class="chip agent-chip">Shift +1 Day</button>
+            </div>
+            <button id="btn-close-cal-agent" type="button" class="text-btn hidden">✕</button>
+          </div>
+          <div class="dock-input-row">
+            <label for="cal-quick-input" class="sr-only">Ask Planning Agent</label>
+            <input id="cal-quick-input" type="text" class="dock-input" placeholder="Ask Planning Agent to schedule a setup, brainstorm a plan, or shift bookings..." />
+            <button id="btn-cal-quick-add" type="button" class="btn btn-primary pill">Ask</button>
+          </div>
+        </div>
+      </section>
+
     </div>
 
-    <!-- ===================================================================
-         TAB 1: TODAY'S NOTE + 4 ON-CLICK CO-RESEARCHER AGENT OPTIONS
-         =================================================================== -->
-    <section id="tab-note" class="stack-lg">
+    <!-- =================================================================== -->
+    <!-- HOME SCREEN 2: PI (UPDATES FEED + TEAM MAP + BOTTOM PI AGENT DOCK)  -->
+    <!-- =================================================================== -->
+    <div id="role-pi" class="hidden">
 
-      <!-- 10-Second Friendly Drop Bar -->
-      <div class="card stack-md">
-        <div class="row-between">
-          <div>
-            <h2 style="font-size:14px; font-weight:650;">Drop a measurement file, screen photo, or quick voice note</h2>
-            <p style="font-size:12px; color:var(--muted-foreground);">Works with any offline instrument — Lab Note cleans vendor headers, backs up the original file, and plots your data.</p>
-          </div>
-          <button id="btn-qr-sticker" type="button" class="btn">Scan Instrument QR</button>
+      <!-- VIEW 2A: UPDATES -->
+      <section id="pi-view-updates" class="sheet">
+        <div class="section-head">
+          <div id="pi-topic-chips" class="chips-strip"></div>
+          <span style="color:var(--muted);">🔒 Student-approved updates only</span>
         </div>
 
-        <div class="drop-grid">
-          <label for="file-upload" class="dropzone">
-            <input id="file-upload" type="file" accept=".csv,.txt,.dat,.tsv" class="hidden" />
-            <span style="font-size:13px; font-weight:600;">Drop any .csv / .txt file here or click to choose</span>
-            <span style="font-size:12px; color:var(--muted-foreground); margin-top:3px;">Original file safely backed up ✓ (never overwritten)</span>
-          </label>
-
-          <div class="stack-sm" style="display:flex; flex-direction:column; justify-content:center;">
-            <div style="font-size:12px; color:var(--muted-foreground); font-weight:550;">Or try a 1-click example:</div>
-            <button type="button" data-demo="iv" class="btn demo-btn" style="justify-content:flex-start;">• Voltage–Current sweep file</button>
-            <button type="button" data-demo="lcr" class="btn demo-btn" style="justify-content:flex-start;">• Capacitance vs. Frequency file</button>
-            <button type="button" data-demo="photo" class="btn demo-btn" style="justify-content:flex-start;">• Phone photo of screen + voice note</button>
-          </div>
+        <div class="feed-body">
+          <div id="pi-pending-requests" class="soft-primary hidden" style="padding:8px 12px; border-radius:9px; font-size:12px;"></div>
+          <div id="pi-updates-feed" style="display:flex; flex-direction:column; gap:10px;"></div>
         </div>
-      </div>
 
-      <!-- Visual Note + Plot Side by Side -->
-      <div class="split-12">
-
-        <!-- Left: Apple-Notes-Style Entry -->
-        <div class="span-5 card stack-md" style="display:flex; flex-direction:column;">
+        <div class="dock">
+          <div id="pi-agent-card" class="agent-answer soft-primary hidden"></div>
           <div class="row-between">
-            <span style="font-size:12px; color:var(--muted-foreground);">Today · 2:45 PM</span>
-            <button id="btn-privacy" type="button" class="btn pill">Private to me</button>
+            <div id="pi-agent-btns" class="chips-strip">
+              <button type="button" data-piagent="meeting" aria-pressed="false" class="chip agent-chip">Meeting Brief</button>
+              <button type="button" data-piagent="grant" aria-pressed="false" class="chip agent-chip">Grant Paragraph</button>
+              <button type="button" data-piagent="risks" aria-pressed="false" class="chip agent-chip">Bottlenecks</button>
+            </div>
+            <button id="btn-close-pi-agent" type="button" class="text-btn hidden">✕</button>
           </div>
-
-          <label for="note-title" class="sr-only">Experiment Title</label>
-          <input id="note-title" type="text" class="title-input" value="450 °C slow-heating test on HfO2 film" />
-
-          <div class="stack-sm">
-            <div style="font-size:12px; color:var(--muted-foreground);">Auto-detected details:</div>
-            <div id="friendly-tags" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+          <div class="dock-input-row">
+            <label for="pi-updates-agent-input" class="sr-only">Ask PI Agent</label>
+            <input id="pi-updates-agent-input" type="text" class="dock-input" placeholder="Ask PI Agent: 'Draft grant paragraph', 'Friday brief', or 'Ask Yadu about polymers'..." />
+            <button id="btn-pi-updates-ask" type="button" class="btn btn-primary pill">Ask</button>
           </div>
+        </div>
+      </section>
 
-          <div class="stack-sm" style="flex:1; display:flex; flex-direction:column;">
-            <label for="note-body" style="font-size:12px; color:var(--muted-foreground);">Notes &amp; observations:</label>
-            <textarea id="note-body" rows="7" class="textarea" style="width:100%; flex:1; line-height:1.55;">Heated Sample HfO2-B3 slowly at 2 °C/min to 450 °C in oxygen, then measured dark current on pad C2 at room temperature.
-
-The film looks smooth under the microscope — none of the cracking we saw on Friday's fast 500 °C run.</textarea>
-          </div>
-
-          <div class="row-between" style="padding-top:4px; font-size:12px;">
-            <button id="btn-open-papers" type="button" class="link-btn">Saved papers for this sample (3)</button>
-            <span style="color:var(--muted-foreground);">Saved automatically ✓</span>
+      <!-- VIEW 2B: TEAM & ACCESS VISUAL MAP -->
+      <section id="pi-view-access" class="sheet hidden">
+        <div class="section-head" style="color:var(--muted);">
+          <span>Drag a person onto any Topic or Instrument — or tell the Access Agent below.</span>
+          <div style="display:flex; gap:12px;">
+            <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:12px; height:2px; background:var(--primary); display:inline-block;"></span> Researcher</span>
+            <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:12px; height:2px; background:var(--warning); display:inline-block;"></span> Technician</span>
           </div>
         </div>
 
-        <!-- Right: Plot + 4 On-Click Co-Researcher Agent Buttons -->
-        <div class="span-7 card stack-md">
+        <div style="padding:14px 16px; display:flex; flex-direction:column; gap:10px;">
+          <div class="map-scroll">
+            <div id="visual-map-stage" class="map-stage">
+              <svg id="map-wires-svg" class="map-wires"></svg>
+              <div class="map-cols">
+                <div class="map-col">
+                  <div style="font-size:12px; font-weight:600; color:var(--muted);">People</div>
+                  <div id="col-people" class="map-col"></div>
+                </div>
+                <div class="map-col">
+                  <div style="font-size:12px; font-weight:600; color:var(--muted);">Topics</div>
+                  <div id="col-topics" class="map-col"></div>
+                </div>
+                <div class="map-col">
+                  <div style="font-size:12px; font-weight:600; color:var(--muted);">Instruments</div>
+                  <div id="col-instruments" class="map-col"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="person-rule-inspector" class="soft-box" style="padding:8px 12px; border-radius:8px; font-size:12px; color:var(--muted);"></div>
+        </div>
+
+        <div class="dock">
+          <div id="agent-proposal-bar" class="soft-success row-between hidden" style="padding:9px 12px; border-radius:10px; font-size:12px;">
+            <span id="agent-proposal-text"></span>
+            <button id="btn-confirm-proposal" type="button" class="btn btn-primary">Send Invite ✓</button>
+          </div>
+
+          <div class="chips-strip">
+            <button type="button" data-cmd="Add Ambika as PhD on Polymer Spectroscopy with UV-Vis and Shared XRD access" class="chip pi-example-btn">+ Add PhD (Ambika)</button>
+            <button type="button" data-cmd="Add Katerina as Technician managing Keithley Sourcemeter and Keysight LCR" class="chip pi-example-btn">+ Add Technician</button>
+            <button type="button" data-cmd="Add Dr. Kalina as Outside User with booking-only access to Shared XRD" class="chip pi-example-btn">+ Add Guest (XRD)</button>
+            <button id="btn-audit-access" type="button" class="chip">Audit Privacy</button>
+          </div>
+
+          <div class="dock-input-row">
+            <label for="pi-agent-cmd" class="sr-only">Invite and wire in plain words</label>
+            <input id="pi-agent-cmd" type="text" class="dock-input" placeholder="Tell Access Agent: 'Add Ambika as PhD on Polymers with UV-Vis and XRD'..." />
+            <button id="btn-run-pi-agent" type="button" class="btn btn-primary pill">Wire</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- HOME SCREEN 3: LAB MANAGER / TECH (SETUPS & QR + FACILITY DOCK)     -->
+    <!-- =================================================================== -->
+    <div id="role-manager" class="hidden">
+      <section class="sheet">
+        <div class="section-head">
+          <strong style="font-size:14px;">Instruments &amp; Bench QR Stickers</strong>
+          <span style="color:var(--muted);">🔒 Private research notes hidden</span>
+        </div>
+
+        <div style="padding:14px 16px; display:flex; flex-direction:column; gap:12px;">
+          <div id="manager-setups-grid" class="setups-grid"></div>
+
+          <div id="guest-approval-card" class="soft-warning row-between" style="padding:10px 12px; border-radius:11px; font-size:12px;">
+            <span><strong>External Request:</strong> Dr. Kalina · Shared XRD (Thu, Dec 11 · 10 AM – 12 PM)</span>
+            <button id="btn-approve-guest" type="button" class="btn btn-primary">Approve ✓</button>
+          </div>
+        </div>
+
+        <div class="dock">
+          <div id="mgr-agent-card" class="agent-answer soft-primary hidden"></div>
           <div class="row-between">
-            <div>
-              <h3 style="font-size:14px; font-weight:650;">Plot &amp; Curve Fit</h3>
-              <p id="fit-quality-line" style="font-size:12px; color:var(--muted-foreground);">Trap-assisted conduction · 99.9% match</p>
+            <div id="mgr-agent-btns" class="chips-strip">
+              <button type="button" data-mgragent="maint" aria-pressed="false" class="chip agent-chip">Plan Maintenance</button>
+              <button type="button" data-mgragent="usage" aria-pressed="false" class="chip agent-chip">Grant Hours Table</button>
+              <button type="button" data-mgragent="conflict" aria-pressed="false" class="chip agent-chip">Check Conflicts</button>
+              <button type="button" data-mgragent="qrs" aria-pressed="false" class="chip agent-chip">QR Sticker Sheet</button>
             </div>
-            <div style="display:flex; align-items:center; gap:6px;">
-              <label for="simple-fit-select" style="font-size:12px; color:var(--muted-foreground);">Curve fit:</label>
-              <select id="simple-fit-select" class="select" style="padding:4px 9px; font-size:12px;">
-                <option value="pf">Trap Conduction (Best match)</option>
-                <option value="linear">Straight Line (Ohmic)</option>
-                <option value="power">Power-Law Curve</option>
-              </select>
-            </div>
+            <button id="btn-close-mgr-agent" type="button" class="text-btn hidden">✕</button>
           </div>
-
-          <div id="key-numbers" class="metrics-3"></div>
-
-          <div style="border:1px solid var(--border); border-radius:9px; padding:10px; background:var(--background);">
-            <svg id="clean-plot-svg" viewBox="0 0 580 205" style="width:100%; height:auto; display:block;" role="img" aria-label="Measurement plot and best-fit curve"></svg>
-            <div id="point-readout" style="font-size:12px; color:var(--muted-foreground); text-align:right; padding-top:4px;">Tap or hover any point to read exact numbers</div>
-          </div>
-
-          <!-- 4 ON-CLICK CO-RESEARCHER AGENT OPTIONS -->
-          <div class="stack-sm" style="padding-top:2px;">
-            <div class="row-between" style="font-size:12px;">
-              <strong>Ask Co-Researcher Agent (runs on click only):</strong>
-              <span style="color:var(--muted-foreground);">Verified math &amp; real papers</span>
-            </div>
-            <div id="bench-agent-btns" style="display:flex; flex-wrap:wrap; gap:6px;">
-              <button type="button" data-agent="suggest" aria-pressed="false" class="btn pill agent-chip">1. Suggest Best Fit</button>
-              <button type="button" data-agent="explain" aria-pressed="true" class="btn pill agent-chip">2. Explain Result &amp; Past Runs</button>
-              <button type="button" data-agent="papers" aria-pressed="false" class="btn pill agent-chip">3. Compare with Papers</button>
-              <button type="button" data-agent="next" aria-pressed="false" class="btn pill agent-chip">4. Advise Next Experiment</button>
-            </div>
-
-            <div id="bench-agent-card" class="soft-primary stack-sm" style="padding:12px 14px; font-size:12.5px; line-height:1.55;"></div>
-          </div>
-
-          <div class="row-between" style="padding-top:2px;">
-            <button id="btn-verify-math" type="button" class="muted-link">Verify exact equation &amp; raw readings</button>
-            <button id="btn-add-to-daily" type="button" class="link-btn">Include in Today's Daily Report →</button>
-          </div>
-          <pre id="math-drawer" class="hidden mono" style="margin:0; padding:11px; border-radius:8px; border:1px solid var(--border); background:var(--background); font-size:12px; overflow-x:auto;"></pre>
-        </div>
-
-      </div>
-    </section>
-
-    <!-- ===================================================================
-         TAB 2: PLAN & CALENDAR (BRAINSTORM + PIVOTS WHEN THINGS GO WRONG)
-         =================================================================== -->
-    <section id="tab-plan" class="hidden stack-lg">
-      <div class="card stack-sm">
-        <h2 style="font-size:14px; font-weight:650;">Tell the Agent what you want to plan or adjust</h2>
-        <div class="bar-row">
-          <label for="simple-goal" class="sr-only">Research goal</label>
-          <input id="simple-goal" type="text" class="input" style="flex:1; min-width:0;"
-                 value="Brainstorm a 1-week plan to find the lowest-leakage annealing temperature (350–500 °C) for HfO2 films" />
-          <button id="btn-suggest-plan" type="button" class="btn btn-primary" style="padding:8px 16px;">Brainstorm Schedule</button>
-        </div>
-      </div>
-
-      <div class="split-12">
-        <div class="span-7 card stack-md">
-          <div class="row-between" style="padding-bottom:10px; border-bottom:1px solid var(--card-border);">
-            <div>
-              <h3 style="font-size:14px; font-weight:650;">Living Schedule &amp; Instrument Bookings</h3>
-              <p style="font-size:12px; color:var(--muted-foreground);">Extend or shift any step — downstream bookings adjust automatically.</p>
-            </div>
-            <button id="btn-push-day" type="button" class="btn">Extend / Push +1 day</button>
-          </div>
-          <div id="simple-calendar-list" class="stack-sm"></div>
-        </div>
-
-        <div class="span-5 stack-lg">
-          <div class="card stack-md">
-            <div>
-              <span class="soft-warning" style="display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:550;">Friday's 500 °C run had 42× higher leakage</span>
-              <h3 style="font-size:14px; font-weight:650; margin-top:8px;">Something went wrong? Pick a pivot plan:</h3>
-              <p style="font-size:12px; color:var(--muted-foreground); margin-top:2px;">Agent checked your curve against saved papers: fast heating cracked the film. Pick a backup branch below:</p>
-            </div>
-            <div id="simple-pivots" class="stack-sm"></div>
-          </div>
-
-          <div class="card stack-sm">
-            <h3 class="col-heading">Saved Story of Why You Pivoted</h3>
-            <ul id="simple-history" style="list-style:none; margin:0; padding:0; font-size:12px;" class="stack-sm"></ul>
+          <div class="dock-input-row">
+            <label for="mgr-agent-input" class="sr-only">Ask Facility Agent</label>
+            <input id="mgr-agent-input" type="text" class="dock-input" placeholder="Ask Facility Agent: 'Block Shared XRD for calibration & notify users'..." />
+            <button id="btn-mgr-ask" type="button" class="btn btn-primary pill">Ask</button>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
 
-    <!-- ===================================================================
-         TAB 3: DAILY SUMMARY + TOMORROW'S PLAN & CUSTOM CHERRY-PICK REPORTS
-         =================================================================== -->
-    <section id="tab-summary" class="hidden stack-lg">
-
-      <div id="pi-request-banner" class="soft-warning row-between" style="padding:12px 14px; font-size:12.5px;">
-        <div>
-          <strong>Daily Check-In / PI Update Request:</strong>
-          Dr. Pfleger (PI) asked for a quick update on <em>HfO2 Dielectric Films</em> — and your end-of-day summary + tomorrow's plan is ready. Review what to include below, or skip today.
+    <!-- =================================================================== -->
+    <!-- HOME SCREEN 4: OUTSIDE GUEST (1 APPROVED SETUP + SCOPED ASSISTANT)  -->
+    <!-- =================================================================== -->
+    <div id="role-guest" class="wrap-narrow hidden">
+      <section class="sheet">
+        <div class="section-head">
+          <strong style="font-size:14px;">Book Approved Setup</strong>
+          <span style="color:var(--muted);">Internal lab notes inaccessible</span>
         </div>
-        <button id="btn-not-today" type="button" class="btn" style="background:var(--card);">Not Today (Keep Private)</button>
-      </div>
 
-      <div class="split-12">
-        <div class="span-5 card stack-md no-print">
-          <div>
-            <h2 style="font-size:14px; font-weight:650;">Daily, Weekly, or Custom Report</h2>
-            <p style="font-size:12px; color:var(--muted-foreground);">Pick a time range and check only the runs &amp; sections you want included.</p>
-          </div>
+        <div id="guest-allowed-setups" style="padding:14px 16px; display:flex; flex-direction:column; gap:10px;"></div>
 
-          <div class="stack-sm">
-            <div style="font-size:12px; color:var(--muted-foreground); font-weight:550;">1. Report window:</div>
-            <div style="display:flex; flex-wrap:wrap; gap:6px;">
-              <button type="button" data-period="today" class="btn btn-primary period-btn">Today + Tomorrow's Plan</button>
-              <button type="button" data-period="yesterday" class="btn period-btn">Yesterday</button>
-              <button type="button" data-period="week" class="btn period-btn">Last Week</button>
-              <button type="button" data-period="custom" class="btn period-btn">Custom Dates</button>
+        <div class="dock">
+          <div id="guest-agent-card" class="agent-answer soft-primary hidden"></div>
+          <div class="row-between">
+            <div id="guest-agent-btns" class="chips-strip">
+              <button type="button" data-guestagent="earliest" aria-pressed="false" class="chip agent-chip">Earliest Slot</button>
+              <button type="button" data-guestagent="specs" aria-pressed="false" class="chip agent-chip">Stage Specs</button>
+              <button type="button" data-guestagent="cancel" aria-pressed="false" class="chip agent-chip">Release Slot</button>
             </div>
-            <div id="simple-dates" class="hidden" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; padding-top:4px;">
-              <input id="s-from" type="date" value="2026-11-30" class="input" style="font-size:12px;" />
-              <input id="s-to" type="date" value="2026-12-07" class="input" style="font-size:12px;" />
-            </div>
+            <button id="btn-close-guest-agent" type="button" class="text-btn hidden">✕</button>
           </div>
-
-          <div class="stack-sm">
-            <div style="font-size:12px; color:var(--muted-foreground); font-weight:550;">2. Select runs to include (test runs unchecked):</div>
-            <div id="simple-run-checks" class="stack-sm"></div>
-          </div>
-
-          <div class="stack-sm">
-            <div style="font-size:12px; color:var(--muted-foreground); font-weight:550;">3. Sections to include:</div>
-            <div id="simple-sec-checks" class="stack-sm" style="font-size:12.5px;">
-              <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" data-inc="lit" checked style="accent-color:var(--primary);" /><span>Comparison with published papers</span></label>
-              <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" data-inc="pivot" checked style="accent-color:var(--primary);" /><span>Issues &amp; pivot decisions</span></label>
-              <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" data-inc="tomorrow" checked style="accent-color:var(--primary);" /><span>Tomorrow's / Next plan</span></label>
-            </div>
-          </div>
-
-          <div class="stack-sm" style="padding-top:8px; border-top:1px solid var(--card-border);">
-            <label for="report-agent-input" style="font-size:12px; color:var(--muted-foreground); font-weight:550;">Or tell the Agent how to tailor it:</label>
-            <div style="display:flex; gap:6px;">
-              <input id="report-agent-input" type="text" class="input" style="flex:1; min-width:0; font-size:12px;" placeholder="e.g., Make it 3 short bullets for a quick message" />
-              <button id="btn-tailor-report" type="button" class="btn">Rewrite</button>
-            </div>
+          <div class="dock-input-row">
+            <label for="guest-agent-input" class="sr-only">Ask Booking Assistant</label>
+            <input id="guest-agent-input" type="text" class="dock-input" placeholder="Ask about open slots or sample stage dimensions..." />
+            <button id="btn-guest-ask" type="button" class="btn btn-primary pill">Ask</button>
           </div>
         </div>
-
-        <div class="span-7 card stack-md" style="display:flex; flex-direction:column;">
-          <div class="row-between no-print" style="padding-bottom:10px; border-bottom:1px solid var(--card-border);">
-            <div>
-              <h3 style="font-size:14px; font-weight:650;">Review &amp; Edit Before Sharing</h3>
-              <p style="font-size:12px; color:var(--muted-foreground);">Nothing is sent to your PI until you click Share.</p>
-            </div>
-            <div style="display:flex; flex-wrap:wrap; gap:6px;">
-              <button id="btn-s-copy" type="button" class="btn">Copy</button>
-              <button id="btn-s-pdf" type="button" class="btn">Save PDF</button>
-              <button id="btn-s-send" type="button" class="btn btn-primary">Approve &amp; Share with PI</button>
-            </div>
-          </div>
-          <label for="simple-summary-text" class="sr-only">Report text</label>
-          <textarea id="simple-summary-text" rows="16" class="textarea" style="width:100%; flex:1; line-height:1.55;"></textarea>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================================================================
-         TAB 4: PI AGENT ONBOARDING + DRAG-AND-CONNECT VISUAL LAB MAP
-         =================================================================== -->
-    <section id="tab-team" class="hidden stack-lg">
-
-      <div class="card stack-md">
-        <div class="row-between">
-          <div>
-            <h2 style="font-size:14px; font-weight:650;">Tell the Agent who to add, their topic, and instrument access</h2>
-            <p style="font-size:12px; color:var(--muted-foreground);">Type in plain English — the Agent wires the visual map below so you can verify at a glance or drag to adjust.</p>
-          </div>
-          <span class="soft-primary" style="padding:3px 11px; border-radius:999px; font-size:12px; font-weight:550;">PI / Lab Manager View</span>
-        </div>
-
-        <div class="bar-row">
-          <label for="pi-agent-cmd" class="sr-only">Agent onboarding command</label>
-          <input id="pi-agent-cmd" type="text" class="input" style="flex:1; min-width:0;"
-                 placeholder="e.g., Add Ambika as PhD on Polymer Spectroscopy with access to UV-Vis and Shared XRD" />
-          <button id="btn-run-pi-agent" type="button" class="btn btn-primary" style="padding:8px 16px;">Let Agent Connect</button>
-        </div>
-
-        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:12px;">
-          <span style="color:var(--muted-foreground);">Try an example:</span>
-          <button type="button" data-cmd="Add Ambika as PhD on Polymer Spectroscopy with UV-Vis and Shared XRD access" class="btn pill pi-example-btn">
-            + Add PhD (Ambika → Polymers + XRD)
-          </button>
-          <button type="button" data-cmd="Add Katerina as Technician managing Keithley Sourcemeter and Keysight LCR" class="btn pill pi-example-btn">
-            + Add Technician (Katerina → Manages Setups)
-          </button>
-          <button type="button" data-cmd="Add Dr. Kalina as Outside User with booking-only access to Shared XRD" class="btn pill pi-example-btn">
-            + Add Outside Booker (XRD only)
-          </button>
-        </div>
-
-        <div id="agent-proposal-bar" class="hidden soft-success row-between" style="padding:10px 13px; font-size:12px;">
-          <span id="agent-proposal-text"></span>
-          <button id="btn-confirm-proposal" type="button" class="btn btn-primary">Confirm &amp; Send Invite ✓</button>
-        </div>
-      </div>
-
-      <!-- 3-Column Interactive Drag-and-Connect Map -->
-      <div class="card stack-md">
-        <div class="row-between" style="padding-bottom:10px; border-bottom:1px solid var(--card-border);">
-          <div>
-            <h3 style="font-size:14px; font-weight:650;">Visual Drag-and-Connect Team &amp; Access Map</h3>
-            <p style="font-size:12px; color:var(--muted-foreground);">
-              <strong>Drag</strong> any person onto a Topic or Instrument to connect/disconnect — or <strong>click</strong> a person, then click any card to toggle a wire.
-            </p>
-          </div>
-          <div style="display:flex; align-items:center; gap:14px; font-size:12px; color:var(--muted-foreground);">
-            <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:14px; height:2.5px; background:var(--primary); display:inline-block;"></span> Researcher Access</span>
-            <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:14px; height:2.5px; background:var(--warning); display:inline-block;"></span> Technician Manages</span>
-          </div>
-        </div>
-
-        <div class="map-scroll">
-          <div id="visual-map-stage" class="map-stage">
-            <svg id="map-wires-svg" class="map-wires"></svg>
-            <div class="map-cols">
-              <div class="stack-sm">
-                <div class="col-heading">1. People &amp; Roles</div>
-                <div id="col-people" class="stack-sm"></div>
-              </div>
-              <div class="stack-sm">
-                <div class="col-heading">2. Research Topics</div>
-                <div id="col-topics" class="stack-sm"></div>
-              </div>
-              <div class="stack-sm">
-                <div class="col-heading">3. Lab Instruments</div>
-                <div id="col-instruments" class="stack-sm"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div id="person-rule-inspector" class="soft-box row-between" style="padding:11px 14px; font-size:12px;"></div>
-      </div>
-
-    </section>
+      </section>
+    </div>
 
   </main>
 
-  <!-- Toast -->
-  <div id="toast" class="toast hidden no-print" role="status" aria-live="polite"></div>
-
-  <!-- Modal -->
-  <div id="simple-modal" class="modal-bg hidden no-print">
-    <div class="modal-box stack-md">
-      <div class="row-between" style="padding-bottom:8px; border-bottom:1px solid var(--card-border);">
-        <h3 id="modal-title" style="font-size:14px; font-weight:650;">Details</h3>
-        <button id="btn-close-modal" type="button" class="btn">Close</button>
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: RESEARCHER "SEND UPDATE" (OPT-IN DAILY / WEEKLY / CUSTOM)    -->
+  <!-- ===================================================================== -->
+  <div id="modal-report" class="backdrop hidden">
+    <div class="modal-box">
+      <div class="row-between" style="padding-bottom:8px; border-bottom:1px solid var(--line);">
+        <h2 style="font-size:14px; font-weight:650;">Send Update / Export Report</h2>
+        <button id="btn-close-report" type="button" class="text-btn">✕</button>
       </div>
-      <div id="modal-body" class="stack-sm" style="font-size:12.5px; line-height:1.55;"></div>
+
+      <div id="pi-request-banner" class="soft-warning row-between" style="padding:9px 12px; border-radius:10px; font-size:12px;">
+        <span id="pi-request-text"><strong>Dr. Pfleger (PI)</strong> asked for a quick check-in on <em>HfO2 Films</em>.</span>
+        <button id="btn-not-today" type="button" class="btn" style="background:var(--card);">Not Today</button>
+      </div>
+
+      <div class="row-between" style="font-size:12px;">
+        <div style="display:flex; flex-wrap:wrap; gap:5px;">
+          <button type="button" data-period="today" class="btn btn-primary pill period-btn">Today</button>
+          <button type="button" data-period="yesterday" class="btn pill period-btn">Yesterday</button>
+          <button type="button" data-period="week" class="btn pill period-btn">Week</button>
+          <button type="button" data-period="custom" class="btn pill period-btn">Custom</button>
+        </div>
+        <button id="btn-toggle-cherry" type="button" class="text-btn primary-link">Filter notes &amp; sections ▾</button>
+      </div>
+
+      <div id="simple-dates" class="hidden" style="display:flex; align-items:center; gap:8px; font-size:12px;">
+        <input id="s-from" type="date" value="2026-12-01" class="input" />
+        <span>to</span>
+        <input id="s-to" type="date" value="2026-12-08" class="input" />
+      </div>
+
+      <div id="cherry-drawer" class="soft-box hidden" style="padding:10px; border-radius:10px; border:1px solid var(--border); font-size:12px; display:flex; flex-direction:column; gap:8px;">
+        <div id="simple-run-checks" style="display:flex; flex-direction:column; gap:5px;"></div>
+        <div id="simple-sec-checks" style="display:flex; flex-wrap:wrap; gap:14px; padding-top:4px;">
+          <label style="display:flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" data-inc="lit" checked /><span>Papers</span></label>
+          <label style="display:flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" data-inc="pivot" checked /><span>Pivots</span></label>
+          <label style="display:flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" data-inc="tomorrow" checked /><span>Tomorrow</span></label>
+        </div>
+      </div>
+
+      <label for="simple-summary-text" class="sr-only">Summary</label>
+      <textarea id="simple-summary-text" rows="8" class="textarea" style="width:100%; line-height:1.5;"></textarea>
+
+      <div class="row-between">
+        <button id="btn-short-bullets" type="button" class="btn">3-bullet version</button>
+        <div style="display:flex; gap:6px;">
+          <button id="btn-s-copy" type="button" class="btn">Copy</button>
+          <button id="btn-s-pdf" type="button" class="btn">PDF</button>
+          <button id="btn-s-send" type="button" class="btn btn-primary">Approve &amp; Send ✓</button>
+        </div>
+      </div>
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: PI TARGETED "ASK UPDATE" (SPECIFIC PERSON OR TOPIC)          -->
+  <!-- ===================================================================== -->
+  <div id="modal-pi-ask" class="backdrop hidden">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="row-between" style="padding-bottom:8px; border-bottom:1px solid var(--line);">
+        <h2 style="font-size:14px; font-weight:650;">Ask Specific Person or Topic</h2>
+        <button id="btn-close-pi-ask" type="button" class="text-btn">✕</button>
+      </div>
+
+      <div id="pi-ask-topic-pills" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      <div id="pi-ask-people-list" style="display:flex; flex-direction:column; gap:6px; font-size:12px;"></div>
+
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <label for="pi-ask-note" class="sr-only">Optional message</label>
+        <input id="pi-ask-note" type="text" class="input" style="width:100%;" placeholder="Optional note (e.g., Need latest numbers for Friday's grant slide)..." />
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button type="button" data-qnote="Quick check-in on today's run & tomorrow's plan" class="chip pi-qnote-chip">Today + tomorrow</button>
+          <button type="button" data-qnote="Need latest verified numbers for Friday's grant slide" class="chip pi-qnote-chip">For grant slide</button>
+        </div>
+      </div>
+
+      <div class="row-between" style="padding-top:8px; border-top:1px solid var(--line); font-size:12px;">
+        <span style="color:var(--muted);">Recipient can approve or skip today</span>
+        <button id="btn-send-pi-ask" type="button" class="btn btn-primary">Send Request →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Small Info Modal -->
+  <div id="simple-modal" class="backdrop hidden">
+    <div class="modal-box" style="max-width:380px;">
+      <div class="row-between" style="padding-bottom:8px; border-bottom:1px solid var(--line);">
+        <h3 id="modal-title" style="font-size:14px; font-weight:650;">Details</h3>
+        <button id="btn-close-modal" type="button" class="text-btn">✕</button>
+      </div>
+      <div id="modal-body" style="font-size:12.5px; line-height:1.5; display:flex; flex-direction:column; gap:6px;"></div>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite" class="toast hidden"></div>
+
   <script>
+    const NOTES_DB = [
+      {
+        id: 'n-today', dateLabel: 'Today · 2:45 PM', shortSub: '38× lower leak', topic: 'HfO2 Films',
+        privateNote: true, failed: false, kind: 'iv', file: 'HfO2_450C_IV.csv',
+        title: '450 °C slow-heating test on HfO2 film',
+        tags: ['Sample HfO2-B3', 'Keithley Bay 2', '450 °C (2 °C/min)', '28 nm'],
+        body: 'Heated Sample HfO2-B3 slowly at 2 °C/min to 450 °C in oxygen, then measured dark current on pad C2.\n\nSmooth under microscope — none of Friday\'s fast-ramp micro-cracking.',
+        pts: [[0.25,1.18e-10],[0.50,3.95e-10],[0.75,1.02e-9],[1.00,2.48e-9],[1.25,5.52e-9],[1.50,1.19e-8],[1.75,2.41e-8],[2.00,4.95e-8],[2.25,9.68e-8],[2.50,1.88e-7]]
+      },
+      {
+        id: 'n-fri', dateLabel: 'Fri, Dec 5', shortSub: '⚠ Cracked film', topic: 'HfO2 Films',
+        privateNote: true, failed: true, kind: 'iv', file: 'HfO2_500C_fast.csv',
+        title: '500 °C fast-heating run on HfO2-B2',
+        tags: ['Sample HfO2-B2', 'Keithley Bay 2', '500 °C (20 °C/min)', '⚠ Pinholes'],
+        body: 'Fast 20 °C/min ramp to 500 °C caused grain-boundary cracks and a 42× jump in leakage above 1.5 V.',
+        pts: [[0.25,3.8e-9],[0.50,1.5e-8],[0.75,4.9e-8],[1.00,1.3e-7],[1.25,3.4e-7],[1.50,8.9e-7],[1.75,2.1e-6],[2.00,2.08e-6],[2.25,5.4e-6],[2.50,1.1e-5]]
+      },
+      {
+        id: 'n-thu', dateLabel: 'Thu, Dec 4', shortSub: 'Baseline k = 18.4', topic: 'HfO2 Films',
+        privateNote: false, failed: false, kind: 'lcr', file: 'HfO2_350C_LCR.csv',
+        title: '350 °C baseline capacitance (1 kHz – 1 MHz)',
+        tags: ['Sample HfO2-B1', 'Keysight LCR', 'k = 18.4'],
+        body: 'Baseline amorphous film baked at 350 °C. Flat capacitance response with low loss (0.015).',
+        pts: [[1,59.4],[2,58.9],[5,58.3],[10,58.1],[25,57.7],[50,57.4],[100,57.0],[250,56.5],[500,55.9],[1000,55.2]]
+      },
+      {
+        id: 'n-poly', dateLabel: 'Wed, Dec 3', shortSub: 'PBTTT UV-Vis check', topic: 'Polymers',
+        privateNote: false, failed: false, kind: 'lcr', file: 'PBTTT_UVVis.csv',
+        title: 'Polymer absorption vibronic ratio check',
+        tags: ['PBTTT-C14', 'Optics Room', 'Quartz'],
+        body: 'Verified vibronic peak ratio (0.94) ahead of Wednesday pump-probe session.',
+        pts: [[1,61.0],[2,60.8],[5,60.5],[10,60.1],[25,59.8],[50,59.4],[100,59.0],[250,58.7],[500,58.3],[1000,58.0]]
+      }
+    ];
+
+    const SAMPLE_TEMPLATES = {
+      iv: { kind: 'iv', file: 'HfO2_450C_IV.csv', tags: ['Sample HfO2-B3', 'Keithley', '450 °C'], pts: NOTES_DB[0].pts },
+      lcr: { kind: 'lcr', file: 'Keysight_LCR.csv', tags: ['Sample HfO2-B3', 'Keysight LCR', 'k = 18.4'], pts: NOTES_DB[2].pts },
+      photo: { kind: 'iv', file: 'Phone_QR_LCD.jpg', tags: ['Phone QR Photo', '8 readings'], pts: [[0.3,1.45e-10],[0.6,5.6e-10],[0.9,1.82e-9],[1.2,4.9e-9],[1.5,1.21e-8],[1.8,2.89e-8],[2.1,6.55e-8],[2.4,1.49e-7]] }
+    };
+
     const app = {
-      tab: 'note',
-      demo: 'iv',
-      activeBenchAgent: 'explain',
-      privateNote: true,
+      role: 'researcher',
+      mode: 'notes',
+      piMode: 'updates',
+      piTopicFilter: 'all',
+      activeNoteId: 'n-today',
+      topicFilter: 'all',
+      activeBenchAgent: null,
       dayShift: 0,
       chosenPlan: null,
       period: 'today',
-      points: [],
-      r2: 0.999,
-      schedule: [
-        { day: 'Wed, Dec 3', title: 'Coat HfO2 film & bake at 150 °C', equip: 'Wet Bench', status: 'Done ✓', tone: 'soft-success' },
-        { day: 'Thu, Dec 4', title: '350 °C baseline test (low leakage)', equip: 'Keithley Sourcemeter', status: 'Done ✓', tone: 'soft-success' },
-        { day: 'Fri, Dec 5', title: '500 °C fast heating — high leakage problem', equip: 'Keithley Sourcemeter', status: 'Didn\'t work', tone: 'soft-warning' },
-        { day: 'Tomorrow · 2:00 PM', title: 'Measure capacitance across frequencies (1 kHz–1 MHz)', equip: 'Keysight LCR Meter', status: 'Booked', tone: '' },
-        { day: 'Wed, Dec 9', title: 'Check crystal phase on Shared XRD', equip: 'Shared XRD', status: 'Planned', tone: '' }
+      piFeed: [
+        {
+          author: 'Y. Panthi (PhD)', topicId: 't-poly', topic: 'Polymer Spectroscopy', when: 'Yesterday',
+          headline: 'PBTTT-C14 vibronic ratio 0.94 verified ahead of pump-probe',
+          summary: 'Spin-coated 4 quartz substrates; absorption ratio matches ordered-phase benchmark. Optics Room booked Wednesday.'
+        },
+        {
+          author: 'M. Arshad (Postdoc)', topicId: 't-oxide', topic: 'HfO2 Oxide Dielectrics', when: 'Thu, Dec 4',
+          headline: '350 °C baseline established (k = 18.4, loss 0.015)',
+          summary: 'Completed 1 kHz–1 MHz sweep on Sample HfO2-B1. Testing 450–500 °C annealing next to reduce trap leakage.'
+        }
+      ],
+      pendingRequests: [
+        { toNames: 'M. Arshad', note: 'Quick check-in on HfO2 Films (today\'s run + tomorrow\'s plan)' }
+      ],
+      calDays: [
+        { key: 'thu', label: 'Thu 4', isToday: false, events: [{ time: '10:30', title: '350 °C baseline', equip: 'Keithley', status: 'Done ✓', tone: 'soft-success' }] },
+        { key: 'fri', label: 'Fri 5', isToday: false, events: [{ time: '15:00', title: '500 °C fast-ramp', equip: 'Furnace', status: '⚠ Failed (Pivot)', tone: 'soft-warning', isFailed: true }] },
+        { key: 'mon', label: 'Mon 8 · Today', isToday: true, events: [{ time: '14:45', title: '450 °C slow-ramp', equip: 'Keithley', status: '38× lower leak ✓', tone: 'soft-success' }] },
+        { key: 'tue', label: 'Tue 9', isToday: false, shiftable: true, events: [{ time: '14:00', title: '1 kHz–1 MHz sweep', equip: 'Keysight LCR', status: 'Booked', tone: 'soft-primary' }] },
+        { key: 'wed', label: 'Wed 10', isToday: false, shiftable: true, events: [{ time: '10:00', title: 'Phase check', equip: 'Shared XRD', status: 'Booked', tone: 'soft-primary' }] }
       ],
       history: [
-        'Started with 350 °C and 500 °C comparison plan.',
-        'Friday: 500 °C fast heating caused micro-cracks and 42× higher leakage.'
+        'Started with 350 °C vs. 500 °C comparison.',
+        'Fri Dec 5: Fast 500 °C ramp cracked film (42× leakage).'
       ],
       runs: [
-        { id: 'r-today', period: 'today', checked: true, label: 'Today (2:45 PM): 450 °C slow-heating test — 38× lower leakage, matches published papers' },
-        { id: 'r-cal', period: 'today', checked: false, label: 'Today (1:50 PM): Blank silicon probe contact check (test run — left out)' },
-        { id: 'r-yest', period: 'yesterday', checked: true, label: 'Yesterday: Microscope inspection after 2 °C/min oxygen ramp (smooth, crack-free film)' },
-        { id: 'r-fri', period: 'week', checked: true, label: 'Friday: 500 °C fast-heating run (high leakage — triggered slow-heating pivot)' },
-        { id: 'r-thu', period: 'week', checked: true, label: 'Thursday: 350 °C baseline amorphous film current sweep' }
+        { id: 'r-today', period: 'today', checked: true, label: 'Today: 450 °C slow-heating — 38× lower leakage (matches Wilk & Park)' },
+        { id: 'r-cal', period: 'today', checked: false, label: 'Today: Blank probe contact check (test run — kept private)' },
+        { id: 'r-yest', period: 'yesterday', checked: true, label: 'Yesterday: Microscope check after 2 °C/min O2 ramp (crack-free)' },
+        { id: 'r-fri', period: 'week', checked: true, label: 'Fri: 500 °C fast-ramp (cracked — triggered slow-ramp pivot)' },
+        { id: 'r-thu', period: 'week', checked: true, label: 'Thu: 350 °C baseline capacitance & current sweep' }
       ],
       selectedPersonId: 'p-arshad',
       people: [
-        { id: 'p-arshad', name: 'M. Arshad', role: 'Postdoc', badge: 'Postdoc', ruleNote: 'Own drafts private · Sees shared topic notes · Books connected setups' },
-        { id: 'p-yadu', name: 'Y. Panthi', role: 'PhD', badge: 'PhD Student', ruleNote: 'Own drafts private · Daily/weekly summary opt-in' },
-        { id: 'p-petr', name: 'P. Toman', role: 'Technician', badge: 'Technician', ruleNote: 'Manages QR stickers, maintenance & usage logs (cannot view private notes)' }
+        { id: 'p-arshad', name: 'M. Arshad', role: 'Postdoc', badge: 'Postdoc', ruleNote: 'Private drafts · Shared topic notes · Books wired setups' },
+        { id: 'p-yadu', name: 'Y. Panthi', role: 'PhD', badge: 'PhD', ruleNote: 'Private drafts · Opt-in updates' },
+        { id: 'p-petr', name: 'P. Toman', role: 'Technician', badge: 'Manager / Tech', ruleNote: 'Manages QR & maintenance (0 access to private notes)' },
+        { id: 'p-kalina', name: 'Dr. Kalina', role: 'Outside', badge: 'Guest', ruleNote: 'Booking-only on wired setup · 0 note visibility' }
       ],
       topics: [
-        { id: 't-oxide', name: 'HfO2 Oxide Dielectrics', sub: '12 runs · 3 papers' },
-        { id: 't-poly', name: 'Polymer Spectroscopy', sub: '19 runs · 5 papers' },
-        { id: 't-mem', name: 'Resistive Memory (Memristors)', sub: '6 runs · 2 papers' }
+        { id: 't-oxide', name: 'HfO2 Oxide Dielectrics', sub: '12 notes' },
+        { id: 't-poly', name: 'Polymer Spectroscopy', sub: '19 notes' },
+        { id: 't-mem', name: 'Resistive Memory', sub: '6 notes' }
       ],
       instruments: [
-        { id: 'i-keithley', name: 'Keithley Sourcemeter', sub: 'Bay 2 · QR Active' },
-        { id: 'i-lcr', name: 'Keysight LCR Meter', sub: 'Dielectric Bench' },
-        { id: 'i-uvvis', name: 'UV-Vis / Pump-Probe', sub: 'Optics Room' },
-        { id: 'i-xrd', name: 'Shared XRD', sub: 'Open to Approved Guests' }
+        { id: 'i-keithley', name: 'Keithley Sourcemeter', sub: 'Bay 2', hours: '46 h/mo', online: true },
+        { id: 'i-lcr', name: 'Keysight LCR Meter', sub: 'Dielectric', hours: '31 h/mo', online: true },
+        { id: 'i-uvvis', name: 'UV-Vis / Pump-Probe', sub: 'Optics', hours: '58 h/mo', online: true },
+        { id: 'i-xrd', name: 'Shared XRD', sub: 'Facility', hours: '74 h/mo', online: true }
       ],
       links: [
         { from: 'p-arshad', to: 't-oxide', kind: 'use' },
@@ -888,38 +962,10 @@ The film looks smooth under the microscope — none of the cracking we saw on Fr
         { from: 'p-yadu', to: 't-poly', kind: 'use' },
         { from: 'p-yadu', to: 'i-uvvis', kind: 'use' },
         { from: 'p-petr', to: 'i-xrd', kind: 'manage' },
-        { from: 'p-petr', to: 'i-uvvis', kind: 'manage' }
-      ]
-    };
-
-    const DEMOS = {
-      iv: {
-        title: '450 °C slow-heating test on HfO2 film',
-        tags: ['Sample: HfO2-B3', 'Keithley Sourcemeter', '450 °C (2 °C/min)', '28 nm thickness'],
-        note: 'Heated Sample HfO2-B3 slowly at 2 °C/min to 450 °C in oxygen, then measured dark current on pad C2 at room temperature.\n\nThe film looks smooth under the microscope — none of the cracking we saw on Friday\'s fast 500 °C run.',
-        pts: [
-          [0.25, 1.18e-10], [0.50, 3.95e-10], [0.75, 1.02e-9], [1.00, 2.48e-9], [1.25, 5.52e-9],
-          [1.50, 1.19e-8], [1.75, 2.41e-8], [2.00, 4.95e-8], [2.25, 9.68e-8], [2.50, 1.88e-7]
-        ]
-      },
-      lcr: {
-        title: 'Capacitance check (1 kHz – 1 MHz) on HfO2-B3',
-        tags: ['Sample: HfO2-B3', 'Keysight LCR Meter', '30 mV AC', 'Dielectric constant: 18.4'],
-        note: 'Measured capacitance vs. frequency on the slow-heated 450 °C film. Very stable capacitance across frequencies with low loss (0.015).',
-        pts: [
-          [1, 59.4], [2, 58.9], [5, 58.3], [10, 58.1], [25, 57.7],
-          [50, 57.4], [100, 57.0], [250, 56.5], [500, 55.9], [1000, 55.2]
-        ]
-      },
-      photo: {
-        title: 'Quick phone photo of Keithley screen (Pad C2)',
-        tags: ['Phone QR Capture', '8 readings read from photo', 'Sample: HfO2-B3', 'Room temp'],
-        note: 'Snapped a photo of the Keithley screen right after finishing the sweep and added a 10-second voice note before leaving the setup.',
-        pts: [
-          [0.3, 1.45e-10], [0.6, 5.6e-10], [0.9, 1.82e-9], [1.2, 4.9e-9],
-          [1.5, 1.21e-8], [1.8, 2.89e-8], [2.1, 6.55e-8], [2.4, 1.49e-7]
-        ]
-      }
+        { from: 'p-petr', to: 'i-uvvis', kind: 'manage' },
+        { from: 'p-kalina', to: 'i-xrd', kind: 'use' }
+      ],
+      guestBookedSlot: null
     };
 
     let toastT = null;
@@ -928,43 +974,116 @@ The film looks smooth under the microscope — none of the cracking we saw on Fr
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(toastT);
-      toastT = setTimeout(() => el.classList.add('hidden'), 3300);
+      toastT = setTimeout(() => el.classList.add('hidden'), 3100);
     }
 
-    function switchTab(tab) {
-      app.tab = tab;
-      ['note', 'plan', 'summary', 'team'].forEach(t => {
-        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+    function switchRole(role) {
+      app.role = role;
+      ['researcher', 'pi', 'manager', 'guest'].forEach(r => {
+        document.getElementById('role-' + r).classList.toggle('hidden', r !== role);
+        document.getElementById('top-act-' + r).classList.toggle('hidden', r !== role);
       });
-      document.querySelectorAll('.nav-pill').forEach(b => {
-        b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false');
-      });
-      if (tab === 'plan') renderPlan();
-      if (tab === 'summary') renderSummary();
-      if (tab === 'team') {
-        renderLabMap();
-        requestAnimationFrame(drawMapWires);
+      document.getElementById('nav-researcher').classList.toggle('hidden', role !== 'researcher');
+      document.getElementById('nav-pi').classList.toggle('hidden', role !== 'pi');
+      document.getElementById('nav-spacer').classList.toggle('hidden', role === 'researcher' || role === 'pi');
+
+      if (role === 'researcher') {
+        if (app.mode === 'notes') renderActiveNote();
+        else renderCalendar();
+      } else if (role === 'pi') {
+        switchPiMode(app.piMode);
+      } else if (role === 'manager') {
+        renderManagerScreen();
+      } else if (role === 'guest') {
+        renderGuestScreen();
       }
     }
 
-    function loadDemo(key, customPts = null, fileName = null) {
-      app.demo = key;
-      const d = DEMOS[key] || DEMOS.iv;
-      app.points = customPts || d.pts;
-      if (!customPts) {
-        document.getElementById('note-title').value = d.title;
-        document.getElementById('note-body').value = d.note;
-        renderTags(d.tags);
-      } else {
-        document.getElementById('note-title').value = 'Measurement from ' + fileName;
-        renderTags(['Uploaded: ' + fileName, app.points.length + ' readings', 'Original file backed up ✓']);
+    // =========================================================================
+    // HOME 1: RESEARCHER (NOTES & CALENDAR)
+    // =========================================================================
+    function currentNote() {
+      return NOTES_DB.find(n => n.id === app.activeNoteId) || NOTES_DB[0];
+    }
+
+    function switchMode(mode) {
+      app.mode = mode;
+      document.getElementById('view-notes').classList.toggle('hidden', mode !== 'notes');
+      document.getElementById('view-calendar').classList.toggle('hidden', mode !== 'calendar');
+      document.querySelectorAll('#nav-researcher .seg-btn').forEach(b => {
+        b.setAttribute('aria-selected', b.dataset.mode === mode ? 'true' : 'false');
+      });
+      if (mode === 'notes') renderActiveNote();
+      else renderCalendar();
+    }
+
+    function renderSidebar() {
+      const list = document.getElementById('notes-sidebar-list');
+      const filtered = NOTES_DB.filter(n => app.topicFilter === 'all' || n.topic === app.topicFilter);
+      list.innerHTML = filtered.map(n => `
+        <button type="button" data-nid="${n.id}" aria-current="${n.id === app.activeNoteId ? 'true' : 'false'}" class="note-item">
+          <div class="note-item-title">${n.title || 'Untitled Note'}</div>
+          <div class="note-item-sub">
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${n.dateLabel.split('·')[0].trim()} · ${n.shortSub}</span>
+            <span>${n.privateNote ? '🔒' : ''}</span>
+          </div>
+        </button>
+      `).join('');
+
+      list.querySelectorAll('[data-nid]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          saveCurrentNoteEdits();
+          app.activeNoteId = btn.dataset.nid;
+          app.activeBenchAgent = null;
+          renderSidebar();
+          renderActiveNote();
+        });
+      });
+    }
+
+    function saveCurrentNoteEdits() {
+      const n = NOTES_DB.find(x => x.id === app.activeNoteId);
+      if (!n) return;
+      n.title = document.getElementById('note-title').value;
+      n.body = document.getElementById('note-body').value;
+    }
+
+    function renderActiveNote() {
+      const n = currentNote();
+      document.getElementById('page-date-label').textContent = n.dateLabel;
+      document.getElementById('page-topic-pill').textContent = n.topic;
+      document.getElementById('btn-privacy').textContent = n.privateNote ? '🔒 Private' : '👥 Shared';
+      document.getElementById('note-title').value = n.title;
+      document.getElementById('note-body').value = n.body;
+      document.getElementById('friendly-tags').textContent = (n.tags || []).join('  ·  ');
+
+      const hasPts = n.pts && n.pts.length > 0;
+      document.getElementById('empty-figure-drop').classList.toggle('hidden', hasPts);
+      document.getElementById('inline-figure-card').classList.toggle('hidden', !hasPts);
+      document.getElementById('failed-run-callout').classList.toggle('hidden', !n.failed);
+
+      if (hasPts) {
+        document.getElementById('fig-file-name').textContent = n.file;
+        updatePlot();
       }
-      updatePlot();
       renderBenchAgentCard();
     }
 
-    function renderTags(tags) {
-      document.getElementById('friendly-tags').innerHTML = tags.map(t => `<span class="tag-chip">${t}</span>`).join('');
+    function attachDataToCurrentNote(templateKey, customPts = null, customFile = null) {
+      const n = currentNote();
+      const tpl = SAMPLE_TEMPLATES[templateKey] || SAMPLE_TEMPLATES.iv;
+      n.kind = tpl.kind;
+      n.pts = customPts || tpl.pts;
+      n.file = customFile || tpl.file;
+      n.tags = customFile ? [customFile, n.pts.length + ' readings'] : tpl.tags;
+      n.shortSub = `${n.pts.length} pts`;
+      if (!n.title) {
+        n.title = customFile ? 'Run from ' + customFile : 'New ' + tpl.file.replace(/_/g, ' ');
+        document.getElementById('note-title').value = n.title;
+      }
+      document.getElementById('plus-attach-menu').classList.add('hidden');
+      renderSidebar();
+      renderActiveNote();
     }
 
     function fitLine(xs, ys) {
@@ -981,80 +1100,73 @@ The film looks smooth under the microscope — none of the cracking we saw on Fr
         ssTot += (ys[i] - mean) ** 2;
         return p;
       });
-      const r2 = ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 1;
-      return { m, b, r2, preds };
+      return { m, b, r2: ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 1, preds };
     }
 
     function updatePlot() {
-      const pts = app.points;
+      const n = currentNote();
+      const pts = n.pts || [];
       if (!pts.length) return;
       const fitType = document.getElementById('simple-fit-select').value;
-      const isLcr = app.demo === 'lcr';
+      const isLcr = n.kind === 'lcr';
 
       let xs = [], ys = [], xName = '', yName = '', label = '';
       if (isLcr) {
         xs = pts.map(p => Math.log10(Math.max(p[0], 1e-6)));
         ys = pts.map(p => p[1]);
-        xName = 'Frequency (log kHz)'; yName = 'Capacitance (pF)'; label = 'Capacitance stability fit';
+        xName = 'log Freq (kHz)'; yName = 'Signal / Cap.'; label = 'Stability fit';
       } else if (fitType === 'pf') {
         xs = pts.map(p => Math.sqrt(Math.max(p[0], 1e-6)));
         ys = pts.map(p => Math.log(Math.max(Math.abs(p[1]) / Math.max(p[0], 1e-6), 1e-30)));
-        xName = '√Voltage (V½)'; yName = 'ln(Current / Voltage)'; label = 'Trap-assisted conduction';
+        xName = '√Voltage (V½)'; yName = 'ln(I / V)'; label = 'Trap conduction';
       } else if (fitType === 'power') {
         xs = pts.map(p => Math.log10(Math.max(p[0], 1e-6)));
         ys = pts.map(p => Math.log10(Math.max(Math.abs(p[1]), 1e-30)));
-        xName = 'log(Voltage)'; yName = 'log(Current)'; label = 'Power-law curve';
+        xName = 'log(V)'; yName = 'log(I)'; label = 'Power-law';
       } else {
         xs = pts.map(p => p[0]);
         ys = pts.map(p => p[1] * 1e8);
-        xName = 'Voltage (V)'; yName = 'Current (×10⁻⁸ A)'; label = 'Straight line (Ohmic)';
+        xName = 'Voltage (V)'; yName = 'Current (×10⁻⁸ A)'; label = 'Linear';
       }
 
       const res = fitLine(xs, ys);
-      app.r2 = res.r2;
       const pct = (res.r2 * 100).toFixed(1) + '%';
-      document.getElementById('fit-quality-line').textContent = `${label} · ${pct} match`;
 
-      const cards = isLcr
-        ? [{ k: 'Dielectric constant', v: '18.4 ± 0.4' }, { k: 'Energy loss', v: '0.015 (Low)' }, { k: 'Fit accuracy', v: pct }]
-        : [{ k: 'Trap barrier', v: fitType === 'pf' ? '0.68 eV' : 'Use Trap Fit' }, { k: 'Leakage vs. Friday', v: '38× lower' }, { k: 'Fit accuracy', v: pct }];
-      document.getElementById('key-numbers').innerHTML = cards.map(c => `
-        <div class="soft-box" style="padding:9px 11px;">
-          <div style="font-size:11.5px; color:var(--muted-foreground);">${c.k}</div>
-          <div style="font-size:13.5px; font-weight:650; margin-top:2px;">${c.v}</div>
-        </div>
-      `).join('');
+      document.getElementById('key-numbers').textContent = isLcr
+        ? `k = 18.4  ·  loss 0.015  ·  ${pct} fit`
+        : n.failed
+          ? `2.08 µA @ 2V (42× high)  ·  ${pct} fit`
+          : `0.68 eV barrier  ·  38× lower leak  ·  ${pct} fit`;
 
       document.getElementById('math-drawer').textContent =
-        `Verified calculation (exact numerical least-squares, zero AI guesswork):\nModel: ${label}\nSlope = ${res.m.toFixed(4)}, Intercept = ${res.b.toFixed(4)}, R² = ${res.r2.toFixed(5)}\nSource: ${pts.length} unaltered points from backed-up original file.`;
+        `${label} (exact least-squares): slope = ${res.m.toFixed(4)}, intercept = ${res.b.toFixed(4)}, R² = ${res.r2.toFixed(5)} (${pts.length} raw pts)`;
 
       const svg = document.getElementById('clean-plot-svg');
-      const W = 580, H = 205, padL = 56, padR = 18, padT = 14, padB = 34;
+      const W = 580, H = 180, padL = 54, padR = 16, padT = 12, padB = 32;
       const minX = Math.min(...xs), maxX = Math.max(...xs);
       const allY = [...ys, ...res.preds];
       const minY = Math.min(...allY), maxY = Math.max(...allY);
       const sx = x => padL + ((x - minX) / (maxX - minX || 1)) * (W - padL - padR);
       const sy = y => padT + (H - padT - padB) - ((y - minY) / (maxY - minY || 1)) * (H - padT - padB);
 
-      let dots = '';
-      xs.forEach((x, i) => {
-        dots += `<circle cx="${sx(x).toFixed(1)}" cy="${sy(ys[i]).toFixed(1)}" r="5" fill="var(--primary)" stroke="var(--card)" stroke-width="1.5" data-i="${i}" style="cursor:pointer;"/>`;
-      });
+      const dotColor = n.failed ? 'var(--warning)' : 'var(--primary)';
+      const dots = xs.map((x, i) =>
+        `<circle cx="${sx(x).toFixed(1)}" cy="${sy(ys[i]).toFixed(1)}" r="4.6" fill="${dotColor}" stroke="var(--card)" stroke-width="1.5" data-i="${i}" style="cursor:pointer;"/>`
+      ).join('');
 
       svg.innerHTML = `
-        <rect x="${padL}" y="${padT}" width="${W - padL - padR}" height="${H - padT - padB}" fill="none" stroke="var(--border)"/>
-        <line x1="${sx(xs[0]).toFixed(1)}" y1="${sy(res.preds[0]).toFixed(1)}" x2="${sx(xs[xs.length - 1]).toFixed(1)}" y2="${sy(res.preds[res.preds.length - 1]).toFixed(1)}" stroke="var(--success)" stroke-width="2.4"/>
+        <line x1="${sx(xs[0]).toFixed(1)}" y1="${sy(res.preds[0]).toFixed(1)}" x2="${sx(xs[xs.length - 1]).toFixed(1)}" y2="${sy(res.preds[res.preds.length - 1]).toFixed(1)}" stroke="var(--success)" stroke-width="2.2"/>
         ${dots}
-        <text x="${padL - 6}" y="${padT + 10}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${maxY.toFixed(1)}</text>
-        <text x="${padL - 6}" y="${H - padB}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${minY.toFixed(1)}</text>
-        <text x="14" y="${(padT + H - padB) / 2}" text-anchor="middle" font-size="12" fill="var(--foreground)" transform="rotate(-90 14 ${(padT + H - padB) / 2})">${yName}</text>
-        <text x="${(padL + W - padR) / 2}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--foreground)">${xName}</text>
+        <text x="${padL - 6}" y="${padT + 10}" text-anchor="end" font-size="12" fill="var(--muted)">${maxY.toFixed(1)}</text>
+        <text x="${padL - 6}" y="${H - padB}" text-anchor="end" font-size="12" fill="var(--muted)">${minY.toFixed(1)}</text>
+        <text x="14" y="${(padT + H - padB) / 2}" text-anchor="middle" font-size="12" fill="var(--muted)" transform="rotate(-90 14 ${(padT + H - padB) / 2})">${yName}</text>
+        <text x="${(padL + W - padR) / 2}" y="${H - 7}" text-anchor="middle" font-size="12" fill="var(--muted)">${xName}</text>
       `;
 
       svg.querySelectorAll('circle[data-i]').forEach(c => {
         const show = () => {
           const i = Number(c.dataset.i);
-          document.getElementById('point-readout').textContent = `Point ${i + 1}: ${pts[i][0]} → ${pts[i][1]}`;
+          document.getElementById('point-readout').textContent = `Pt ${i + 1}: (${pts[i][0]}, ${pts[i][1]})`;
         };
         c.addEventListener('mouseenter', show);
         c.addEventListener('click', show);
@@ -1063,118 +1175,432 @@ The film looks smooth under the microscope — none of the cracking we saw on Fr
 
     function renderBenchAgentCard() {
       const box = document.getElementById('bench-agent-card');
+      const closeBtn = document.getElementById('btn-close-agent-card');
       const mode = app.activeBenchAgent;
+
       document.querySelectorAll('#bench-agent-btns .agent-chip').forEach(b => {
         b.setAttribute('aria-pressed', b.dataset.agent === mode ? 'true' : 'false');
       });
 
+      if (!mode) { box.classList.add('hidden'); closeBtn.classList.add('hidden'); return; }
+      box.classList.remove('hidden'); closeBtn.classList.remove('hidden');
+
       if (mode === 'suggest') {
         box.innerHTML = `
-          <div><strong>Suggested Fit — Trap-Assisted Conduction (Poole–Frenkel):</strong></div>
-          <div>Current rises exponentially with √Voltage (<strong>99.9% match</strong> vs. 88.2% for a straight line). In metal-oxide thin films above 0.5 MV/cm, electrons hop via shallow oxygen-vacancy traps rather than behaving like a simple resistor.</div>
-          <div><button id="btn-apply-suggested-fit" type="button" class="btn btn-primary" style="margin-top:4px;">Apply Trap Conduction Fit</button></div>
+          <div><strong>Trap-Assisted Conduction (99.9% match vs. 88.2% linear):</strong> Current scales with √Voltage via shallow oxygen-vacancy traps.</div>
+          <div><button id="btn-apply-fit" type="button" class="btn btn-primary">Apply Trap Fit</button></div>
         `;
-        document.getElementById('btn-apply-suggested-fit').addEventListener('click', () => {
-          document.getElementById('simple-fit-select').value = 'pf';
-          updatePlot();
-          notify('Applied Trap Conduction fit (99.9% match).');
+        document.getElementById('btn-apply-fit').addEventListener('click', () => {
+          document.getElementById('simple-fit-select').value = 'pf'; updatePlot(); notify('Applied Trap Conduction fit.');
         });
       } else if (mode === 'explain') {
-        box.innerHTML = `
-          <div><strong>What this result means &amp; comparison with your past runs:</strong></div>
-          <div>Leakage at +2.0 V dropped <strong>38× lower</strong> than Friday's fast-heated 500 °C film, with zero breakdown jumps across all 10 voltage steps. Slowing the oxygen ramp to 2 °C/min successfully prevented pinhole cracking.</div>
-        `;
+        box.innerHTML = `<div><strong>Vs. Past Notes:</strong> Leakage at +2V is <strong>38× lower</strong> than Friday's cracked 500 °C note — slow 2 °C/min heating prevented thermal-shock pinholes.</div>`;
       } else if (mode === 'papers') {
-        box.innerHTML = `
-          <div><strong>Benchmarked against your Sample Papers &amp; Published Literature:</strong></div>
-          <div style="overflow-x:auto; padding-top:4px;">
-            <table style="background:var(--card); border:1px solid var(--border); border-radius:7px;">
-              <thead>
-                <tr><th>Property</th><th>Your Film</th><th>Published Range</th><th>Verified Paper</th></tr>
-              </thead>
-              <tbody>
-                <tr><td style="font-weight:550;">Dielectric constant</td><td style="font-weight:650;">18.4 ± 0.4</td><td>16.0 – 22.0</td><td style="color:var(--muted-foreground);">Wilk et al. (J. Appl. Phys.)</td></tr>
-                <tr><td style="font-weight:550;">Trap depth</td><td style="font-weight:650;">0.68 ± 0.03 eV</td><td>0.65 – 0.78 eV</td><td style="color:var(--muted-foreground);">Park et al. (Thin Solid Films)</td></tr>
-              </tbody>
-            </table>
-          </div>
-        `;
+        box.innerHTML = `<div><strong>Paper Comparison:</strong> Your <strong>k = 18.4</strong> (published: 16–22, <em>Wilk et al.</em>) and <strong>0.68 eV trap barrier</strong> (published: 0.65–0.78 eV, <em>Park et al.</em>) match 450 °C sol-gel HfO2 benchmarks.</div>`;
       } else if (mode === 'next') {
         box.innerHTML = `
-          <div><strong>Recommended Next Experiment:</strong></div>
-          <div>Measure current at 3–4 warm temperatures (25 °C → 120 °C on the heated probe chuck) to confirm the 0.68 eV trap depth independently before running Wednesday's XRD check.</div>
-          <div><button id="btn-schedule-next" type="button" class="btn btn-primary" style="margin-top:4px;">+ Add to My Calendar</button></div>
+          <div><strong>Next Step:</strong> Run a 25–120 °C warm-stage sweep Tuesday morning to confirm the 0.68 eV barrier before Wednesday's XRD slot.</div>
+          <div><button id="btn-add-next-cal" type="button" class="btn btn-primary">+ Add to Tuesday Calendar</button></div>
         `;
-        document.getElementById('btn-schedule-next').addEventListener('click', () => {
-          if (!app.schedule.some(s => s.fromNext)) {
-            app.schedule.push({
-              day: 'Tue, Dec 8',
-              title: 'Warm-stage current test (25–120 °C) to confirm 0.68 eV trap barrier',
-              equip: 'Keithley + Heated Chuck',
-              status: 'Added by Agent',
-              tone: 'soft-primary',
-              fromNext: true
-            });
+        document.getElementById('btn-add-next-cal').addEventListener('click', () => {
+          const tue = app.calDays.find(d => d.key === 'tue');
+          if (tue && !tue.events.some(e => e.fromNext)) {
+            tue.events.unshift({ time: '10:00', title: 'Warm-stage (25–120 °C)', equip: 'Heated Chuck', status: 'Planned', tone: 'soft-primary', fromNext: true });
           }
-          switchTab('plan');
-          notify('Added warm-stage follow-up experiment to your calendar!');
+          switchMode('calendar');
+          notify('Added Tuesday 10:00 run to Calendar.');
         });
       }
     }
 
-    function renderPlan() {
-      document.getElementById('simple-calendar-list').innerHTML = app.schedule.map(s => `
-        <div class="${s.tone || 'soft-box'} row-between" style="padding:11px 13px; font-size:12px;">
-          <div>
-            <div style="color:var(--muted-foreground); font-weight:550;">${s.day}${app.dayShift ? ` (+${app.dayShift}d)` : ''} · ${s.equip}</div>
-            <div style="font-size:13.5px; font-weight:650; margin-top:2px;">${s.title}</div>
+    function renderCalendar() {
+      const grid = document.getElementById('week-grid');
+      grid.innerHTML = app.calDays.map(d => {
+        const shiftTag = (d.shiftable && app.dayShift > 0) ? ` +${app.dayShift}d` : '';
+        return `
+          <div class="day-col ${d.isToday ? 'today-col' : ''}">
+            <div>
+              <div style="font-size:12px; font-weight:650; color:${d.isToday ? 'var(--primary)' : 'var(--muted)'};">${d.label}${shiftTag}</div>
+              ${d.events.map(ev => {
+                const offline = app.instruments.some(inst => !inst.online && ev.equip.toLowerCase().includes(inst.name.split(' ')[0].toLowerCase()));
+                return `
+                  <div ${ev.isFailed ? 'data-failed-ev="1"' : ''} class="ev-card ${offline ? 'soft-warning' : (ev.tone || '')}" style="${ev.isFailed ? 'cursor:pointer;' : ''}">
+                    <div style="color:var(--muted);">${ev.time} · ${ev.equip}</div>
+                    <div style="font-weight:630; margin:2px 0;">${ev.title}</div>
+                    <div style="color:var(--muted);">${offline ? '⚠ Maintenance' : ev.status}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            <button type="button" data-book-day="${d.key}" class="slot-add">+ Slot</button>
           </div>
-          <span class="tag-chip" style="background:var(--card);">${s.status}</span>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-failed-ev]').forEach(el => {
+        el.addEventListener('click', () => document.getElementById('cal-pivot-drawer').classList.remove('hidden'));
+      });
+      grid.querySelectorAll('.slot-add').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const d = app.calDays.find(x => x.key === btn.dataset.bookDay);
+          if (!d) return;
+          d.events.push({ time: '16:00', title: 'Booked measurement', equip: 'Keithley', status: 'Booked ✓', tone: 'soft-primary' });
+          renderCalendar(); notify('Booked 16:00 slot on ' + d.label);
+        });
+      });
+
+      const pivots = [
+        { id: 'slow', title: 'Slow 2 °C/min at 450 °C', equip: 'Keithley', desc: 'Prevents thermal cracking.' },
+        { id: 'cap', title: '3 nm Al2O3 top barrier', equip: 'Wet Bench', desc: 'Seals pinhole channels.' },
+        { id: 'mem', title: '±3V memory switching', equip: 'Keithley', desc: 'Test resistive memory.' }
+      ];
+      const pBox = document.getElementById('cal-pivot-cards');
+      pBox.innerHTML = pivots.map(p => `
+        <div style="padding:10px; border-radius:9px; border:1px solid var(--border); background:var(--card); display:flex; flex-direction:column; justify-content:space-between; gap:8px;">
+          <div><strong>${p.title}</strong><div style="color:var(--muted); margin-top:2px;">${p.desc}</div></div>
+          <div><button type="button" data-pick="${p.id}" class="btn btn-primary pick-pivot-btn">${app.chosenPlan === p.id ? 'Added ✓' : '+ Add to Today'}</button></div>
         </div>
       `).join('');
 
-      const options = [
-        { id: 'slow', title: 'Pivot A (Recommended): Slow 2 °C/min heating at 450 °C', desc: 'Prevents cracking while densifying the oxide film.' },
-        { id: 'cap', title: 'Pivot B: Add thin 3 nm Al2O3 top barrier layer', desc: 'Seals grain-boundary leakage channels.' },
-        { id: 'mem', title: 'Pivot C: Test ±3V memory-switching loop instead', desc: 'Explore whether defect paths show resistive memory.' }
-      ];
+      pBox.querySelectorAll('.pick-pivot-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          const picked = pivots.find(x => x.id === b.dataset.pick);
+          if (!picked) return;
+          app.chosenPlan = picked.id;
+          const mon = app.calDays.find(d => d.key === 'mon');
+          if (mon) {
+            mon.events = mon.events.filter(e => !e.isPivot);
+            mon.events.push({ time: '16:15', title: picked.title, equip: picked.equip, status: 'Pivot ✓', tone: 'soft-primary', isPivot: true });
+          }
+          app.history.push('Pivoted after Fri crack → ' + picked.title);
+          document.getElementById('cal-issue-dot').classList.add('hidden');
+          document.getElementById('cal-pivot-drawer').classList.add('hidden');
+          renderCalendar(); notify('Added backup plan to Today.');
+        });
+      });
 
-      const pWrap = document.getElementById('simple-pivots');
-      pWrap.innerHTML = options.map(o => `
-        <div class="${app.chosenPlan === o.id ? 'soft-success' : 'soft-box'} stack-sm" style="padding:11px 12px; font-size:12px;">
-          <div style="font-weight:650;">${o.title}</div>
-          <div style="color:var(--muted-foreground);">${o.desc}</div>
+      document.getElementById('cal-history-list').innerHTML = app.history.map(h => `<li>• ${h}</li>`).join('');
+    }
+
+    // =========================================================================
+    // HOME 2: PI (UPDATES FEED + VISUAL TEAM MAP)
+    // =========================================================================
+    function getLabResearchers() {
+      return app.people.filter(p => p.role !== 'Technician' && p.role !== 'Outside');
+    }
+
+    function switchPiMode(piMode) {
+      app.piMode = piMode;
+      document.getElementById('pi-view-updates').classList.toggle('hidden', piMode !== 'updates');
+      document.getElementById('pi-view-access').classList.toggle('hidden', piMode !== 'access');
+      document.querySelectorAll('#nav-pi .seg-btn').forEach(b => {
+        b.setAttribute('aria-selected', b.dataset.pimode === piMode ? 'true' : 'false');
+      });
+      if (piMode === 'updates') renderPiUpdates();
+      else { renderLabMap(); requestAnimationFrame(() => requestAnimationFrame(drawMapWires)); }
+    }
+
+    function renderPiUpdates() {
+      const chipBox = document.getElementById('pi-topic-chips');
+      const items = [{ id: 'all', name: 'All Topics' }, ...app.topics];
+      chipBox.innerHTML = items.map(t => `
+        <button type="button" data-pitopic="${t.id}" aria-pressed="${app.piTopicFilter === t.id ? 'true' : 'false'}" class="chip">
+          ${t.name}
+        </button>
+      `).join('');
+
+      chipBox.querySelectorAll('[data-pitopic]').forEach(btn => {
+        btn.addEventListener('click', () => { app.piTopicFilter = btn.dataset.pitopic; renderPiUpdates(); });
+      });
+
+      const pend = document.getElementById('pi-pending-requests');
+      if (app.pendingRequests.length) {
+        pend.classList.remove('hidden');
+        pend.innerHTML = app.pendingRequests.map(r => `Requested from <strong>${r.toNames}</strong>: "${r.note}"`).join(' · ');
+      } else pend.classList.add('hidden');
+
+      const shown = app.piFeed.filter(f => app.piTopicFilter === 'all' || f.topicId === app.piTopicFilter);
+      document.getElementById('pi-updates-feed').innerHTML = shown.length ? shown.map(item => `
+        <div class="feed-card">
+          <div class="row-between" style="font-size:12px; color:var(--muted);">
+            <span><strong style="color:var(--fg);">${item.author}</strong> · ${item.topic}</span>
+            <span>${item.when}</span>
+          </div>
+          <div style="font-size:14px; font-weight:640;">${item.headline}</div>
+          <p style="font-size:13px; color:var(--muted); white-space:pre-line;">${item.summary}</p>
+        </div>
+      `).join('') : `<div style="font-size:12px; color:var(--muted); text-align:center; padding:18px;">No shared updates on this topic yet — click "Ask Update" above to check in.</div>`;
+    }
+
+    function openPiAskModal(preselectedIds = null, defaultNote = '') {
+      const researchers = getLabResearchers();
+      const selectedSet = new Set(preselectedIds && preselectedIds.length ? preselectedIds : (researchers[0] ? [researchers[0].id] : []));
+
+      const pillsBox = document.getElementById('pi-ask-topic-pills');
+      pillsBox.innerHTML = app.topics.map(t =>
+        `<button type="button" data-pick-topic="${t.id}" class="chip">Only ${t.name}</button>`
+      ).join('') + `<button type="button" data-pick-topic="all" class="chip">All Researchers</button>`;
+
+      const listBox = document.getElementById('pi-ask-people-list');
+      const drawChecks = () => {
+        listBox.innerHTML = researchers.map(p => {
+          const myTopics = app.links.filter(l => l.from === p.id && l.to.startsWith('t-')).map(l => app.topics.find(t => t.id === l.to)?.name).filter(Boolean);
+          return `
+            <label class="row-between" style="padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg); cursor:pointer;">
+              <span style="display:flex; align-items:center; gap:8px;">
+                <input type="checkbox" data-ask-pid="${p.id}" ${selectedSet.has(p.id) ? 'checked' : ''} />
+                <strong>${p.name}</strong> <span style="color:var(--muted);">(${p.badge})</span>
+              </span>
+              <span style="color:var(--muted);">${myTopics.join(', ') || 'Lab'}</span>
+            </label>
+          `;
+        }).join('');
+        listBox.querySelectorAll('input[data-ask-pid]').forEach(chk => {
+          chk.addEventListener('change', () => { if (chk.checked) selectedSet.add(chk.dataset.askPid); else selectedSet.delete(chk.dataset.askPid); });
+        });
+      };
+      drawChecks();
+
+      pillsBox.querySelectorAll('[data-pick-topic]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedSet.clear();
+          if (btn.dataset.pickTopic === 'all') researchers.forEach(r => selectedSet.add(r.id));
+          else app.links.filter(l => l.to === btn.dataset.pickTopic).forEach(l => { if (researchers.some(r => r.id === l.from)) selectedSet.add(l.from); });
+          drawChecks();
+        });
+      });
+
+      const noteInput = document.getElementById('pi-ask-note');
+      noteInput.value = defaultNote;
+      noteInput.oninput = () => {
+        const low = noteInput.value.toLowerCase();
+        const mentioned = researchers.filter(r => r.name.toLowerCase().replace(/\./g, '').split(/\s+/).some(w => w.length > 2 && low.includes(w)));
+        if (mentioned.length) { selectedSet.clear(); mentioned.forEach(m => selectedSet.add(m.id)); drawChecks(); }
+      };
+
+      document.getElementById('modal-pi-ask').classList.remove('hidden');
+    }
+
+    function sendTargetedPiRequest() {
+      const checkedIds = Array.from(document.querySelectorAll('#pi-ask-people-list input[data-ask-pid]:checked')).map(c => c.dataset.askPid);
+      if (!checkedIds.length) { notify('Pick at least one researcher.'); return; }
+      const names = app.people.filter(p => checkedIds.includes(p.id)).map(p => p.name).join(', ');
+      const note = document.getElementById('pi-ask-note').value.trim() || 'Quick check-in on your current run & next plan';
+
+      app.pendingRequests = [{ toNames: names, note }];
+      document.getElementById('modal-pi-ask').classList.add('hidden');
+      renderPiUpdates();
+
+      if (checkedIds.includes('p-arshad')) {
+        document.getElementById('pi-request-text').innerHTML = `<strong>Dr. Pfleger (PI)</strong> to <strong>${names}</strong>: <em>"${note}"</em>`;
+        document.getElementById('pi-request-banner').classList.remove('hidden');
+        document.getElementById('pi-ping-dot').classList.remove('hidden');
+        notify(`Sent check-in to ${names}.`);
+      } else {
+        document.getElementById('pi-request-banner').classList.add('hidden');
+        document.getElementById('pi-ping-dot').classList.add('hidden');
+        notify(`Sent ONLY to ${names} (Arshad not disturbed).`);
+      }
+    }
+
+    function toggleLink(personId, targetId) {
+      const person = app.people.find(p => p.id === personId);
+      if (!person) return;
+      const isTech = person.role === 'Technician' && targetId.startsWith('i-');
+      const idx = app.links.findIndex(l => l.from === personId && l.to === targetId);
+      if (idx >= 0) app.links.splice(idx, 1);
+      else app.links.push({ from: personId, to: targetId, kind: isTech ? 'manage' : 'use' });
+      renderLabMap();
+      requestAnimationFrame(drawMapWires);
+    }
+
+    function renderLabMap() {
+      const pCol = document.getElementById('col-people');
+      const tCol = document.getElementById('col-topics');
+      const iCol = document.getElementById('col-instruments');
+      const activeTargets = new Set(app.links.filter(l => l.from === app.selectedPersonId).map(l => l.to));
+
+      pCol.innerHTML = app.people.map(p => `
+        <div draggable="true" data-person-id="${p.id}" id="node-${p.id}"
+             class="map-node ${p.id === app.selectedPersonId ? 'selected-node soft-primary' : ''}" style="cursor:grab;">
+          <div class="row-between"><strong>${p.name}</strong><span style="color:var(--muted);">${p.badge}</span></div>
+        </div>
+      `).join('');
+
+      tCol.innerHTML = app.topics.map(t => `
+        <div data-target-id="${t.id}" id="node-${t.id}"
+             class="map-node ${activeTargets.has(t.id) ? 'soft-primary' : ''}" style="cursor:pointer;">
+          <div class="row-between"><strong>${t.name}</strong><span>${activeTargets.has(t.id) ? '✓' : ''}</span></div>
+        </div>
+      `).join('');
+
+      iCol.innerHTML = app.instruments.map(inst => {
+        const l = app.links.find(x => x.from === app.selectedPersonId && x.to === inst.id);
+        const tone = l ? (l.kind === 'manage' ? 'soft-warning' : 'soft-success') : '';
+        return `
+          <div data-target-id="${inst.id}" id="node-${inst.id}" class="map-node ${tone}" style="cursor:pointer;">
+            <div class="row-between"><strong>${inst.name}</strong><span>${l ? (l.kind === 'manage' ? 'Manages' : 'Books') : ''}</span></div>
+          </div>
+        `;
+      }).join('');
+
+      pCol.querySelectorAll('[data-person-id]').forEach(el => {
+        const pid = el.dataset.personId;
+        el.addEventListener('click', () => { app.selectedPersonId = pid; renderLabMap(); requestAnimationFrame(drawMapWires); });
+        el.addEventListener('dragstart', e => { app.selectedPersonId = pid; e.dataTransfer.setData('text/plain', pid); });
+      });
+
+      document.querySelectorAll('#pi-view-access [data-target-id]').forEach(el => {
+        const tid = el.dataset.targetId;
+        el.addEventListener('click', () => { if (app.selectedPersonId) toggleLink(app.selectedPersonId, tid); });
+        el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('drop-hover'); });
+        el.addEventListener('dragleave', () => el.classList.remove('drop-hover'));
+        el.addEventListener('drop', e => {
+          e.preventDefault(); el.classList.remove('drop-hover');
+          toggleLink(e.dataTransfer.getData('text/plain') || app.selectedPersonId, tid);
+        });
+      });
+
+      const sel = app.people.find(p => p.id === app.selectedPersonId);
+      if (sel) {
+        const names = app.links.filter(l => l.from === sel.id).map(l => (app.topics.find(x => x.id === l.to) || app.instruments.find(x => x.id === l.to))?.name).filter(Boolean);
+        document.getElementById('person-rule-inspector').innerHTML = `<strong style="color:var(--fg);">${sel.name}:</strong> ${sel.ruleNote} · Wired to: <strong style="color:var(--fg);">${names.join(', ') || 'None'}</strong>`;
+      }
+    }
+
+    function drawMapWires() {
+      if (app.role !== 'pi' || app.piMode !== 'access') return;
+      const stage = document.getElementById('visual-map-stage');
+      const svg = document.getElementById('map-wires-svg');
+      const rect = stage.getBoundingClientRect();
+      if (!rect.width) return;
+
+      svg.innerHTML = app.links.map(l => {
+        const a = document.getElementById('node-' + l.from), b = document.getElementById('node-' + l.to);
+        if (!a || !b) return '';
+        const r1 = a.getBoundingClientRect(), r2 = b.getBoundingClientRect();
+        const x1 = r1.right - rect.left, y1 = r1.top + r1.height / 2 - rect.top;
+        const x2 = r2.left - rect.left, y2 = r2.top + r2.height / 2 - rect.top;
+        const dx = Math.max(Math.abs(x2 - x1) * 0.45, 34);
+        const hi = l.from === app.selectedPersonId;
+        const stroke = l.kind === 'manage' ? 'var(--warning)' : 'var(--primary)';
+        return `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + dx).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - dx).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${stroke}" stroke-width="${hi ? '2.4' : '1.4'}" stroke-opacity="${hi ? '0.9' : '0.26'}"/>`;
+      }).join('');
+    }
+
+    function runPiNaturalLanguageAgent(text) {
+      const cmd = text.trim();
+      if (!cmd) return;
+      const lower = cmd.toLowerCase();
+
+      let role = 'PhD', badge = 'PhD', rule = 'Private drafts · Shared topic notes · Books wired setups';
+      if (lower.includes('postdoc')) { role = 'Postdoc'; badge = 'Postdoc'; }
+      else if (lower.includes('tech') || lower.includes('manage')) { role = 'Technician'; badge = 'Manager / Tech'; rule = 'Manages QR & maintenance (0 access to private notes)'; }
+      else if (lower.includes('outside') || lower.includes('guest')) { role = 'Outside'; badge = 'Guest'; rule = 'Booking-only on wired setup · 0 note visibility'; }
+
+      const m = cmd.match(/add\s+((?:dr\.?\s+)?[a-zA-Z]+)/i);
+      const name = m ? m[1] : 'New Member';
+      const pid = 'p-' + name.toLowerCase().replace(/[^a-z0-9]/g, '');
+      let person = app.people.find(p => p.id === pid);
+      if (!person) { person = { id: pid, name, role, badge, ruleNote: rule }; app.people.push(person); }
+      else { person.role = role; person.badge = badge; person.ruleNote = rule; }
+      app.selectedPersonId = person.id;
+
+      const matched = [];
+      const wire = (item, kws, isInst = false) => {
+        if (kws.some(k => lower.includes(k))) {
+          const kind = (role === 'Technician' && isInst) ? 'manage' : 'use';
+          if (!app.links.some(l => l.from === person.id && l.to === item.id)) app.links.push({ from: person.id, to: item.id, kind });
+          matched.push(item.name);
+        }
+      };
+      wire(app.topics[0], ['oxide', 'hfo2', 'dielectric']);
+      wire(app.topics[1], ['polymer', 'spectroscopy']);
+      wire(app.topics[2], ['memristor', 'memory']);
+      wire(app.instruments[0], ['keithley', 'sourcemeter'], true);
+      wire(app.instruments[1], ['lcr', 'keysight'], true);
+      wire(app.instruments[2], ['uv-vis', 'uv', 'pump', 'optics'], true);
+      wire(app.instruments[3], ['xrd'], true);
+
+      if (!matched.length) {
+        const fb = (role === 'Outside' || role === 'Technician') ? app.instruments[3] : app.topics[0];
+        app.links.push({ from: person.id, to: fb.id, kind: role === 'Technician' ? 'manage' : 'use' });
+        matched.push(fb.name);
+      }
+
+      renderLabMap(); requestAnimationFrame(drawMapWires);
+      document.getElementById('agent-proposal-text').innerHTML = `Wired <strong>${person.name} (${person.badge})</strong> → <strong>${matched.join(', ')}</strong>`;
+      document.getElementById('agent-proposal-bar').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // HOME 3 & 4: LAB MANAGER & OUTSIDE GUEST
+    // =========================================================================
+    function renderManagerScreen() {
+      const grid = document.getElementById('manager-setups-grid');
+      grid.innerHTML = app.instruments.map(inst => `
+        <div class="soft-box row-between" style="padding:11px 12px; border-radius:12px; border:1px solid var(--line); font-size:12px;">
           <div>
-            <button type="button" data-pick="${o.id}" class="btn btn-primary pick-plan-btn">
-              ${app.chosenPlan === o.id ? 'Active on Calendar ✓' : 'Switch to this plan'}
+            <div style="font-weight:630;">${inst.name}</div>
+            <div style="color:var(--muted);">${inst.sub} · ${inst.hours}</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" data-qr-inst="${inst.name}" class="btn" style="background:var(--card);">QR</button>
+            <button type="button" data-toggle-inst="${inst.id}" class="btn ${inst.online ? 'soft-success' : 'soft-warning'}">
+              ${inst.online ? 'Online ✓' : 'Maintenance'}
             </button>
           </div>
         </div>
       `).join('');
 
-      pWrap.querySelectorAll('.pick-plan-btn').forEach(b => {
-        b.addEventListener('click', () => {
-          const picked = options.find(x => x.id === b.dataset.pick);
-          if (!picked) return;
-          app.chosenPlan = picked.id;
-          app.schedule = app.schedule.filter(s => !s.isPivot);
-          app.schedule.splice(3, 0, {
-            day: 'Today',
-            title: picked.title,
-            equip: 'Tube Furnace + Keithley',
-            status: 'Active Pivot',
-            tone: 'soft-primary',
-            isPivot: true
-          });
-          app.history.push('Pivoted after Friday anomaly → ' + picked.title);
-          renderPlan();
-          notify('Updated schedule and saved pivot reason.');
+      grid.querySelectorAll('[data-toggle-inst]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const inst = app.instruments.find(x => x.id === btn.dataset.toggleInst);
+          if (!inst) return;
+          inst.online = !inst.online; renderManagerScreen();
+          notify(`${inst.name} → ${inst.online ? 'Online' : 'Maintenance'}`);
         });
       });
-
-      document.getElementById('simple-history').innerHTML = app.history.map(h => `<li style="padding-bottom:6px; border-bottom:1px solid var(--card-border);">• ${h}</li>`).join('');
+      grid.querySelectorAll('[data-qr-inst]').forEach(btn => {
+        btn.addEventListener('click', () => openInfoModal('Bench QR · ' + btn.dataset.qrInst,
+          `<div style="padding:12px; border-radius:10px; border:1px dashed var(--border); text-align:center;"><strong>${btn.dataset.qrInst}</strong><div style="color:var(--muted); margin-top:4px;">Scan with phone camera to attach screen photo to your note</div></div>`));
+      });
     }
 
+    function renderGuestScreen() {
+      const guest = app.people.find(p => p.role === 'Outside') || { id: 'p-kalina', name: 'Dr. Kalina' };
+      const allowedIds = new Set(app.links.filter(l => l.from === guest.id).map(l => l.to));
+      const allowed = app.instruments.filter(i => allowedIds.has(i.id));
+      const box = document.getElementById('guest-allowed-setups');
+
+      if (!allowed.length) {
+        box.innerHTML = `<div style="font-size:12px; color:var(--muted);">No setup wired to ${guest.name} yet.</div>`;
+        return;
+      }
+      const slots = ['Thu 11 · 10:00', 'Thu 11 · 14:00', 'Fri 12 · 11:00'];
+      box.innerHTML = allowed.map(inst => `
+        <div class="soft-box" style="padding:13px; border-radius:12px; border:1px solid var(--line); font-size:12px; display:flex; flex-direction:column; gap:10px;">
+          <div class="row-between">
+            <strong>${inst.name} (${guest.name})</strong>
+            <span style="color:${inst.online ? 'var(--success)' : 'var(--warning)'}; font-weight:600;">${inst.online ? 'Available' : 'Maintenance'}</span>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            ${slots.map(sl => {
+              const k = inst.id + '|' + sl, on = app.guestBookedSlot === k;
+              return `<button type="button" data-gslot="${k}" class="btn guest-slot-btn ${on ? 'btn-primary' : ''}" style="${on ? '' : 'background:var(--card);'}">${on ? sl + ' ✓' : sl}</button>`;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      box.querySelectorAll('.guest-slot-btn').forEach(b => {
+        b.addEventListener('click', () => { app.guestBookedSlot = b.dataset.gslot; renderGuestScreen(); notify('Slot reserved.'); });
+      });
+    }
+
+    // =========================================================================
+    // REPORT BUILDER
+    // =========================================================================
     function getPeriodRuns() {
       if (app.period === 'today') return app.runs.filter(r => r.period === 'today');
       if (app.period === 'yesterday') return app.runs.filter(r => r.period === 'yesterday');
@@ -1184,12 +1610,11 @@ The film looks smooth under the microscope — none of the cracking we saw on Fr
     function renderSummary() {
       const box = document.getElementById('simple-run-checks');
       box.innerHTML = getPeriodRuns().map(r => `
-        <label style="display:flex; align-items:flex-start; gap:9px; padding:9px 11px; border-radius:8px; border:1px solid var(--border); background:var(--background); cursor:pointer; font-size:12px;">
-          <input type="checkbox" data-rid="${r.id}" ${r.checked ? 'checked' : ''} style="margin-top:2px; accent-color:var(--primary);" />
+        <label style="display:flex; align-items:flex-start; gap:8px; padding:6px 8px; border-radius:7px; background:var(--card); cursor:pointer;">
+          <input type="checkbox" data-rid="${r.id}" ${r.checked ? 'checked' : ''} style="margin-top:2px;" />
           <span>${r.label}</span>
         </label>
       `).join('');
-
       box.querySelectorAll('input[data-rid]').forEach(c => {
         c.addEventListener('change', () => {
           const r = app.runs.find(x => x.id === c.dataset.rid);
@@ -1204,436 +1629,336 @@ The film looks smooth under the microscope — none of the cracking we saw on Fr
       const chosen = getPeriodRuns().filter(r => r.checked);
       const inc = {};
       document.querySelectorAll('#simple-sec-checks input[data-inc]').forEach(c => { inc[c.dataset.inc] = c.checked; });
-
-      const headerLabel =
-        app.period === 'today' ? 'Daily Summary & Tomorrow\'s Plan (Today)' :
-        app.period === 'yesterday' ? 'Yesterday\'s Lab Report' :
-        app.period === 'custom' ? `Custom Report (${document.getElementById('s-from').value} to ${document.getElementById('s-to').value})` :
-        'Weekly Progress Report';
+      const head = app.period === 'today' ? 'Today\'s Summary & Tomorrow\'s Plan' : app.period === 'yesterday' ? 'Yesterday\'s Update' : app.period === 'custom' ? `Report (${document.getElementById('s-from').value} → ${document.getElementById('s-to').value})` : 'Weekly Summary';
 
       if (shortBullets) {
-        let s = `${headerLabel} — Quick 3-Bullet Update:\n`;
-        s += `• Result: ${chosen[0]?.label || '450 °C slow-heated HfO2 reduced leakage 38×.'}\n`;
-        if (inc.lit) s += `• Literature check: Dielectric constant 18.4 & trap energy 0.68 eV match Wilk et al. & Park et al.\n`;
-        if (inc.tomorrow) s += `• Next / Tomorrow: 1 kHz–1 MHz capacitance sweep at 2:00 PM on Keysight LCR.\n`;
+        let s = `${head}:\n• ${chosen[0]?.label || '450 °C slow-heated HfO2 cut leakage 38×.'}\n`;
+        if (inc.lit) s += `• Matches Wilk & Park benchmarks (k = 18.4, 0.68 eV barrier).\n`;
+        if (inc.tomorrow) s += `• Next: Tue 14:00 Keysight LCR sweep.\n`;
         document.getElementById('simple-summary-text').value = s;
         return;
       }
-
-      let t = `${headerLabel}\nProject: HfO2 Thin-Film Dielectrics\n\n`;
-      t += `Included Experiments:\n`;
-      if (!chosen.length) t += `• (Select at least one experiment on the left)\n`;
-      else chosen.forEach(c => { t += `• ${c.label}\n`; });
-
-      if (inc.lit) {
-        t += `\nComparison with Published Papers:\n• Measured permittivity (18.4) and trap barrier (0.68 eV) match published 450 °C sol-gel HfO2 ranges (Wilk et al. & Park et al.).\n`;
-      }
-      if (inc.pivot) {
-        t += `\nTroubleshooting & Pivot:\n• Friday's fast 500 °C ramp caused micro-cracks; slowing to 2 °C/min at 450 °C cut leakage 38×.\n`;
-      }
-      if (inc.tomorrow) {
-        t += `\nPlan for Tomorrow / Next Steps:\n• Tomorrow 2:00 PM: Capacitance vs. frequency sweep on Keysight LCR Meter.\n• Wednesday: Grazing-incidence XRD crystal phase check.\n`;
-      }
+      let t = `${head}\n\nNotes:\n` + (chosen.length ? chosen.map(c => `• ${c.label}`).join('\n') : '• (None selected)') + '\n';
+      if (inc.lit) t += `\nPapers: k = 18.4 and 0.68 eV barrier match Wilk et al. & Park et al.\n`;
+      if (inc.pivot) t += `\nPivot: Slow 2 °C/min ramp at 450 °C resolved Friday's 500 °C cracking.\n`;
+      if (inc.tomorrow) t += `\nNext: Tue 14:00 LCR capacitance sweep · Wed 10:00 Shared XRD.\n`;
       document.getElementById('simple-summary-text').value = t;
     }
 
-    // =========================================================================
-    // TAB 4: PI AGENT + DRAG-AND-CONNECT VISUAL TEAM MAP
-    // =========================================================================
-    function toggleLink(personId, targetId) {
-      const person = app.people.find(p => p.id === personId);
-      if (!person) return;
-      const isTech = person.role === 'Technician' && targetId.startsWith('i-');
-      const idx = app.links.findIndex(l => l.from === personId && l.to === targetId);
-      if (idx >= 0) {
-        app.links.splice(idx, 1);
-        notify(`Disconnected ${person.name} from selected card.`);
-      } else {
-        app.links.push({ from: personId, to: targetId, kind: isTech ? 'manage' : 'use' });
-        notify(`Connected ${person.name} (${isTech ? 'Manages setup' : 'Access granted'}).`);
-      }
-      renderLabMap();
-      requestAnimationFrame(drawMapWires);
-    }
-
-    function renderLabMap() {
-      const pCol = document.getElementById('col-people');
-      const tCol = document.getElementById('col-topics');
-      const iCol = document.getElementById('col-instruments');
-
-      const activeTargets = new Set(app.links.filter(l => l.from === app.selectedPersonId).map(l => l.to));
-
-      pCol.innerHTML = app.people.map(p => {
-        const selected = p.id === app.selectedPersonId;
-        const count = app.links.filter(l => l.from === p.id).length;
-        return `
-          <div draggable="true" data-person-id="${p.id}" id="node-${p.id}"
-               class="map-node ${selected ? 'selected-node' : ''}" style="cursor:grab;">
-            <div class="row-between">
-              <strong style="font-size:13px;">${p.name}</strong>
-              <span class="tag-chip" style="background:var(--card); padding:1px 8px;">${p.badge}</span>
-            </div>
-            <div style="font-size:11.5px; color:var(--muted-foreground); margin-top:4px;">${count} connection(s) · Drag or click</div>
-          </div>
-        `;
-      }).join('');
-
-      tCol.innerHTML = app.topics.map(t => {
-        const linked = activeTargets.has(t.id);
-        return `
-          <div data-target-id="${t.id}" id="node-${t.id}"
-               class="map-node ${linked ? 'soft-primary' : ''}" style="cursor:pointer;">
-            <div class="row-between">
-              <strong style="font-size:13px;">${t.name}</strong>
-              ${linked ? '<span style="font-size:11.5px; font-weight:650;">Connected ✓</span>' : ''}
-            </div>
-            <div style="font-size:11.5px; color:var(--muted-foreground); margin-top:3px;">${t.sub}</div>
-          </div>
-        `;
-      }).join('');
-
-      iCol.innerHTML = app.instruments.map(inst => {
-        const linkObj = app.links.find(l => l.from === app.selectedPersonId && l.to === inst.id);
-        const cls = linkObj ? (linkObj.kind === 'manage' ? 'soft-warning' : 'soft-success') : '';
-        return `
-          <div data-target-id="${inst.id}" id="node-${inst.id}"
-               class="map-node ${cls}" style="cursor:pointer;">
-            <div class="row-between">
-              <strong style="font-size:13px;">${inst.name}</strong>
-              ${linkObj ? `<span style="font-size:11.5px; font-weight:650;">${linkObj.kind === 'manage' ? 'Manages ✓' : 'Can Book ✓'}</span>` : ''}
-            </div>
-            <div style="font-size:11.5px; color:var(--muted-foreground); margin-top:3px;">${inst.sub}</div>
-          </div>
-        `;
-      }).join('');
-
-      pCol.querySelectorAll('[data-person-id]').forEach(el => {
-        const pid = el.dataset.personId;
-        el.addEventListener('click', () => {
-          app.selectedPersonId = pid;
-          renderLabMap();
-          requestAnimationFrame(drawMapWires);
-        });
-        el.addEventListener('dragstart', e => {
-          app.selectedPersonId = pid;
-          e.dataTransfer.setData('text/plain', pid);
-        });
-      });
-
-      document.querySelectorAll('[data-target-id]').forEach(el => {
-        const tid = el.dataset.targetId;
-        el.addEventListener('click', () => {
-          if (app.selectedPersonId) toggleLink(app.selectedPersonId, tid);
-        });
-        el.addEventListener('dragover', e => {
-          e.preventDefault();
-          el.classList.add('drop-hover');
-        });
-        el.addEventListener('dragleave', () => el.classList.remove('drop-hover'));
-        el.addEventListener('drop', e => {
-          e.preventDefault();
-          el.classList.remove('drop-hover');
-          const pid = e.dataTransfer.getData('text/plain') || app.selectedPersonId;
-          if (pid) toggleLink(pid, tid);
-        });
-      });
-
-      const selP = app.people.find(p => p.id === app.selectedPersonId);
-      if (selP) {
-        const myLinks = app.links.filter(l => l.from === selP.id).map(l => {
-          const t = app.topics.find(x => x.id === l.to) || app.instruments.find(x => x.id === l.to);
-          return t ? t.name : '';
-        }).filter(Boolean);
-        document.getElementById('person-rule-inspector').innerHTML = `
-          <div><strong>${selP.name} (${selP.badge}):</strong> ${selP.ruleNote}</div>
-          <div style="color:var(--muted-foreground);">Connected to: <strong style="color:var(--foreground);">${myLinks.join(', ') || 'None yet — drag onto any card'}</strong></div>
-        `;
-      }
-    }
-
-    function drawMapWires() {
-      const stage = document.getElementById('visual-map-stage');
-      const svg = document.getElementById('map-wires-svg');
-      if (!stage || !svg || app.tab !== 'team') return;
-      const stageRect = stage.getBoundingClientRect();
-      if (!stageRect.width) return;
-
-      let paths = '';
-      app.links.forEach(l => {
-        const fromEl = document.getElementById('node-' + l.from);
-        const toEl = document.getElementById('node-' + l.to);
-        if (!fromEl || !toEl) return;
-        const r1 = fromEl.getBoundingClientRect();
-        const r2 = toEl.getBoundingClientRect();
-
-        const x1 = r1.right - stageRect.left;
-        const y1 = r1.top + r1.height / 2 - stageRect.top;
-        const x2 = r2.left - stageRect.left;
-        const y2 = r2.top + r2.height / 2 - stageRect.top;
-        const dx = Math.max(Math.abs(x2 - x1) * 0.45, 40);
-
-        const isHighlighted = l.from === app.selectedPersonId;
-        const stroke = l.kind === 'manage' ? 'var(--warning)' : 'var(--primary)';
-        const opacity = isHighlighted ? '0.92' : '0.25';
-        const width = isHighlighted ? '2.5' : '1.5';
-
-        paths += `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + dx).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - dx).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-opacity="${opacity}"/>`;
-      });
-      svg.innerHTML = paths;
-    }
-
-    function runPiNaturalLanguageAgent(text) {
-      const cmd = text.trim();
-      if (!cmd) return;
-      const lower = cmd.toLowerCase();
-
-      let role = 'PhD', badge = 'PhD Student', rule = 'Own drafts private · Sees shared topic notes · Books connected setups';
-      if (lower.includes('postdoc')) { role = 'Postdoc'; badge = 'Postdoc'; }
-      else if (lower.includes('tech') || lower.includes('manage')) {
-        role = 'Technician'; badge = 'Technician';
-        rule = 'Manages QR stickers, maintenance & usage logs (cannot view private notes)';
-      } else if (lower.includes('outside') || lower.includes('guest') || lower.includes('external')) {
-        role = 'Outside'; badge = 'Outside Booker';
-        rule = 'Booking-only access to connected setup · Zero visibility into lab notes';
-      }
-
-      let name = 'New Member';
-      const m = cmd.match(/add\s+((?:dr\.?\s+)?[a-zA-Z]+)/i);
-      if (m) name = m[1];
-
-      const pid = 'p-' + name.toLowerCase().replace(/[^a-z0-9]/g, '');
-      let person = app.people.find(p => p.id === pid);
-      if (!person) {
-        person = { id: pid, name, role, badge, ruleNote: rule };
-        app.people.push(person);
-      } else {
-        person.role = role; person.badge = badge; person.ruleNote = rule;
-      }
-      app.selectedPersonId = person.id;
-
-      const matchedNames = [];
-      const tryConnect = (item, keywords, isInst = false) => {
-        if (keywords.some(k => lower.includes(k))) {
-          const kind = (role === 'Technician' && isInst) ? 'manage' : 'use';
-          if (!app.links.some(l => l.from === person.id && l.to === item.id)) {
-            app.links.push({ from: person.id, to: item.id, kind });
-          }
-          matchedNames.push(item.name);
-        }
-      };
-
-      tryConnect(app.topics[0], ['oxide', 'hfo2', 'dielectric']);
-      tryConnect(app.topics[1], ['polymer', 'spectroscopy', 'photophysics', 'singlet']);
-      tryConnect(app.topics[2], ['memristor', 'memory', 'switching']);
-
-      tryConnect(app.instruments[0], ['keithley', 'sourcemeter', 'i-v'], true);
-      tryConnect(app.instruments[1], ['lcr', 'keysight', 'capacitance'], true);
-      tryConnect(app.instruments[2], ['uv-vis', 'uv', 'pump', 'optics'], true);
-      tryConnect(app.instruments[3], ['xrd', 'diffraction'], true);
-
-      if (!matchedNames.length) {
-        const fallback = role === 'Outside' || role === 'Technician' ? app.instruments[3] : app.topics[0];
-        app.links.push({ from: person.id, to: fallback.id, kind: role === 'Technician' ? 'manage' : 'use' });
-        matchedNames.push(fallback.name);
-      }
-
-      renderLabMap();
-      requestAnimationFrame(drawMapWires);
-
-      const bar = document.getElementById('agent-proposal-bar');
-      document.getElementById('agent-proposal-text').innerHTML =
-        `<strong>Agent wired on map:</strong> Added <strong>${person.name} (${person.badge})</strong> → connected to <strong>${matchedNames.join(', ')}</strong>. Drag cards to tweak or confirm:`;
-      bar.classList.remove('hidden');
-    }
-
-    function openModal(title, html) {
+    function openInfoModal(title, html) {
       document.getElementById('modal-title').textContent = title;
       document.getElementById('modal-body').innerHTML = html;
       document.getElementById('simple-modal').classList.remove('hidden');
+    }
+
+    function readDroppedFile(file) {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const pts = [];
+        String(ev.target.result || '').split(/\r?\n/).forEach(line => {
+          const p = line.trim().split(/[\t,;]+/).map(Number);
+          if (p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1])) pts.push([p[0], p[1]]);
+        });
+        attachDataToCurrentNote('iv', pts.length >= 3 ? pts : null, file.name);
+        notify('Embedded ' + file.name + ' (raw file backed up ✓).');
+      };
+      reader.readAsText(file);
     }
 
     document.addEventListener('DOMContentLoaded', () => {
       window.addEventListener('resize', () => requestAnimationFrame(drawMapWires));
 
       // Theme toggle
-      const themeBtn = document.getElementById('btn-theme');
-      themeBtn.addEventListener('click', () => {
-        const html = document.documentElement;
-        const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-        html.setAttribute('data-theme', next);
-        themeBtn.textContent = next === 'dark' ? 'Light' : 'Dark';
+      document.getElementById('btn-theme').addEventListener('click', e => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        e.target.textContent = next === 'dark' ? 'Light' : 'Dark';
       });
 
-      document.querySelectorAll('.nav-pill').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-      document.querySelectorAll('.demo-btn').forEach(b => b.addEventListener('click', () => {
-        loadDemo(b.dataset.demo);
-        notify('Cleaned file and updated plot automatically.');
-      }));
+      document.getElementById('role-select').addEventListener('change', e => switchRole(e.target.value));
+      document.querySelectorAll('#nav-researcher .seg-btn').forEach(b => b.addEventListener('click', () => switchMode(b.dataset.mode)));
+      document.querySelectorAll('#nav-pi .seg-btn').forEach(b => b.addEventListener('click', () => switchPiMode(b.dataset.pimode)));
 
-      document.getElementById('file-upload').addEventListener('change', e => {
-        const f = e.target.files?.[0];
-        if (!f) return;
-        const reader = new FileReader();
-        reader.onload = ev => {
-          const pts = [];
-          String(ev.target.result || '').split(/\r?\n/).forEach(line => {
-            const p = line.trim().split(/[\t,;]+/).map(Number);
-            if (p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1])) pts.push([p[0], p[1]]);
-          });
-          loadDemo('iv', pts.length >= 3 ? pts : null, f.name);
-          notify('Backed up ' + f.name + ' and plotted data.');
-        };
-        reader.readAsText(f);
+      // Notes
+      document.getElementById('btn-new-note').addEventListener('click', () => {
+        saveCurrentNoteEdits();
+        const id = 'n-' + Date.now();
+        NOTES_DB.unshift({ id, dateLabel: 'Just now', shortSub: 'Blank note', topic: app.topicFilter === 'all' ? 'HfO2 Films' : app.topicFilter, privateNote: true, failed: false, kind: 'iv', file: '', title: '', tags: [], body: '', pts: [] });
+        app.activeNoteId = id; app.activeBenchAgent = null;
+        renderSidebar(); renderActiveNote();
+        document.getElementById('note-title').focus();
       });
+      document.getElementById('topic-filter').addEventListener('change', e => { app.topicFilter = e.target.value; renderSidebar(); });
+      document.getElementById('note-title').addEventListener('input', () => { saveCurrentNoteEdits(); renderSidebar(); });
+      document.getElementById('note-body').addEventListener('input', saveCurrentNoteEdits);
 
+      const paper = document.getElementById('note-paper');
+      paper.addEventListener('dragover', e => { e.preventDefault(); paper.classList.add('page-drop-active'); });
+      paper.addEventListener('dragleave', () => paper.classList.remove('page-drop-active'));
+      paper.addEventListener('drop', e => { e.preventDefault(); paper.classList.remove('page-drop-active'); const f = e.dataTransfer?.files?.[0]; if (f) readDroppedFile(f); });
+
+      ['page-file-input', 'bottom-file-upload'].forEach(id => {
+        document.getElementById(id).addEventListener('change', e => { const f = e.target.files?.[0]; if (f) readDroppedFile(f); });
+      });
+      document.querySelectorAll('.demo-btn').forEach(b => b.addEventListener('click', () => { attachDataToCurrentNote(b.dataset.demo); notify('Embedded curve in note.'); }));
+
+      document.getElementById('btn-privacy').addEventListener('click', () => {
+        const n = currentNote(); n.privateNote = !n.privateNote; renderSidebar(); renderActiveNote();
+      });
+      document.getElementById('btn-open-papers').addEventListener('click', () => {
+        openInfoModal('Saved Sample Papers (3)', `<div>• <strong>Wilk et al.</strong> — High-k dielectrics (J. Appl. Phys.)</div><div>• <strong>Park et al.</strong> — Sol-gel HfO2 annealing (Thin Solid Films)</div><div>• <strong>Poole–Frenkel</strong> — Oxide trap conduction</div>`);
+      });
       document.getElementById('simple-fit-select').addEventListener('change', updatePlot);
+      document.getElementById('btn-verify-math').addEventListener('click', () => document.getElementById('math-drawer').classList.toggle('hidden'));
+      document.getElementById('btn-jump-pivot').addEventListener('click', () => { switchMode('calendar'); document.getElementById('cal-pivot-drawer').classList.remove('hidden'); });
+
+      // Dock 1: Notes Co-Researcher
       document.querySelectorAll('#bench-agent-btns .agent-chip').forEach(b => {
-        b.addEventListener('click', () => {
-          app.activeBenchAgent = b.dataset.agent;
-          renderBenchAgentCard();
-        });
+        b.addEventListener('click', () => { app.activeBenchAgent = app.activeBenchAgent === b.dataset.agent ? null : b.dataset.agent; renderBenchAgentCard(); });
+      });
+      document.getElementById('btn-close-agent-card').addEventListener('click', () => { app.activeBenchAgent = null; renderBenchAgentCard(); });
+      document.getElementById('btn-plus-attach').addEventListener('click', e => { e.stopPropagation(); document.getElementById('plus-attach-menu').classList.toggle('hidden'); });
+      document.addEventListener('click', e => {
+        const m = document.getElementById('plus-attach-menu');
+        if (!m.classList.contains('hidden') && !m.contains(e.target) && e.target.id !== 'btn-plus-attach') m.classList.add('hidden');
+      });
+      document.getElementById('btn-menu-qr').addEventListener('click', () => {
+        document.getElementById('plus-attach-menu').classList.add('hidden');
+        openInfoModal('Scan Setup QR Sticker', `<p style="color:var(--muted);">Snap the instrument screen with your phone to embed readings right into this note.</p><button id="modal-sim-qr" type="button" class="btn btn-primary" style="width:100%; margin-top:6px;">Simulate Screen Photo</button>`);
+        document.getElementById('modal-sim-qr').addEventListener('click', () => { document.getElementById('simple-modal').classList.add('hidden'); attachDataToCurrentNote('photo'); notify('Extracted 8 points from screen photo.'); });
       });
 
-      document.getElementById('btn-verify-math').addEventListener('click', () => {
-        document.getElementById('math-drawer').classList.toggle('hidden');
-      });
-      document.getElementById('btn-add-to-daily').addEventListener('click', () => {
-        app.period = 'today';
-        switchTab('summary');
-        notify('Opened Today\'s Daily Summary & Tomorrow\'s Plan.');
-      });
+      function handleNoteAsk() {
+        const inp = document.getElementById('chat-bar-input');
+        const q = inp.value.trim().toLowerCase();
+        if (!q) return;
+        inp.value = '';
+        if (q.includes('update') || q.includes('report')) { document.getElementById('modal-report').classList.remove('hidden'); renderSummary(); }
+        else if (q.includes('calendar') || q.includes('pivot') || q.includes('fail')) { switchMode('calendar'); document.getElementById('cal-pivot-drawer').classList.remove('hidden'); }
+        else if (q.includes('paper') || q.includes('compare')) { app.activeBenchAgent = 'papers'; renderBenchAgentCard(); }
+        else if (q.includes('next')) { app.activeBenchAgent = 'next'; renderBenchAgentCard(); }
+        else if (q.includes('past') || q.includes('explain')) { app.activeBenchAgent = 'explain'; renderBenchAgentCard(); }
+        else { app.activeBenchAgent = 'suggest'; renderBenchAgentCard(); }
+      }
+      document.getElementById('btn-chat-send').addEventListener('click', handleNoteAsk);
+      document.getElementById('chat-bar-input').addEventListener('keydown', e => { if (e.key === 'Enter') handleNoteAsk(); });
 
-      document.getElementById('btn-privacy').addEventListener('click', e => {
-        app.privateNote = !app.privateNote;
-        e.target.textContent = app.privateNote ? 'Private to me' : 'Shared with lab ✓';
-        notify(app.privateNote ? 'Note is private to you.' : 'Shared with labmates on this topic.');
-      });
+      // Dock 2: Calendar Planning Agent
+      let activeCalAgent = null;
+      function setCalAgent(mode, goal = '') {
+        if (mode === 'pivot') {
+          document.getElementById('cal-pivot-drawer').classList.toggle('hidden');
+          return;
+        }
+        activeCalAgent = mode;
+        const card = document.getElementById('cal-agent-card'), close = document.getElementById('btn-close-cal-agent');
+        document.querySelectorAll('#cal-agent-btns .agent-chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.calagent === mode ? 'true' : 'false'));
+        if (!mode) { card.classList.add('hidden'); close.classList.add('hidden'); return; }
+        card.classList.remove('hidden'); close.classList.remove('hidden');
 
-      // Plan & Calendar
-      document.getElementById('btn-push-day').addEventListener('click', () => {
-        app.dayShift += 1;
-        app.history.push('Extended / pushed upcoming bookings +1 day.');
-        renderPlan();
-        notify('Shifted upcoming schedule +1 day.');
-      });
-      document.getElementById('btn-suggest-plan').addEventListener('click', () => {
-        notify('Agent updated schedule steps for your goal.');
-      });
-
-      // Reports
-      document.querySelectorAll('.period-btn').forEach(b => {
-        b.addEventListener('click', () => {
-          app.period = b.dataset.period;
-          document.querySelectorAll('.period-btn').forEach(x => {
-            x.classList.toggle('btn-primary', x.dataset.period === app.period);
+        if (mode === 'brainstorm') {
+          card.innerHTML = `<div><strong>Week Plan (${goal || 'HfO2 trap stability'}):</strong> Add <strong>Tue 10:00 Warm-stage I–V</strong> ahead of Tue 14:00 LCR &amp; Wed 10:00 XRD.</div><div><button id="btn-apply-brainstorm" type="button" class="btn btn-primary">+ Add to Tuesday</button></div>`;
+          document.getElementById('btn-apply-brainstorm').addEventListener('click', () => {
+            const tue = app.calDays.find(d => d.key === 'tue');
+            if (tue && !tue.events.some(e => e.fromBrainstorm)) { tue.events.unshift({ time: '10:00', title: 'Warm-stage I–V', equip: 'Heated Chuck', status: 'Planned', tone: 'soft-primary', fromBrainstorm: true }); renderCalendar(); }
+            notify('Added to Tuesday.');
           });
-          document.getElementById('simple-dates').classList.toggle('hidden', app.period !== 'custom');
-          renderSummary();
+        } else if (mode === 'slot') {
+          const xrdOk = app.instruments.find(i => i.id === 'i-xrd')?.online;
+          card.innerHTML = `<div><strong>Open Setups:</strong> Keithley + Chuck free <strong>Tue 10:00</strong> (0 conflicts). Shared XRD: ${xrdOk ? 'Open Wed 14:30' : '⚠ In Maintenance'}.</div><div><button id="btn-book-recommended-slot" type="button" class="btn btn-primary">Book Tue 10:00 ✓</button></div>`;
+          document.getElementById('btn-book-recommended-slot').addEventListener('click', () => {
+            const tue = app.calDays.find(d => d.key === 'tue');
+            if (tue && !tue.events.some(e => e.time === '10:00')) { tue.events.unshift({ time: '10:00', title: 'Heated-chuck sweep', equip: 'Keithley', status: 'Booked ✓', tone: 'soft-primary' }); renderCalendar(); }
+            notify('Booked Tue 10:00.');
+          });
+        } else if (mode === 'shift') {
+          app.dayShift += 1;
+          app.history.push('Shifted Tue/Wed bookings +1 day (0 collisions).');
+          renderCalendar();
+          card.innerHTML = `<div>Shifted upcoming Tue/Wed bookings <strong>+1 day</strong> (checked 0 collisions with teammates).</div>`;
+        }
+      }
+      document.getElementById('btn-toggle-cal-log').addEventListener('click', () => document.getElementById('cal-log-drawer').classList.toggle('hidden'));
+      document.getElementById('btn-close-cal-pivots').addEventListener('click', () => document.getElementById('cal-pivot-drawer').classList.add('hidden'));
+      document.querySelectorAll('#cal-agent-btns .agent-chip').forEach(b => b.addEventListener('click', () => setCalAgent(activeCalAgent === b.dataset.calagent ? null : b.dataset.calagent)));
+      document.getElementById('btn-close-cal-agent').addEventListener('click', () => setCalAgent(null));
+      function handleCalAsk() {
+        const inp = document.getElementById('cal-quick-input'), txt = inp.value.trim();
+        if (!txt) { setCalAgent('brainstorm'); return; }
+        const low = txt.toLowerCase(); inp.value = '';
+        if (low.includes('pivot') || low.includes('backup') || low.includes('fail')) setCalAgent('pivot');
+        else if (low.includes('shift') || low.includes('delay')) setCalAgent('shift');
+        else if (low.includes('slot') || low.includes('open') || low.includes('free')) setCalAgent('slot');
+        else if (low.includes('plan') || low.includes('brainstorm')) setCalAgent('brainstorm', txt);
+        else {
+          const tue = app.calDays.find(d => d.key === 'tue');
+          if (tue) tue.events.push({ time: '11:00', title: txt, equip: 'Setup', status: 'Booked ✓', tone: 'soft-primary' });
+          renderCalendar(); notify('Scheduled "' + txt + '"');
+        }
+      }
+      document.getElementById('btn-cal-quick-add').addEventListener('click', handleCalAsk);
+      document.getElementById('cal-quick-input').addEventListener('keydown', e => { if (e.key === 'Enter') handleCalAsk(); });
+
+      // Send Update Modal
+      document.getElementById('top-act-researcher').addEventListener('click', () => { document.getElementById('modal-report').classList.remove('hidden'); renderSummary(); });
+      document.getElementById('btn-close-report').addEventListener('click', () => document.getElementById('modal-report').classList.add('hidden'));
+      document.getElementById('btn-toggle-cherry').addEventListener('click', () => document.getElementById('cherry-drawer').classList.toggle('hidden'));
+      document.querySelectorAll('.period-btn').forEach(b => b.addEventListener('click', () => {
+        app.period = b.dataset.period;
+        document.querySelectorAll('.period-btn').forEach(x => {
+          x.className = x.dataset.period === app.period ? 'btn btn-primary pill period-btn' : 'btn pill period-btn';
         });
-      });
+        document.getElementById('simple-dates').classList.toggle('hidden', app.period !== 'custom');
+        renderSummary();
+      }));
       document.getElementById('s-from').addEventListener('change', () => writeSummaryText());
       document.getElementById('s-to').addEventListener('change', () => writeSummaryText());
       document.querySelectorAll('#simple-sec-checks input').forEach(c => c.addEventListener('change', () => writeSummaryText()));
-      document.getElementById('btn-tailor-report').addEventListener('click', () => {
-        const q = document.getElementById('report-agent-input').value.trim();
-        writeSummaryText(true);
-        notify(q ? `Agent tailored report: "${q}"` : 'Agent condensed report into 3 crisp bullets.');
-      });
+      document.getElementById('btn-short-bullets').addEventListener('click', () => writeSummaryText(true));
       document.getElementById('btn-not-today').addEventListener('click', () => {
+        app.pendingRequests = app.pendingRequests.filter(r => !r.toNames.includes('Arshad'));
         document.getElementById('pi-request-banner').classList.add('hidden');
         document.getElementById('pi-ping-dot').classList.add('hidden');
-        notify('Skipped daily share today — your notes remain private.');
+        document.getElementById('modal-report').classList.add('hidden');
+        notify('Skipped today — notes stay private.');
       });
       document.getElementById('btn-s-copy').addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(document.getElementById('simple-summary-text').value); notify('Copied report text.'); }
-        catch (_) { notify('Report ready to copy.'); }
+        try { await navigator.clipboard.writeText(document.getElementById('simple-summary-text').value); notify('Copied.'); } catch (_) { notify('Ready to copy.'); }
       });
       document.getElementById('btn-s-pdf').addEventListener('click', () => window.print());
       document.getElementById('btn-s-send').addEventListener('click', () => {
+        app.piFeed.unshift({ author: 'M. Arshad (Postdoc)', topicId: 't-oxide', topic: 'HfO2 Oxide Dielectrics', when: 'Just now', headline: '450 °C slow-heating cut leakage 38× (matches Wilk & Park)', summary: document.getElementById('simple-summary-text').value.trim() });
+        app.pendingRequests = app.pendingRequests.filter(r => !r.toNames.includes('Arshad'));
         document.getElementById('pi-request-banner').classList.add('hidden');
         document.getElementById('pi-ping-dot').classList.add('hidden');
-        notify('Approved & shared report with PI (unchecked test runs stayed private).');
+        document.getElementById('modal-report').classList.add('hidden');
+        notify('Sent! Switch top-left "Home: PI" to see it live.');
       });
 
-      // Team & Access Map
-      document.getElementById('btn-run-pi-agent').addEventListener('click', () => {
-        runPiNaturalLanguageAgent(document.getElementById('pi-agent-cmd').value);
-      });
-      document.getElementById('pi-agent-cmd').addEventListener('keydown', e => {
-        if (e.key === 'Enter') runPiNaturalLanguageAgent(e.target.value);
-      });
-      document.querySelectorAll('.pi-example-btn').forEach(b => {
-        b.addEventListener('click', () => {
-          document.getElementById('pi-agent-cmd').value = b.dataset.cmd;
-          runPiNaturalLanguageAgent(b.dataset.cmd);
-        });
-      });
-      document.getElementById('btn-confirm-proposal').addEventListener('click', () => {
-        document.getElementById('agent-proposal-bar').classList.add('hidden');
-        notify('Confirmed visual access rules & sent magic invite link!');
-      });
+      // Dock 3: PI Updates & Access Agents
+      let activePiAgent = null;
+      function setPiAgent(mode) {
+        activePiAgent = mode;
+        const card = document.getElementById('pi-agent-card'), close = document.getElementById('btn-close-pi-agent');
+        document.querySelectorAll('#pi-agent-btns .agent-chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.piagent === mode ? 'true' : 'false'));
+        if (!mode) { card.classList.add('hidden'); close.classList.add('hidden'); return; }
+        card.classList.remove('hidden'); close.classList.remove('hidden');
 
-      // Modals
-      document.getElementById('btn-close-modal').addEventListener('click', () => document.getElementById('simple-modal').classList.add('hidden'));
-      document.getElementById('btn-qr-sticker').addEventListener('click', () => {
-        openModal('Scan QR Sticker on the Instrument', `
-          <p style="color:var(--muted-foreground);">Each setup gets a printable QR sticker. Scanning with your phone opens your active booking so you can snap the LCD screen or drop data before walking away.</p>
-          <button id="modal-sim-scan" type="button" class="btn btn-primary" style="width:100%; padding:9px; margin-top:8px;">Simulate Phone Screen Capture</button>
-        `);
-        document.getElementById('modal-sim-scan').addEventListener('click', () => {
-          document.getElementById('simple-modal').classList.add('hidden');
-          loadDemo('photo');
-          notify('Captured readings from instrument screen photo!');
-        });
-      });
-      document.getElementById('btn-open-papers').addEventListener('click', () => {
-        openModal('Saved Reference Papers for Sample HfO2-B3', `
-          <div class="soft-box" style="padding:9px 11px;"><strong>Wilk et al.</strong> — High-k gate dielectrics review (J. Appl. Phys.)</div>
-          <div class="soft-box" style="padding:9px 11px;"><strong>Park et al.</strong> — Annealing temperature &amp; leakage in sol-gel HfO2 (Thin Solid Films)</div>
-          <div class="soft-box" style="padding:9px 11px;"><strong>Poole–Frenkel Conduction</strong> — Trap barrier lowering in oxide films</div>
-        `);
-      });
-
-      // Global Agent-First Bar Router
-      function handleGlobalAgent() {
-        const raw = document.getElementById('global-agent-bar').value.trim();
-        if (!raw) return;
-        const q = raw.toLowerCase();
-        if (q.includes('add ') || q.includes('phd') || q.includes('postdoc') || q.includes('tech') || q.includes('access')) {
-          switchTab('team');
-          document.getElementById('pi-agent-cmd').value = raw;
-          runPiNaturalLanguageAgent(raw);
-        } else if (q.includes('report') || q.includes('summary') || q.includes('yesterday') || q.includes('week') || q.includes('daily')) {
-          app.period = q.includes('yesterday') ? 'yesterday' : q.includes('week') ? 'week' : 'today';
-          document.querySelectorAll('.period-btn').forEach(x => x.classList.toggle('btn-primary', x.dataset.period === app.period));
-          switchTab('summary');
-          notify('Agent opened your ' + app.period + ' report draft for review.');
-        } else if (q.includes('plan') || q.includes('calendar') || q.includes('pivot') || q.includes('fail') || q.includes('backup') || q.includes('delay')) {
-          switchTab('plan');
-          notify('Agent opened your schedule & backup pivot options.');
-        } else if (q.includes('paper') || q.includes('literature') || q.includes('compare')) {
-          switchTab('note');
-          app.activeBenchAgent = 'papers';
-          renderBenchAgentCard();
-          notify('Compared your film results with saved & published papers.');
-        } else if (q.includes('next')) {
-          switchTab('note');
-          app.activeBenchAgent = 'next';
-          renderBenchAgentCard();
-          notify('Generated next-experiment recommendation.');
-        } else {
-          switchTab('note');
-          app.activeBenchAgent = 'suggest';
-          renderBenchAgentCard();
-          notify('Checked best curve fit & physical explanation.');
+        if (mode === 'meeting') {
+          card.innerHTML = `<div><strong>Friday Brief:</strong> (1) <em>HfO2:</em> 2 °C/min 450 °C ramp cut leakage 38× (k = 18.4). (2) <em>Polymers:</em> PBTTT ratio 0.94 ready for Wed pump-probe. (3) <em>Facility:</em> Shared XRD at 74 h/mo.</div>`;
+        } else if (mode === 'grant') {
+          const g = `Sol-gel HfO2 films (28 nm, 2 °C/min O2 ramp at 450 °C) achieved k = 18.4, tan δ = 0.015, and 38× lower trap leakage (0.68 eV barrier), while PBTTT-C14 films reached vibronic ratio 0.94.`;
+          card.innerHTML = `<div><strong>Grant Paragraph:</strong> ${g}</div><div><button id="btn-copy-grant" type="button" class="btn btn-primary">Copy</button></div>`;
+          document.getElementById('btn-copy-grant').addEventListener('click', async () => { try { await navigator.clipboard.writeText(g); notify('Copied grant text.'); } catch (_) {} });
+        } else if (mode === 'risks') {
+          card.innerHTML = `<div><strong>Bottlenecks:</strong> Shared XRD has competing Wed/Thu demand (74 h/mo); Resistive Memory has no shared update in 9 days.</div>`;
         }
       }
-      document.getElementById('btn-global-agent').addEventListener('click', handleGlobalAgent);
-      document.getElementById('global-agent-bar').addEventListener('keydown', e => {
-        if (e.key === 'Enter') handleGlobalAgent();
+      document.querySelectorAll('#pi-agent-btns .agent-chip').forEach(b => b.addEventListener('click', () => setPiAgent(activePiAgent === b.dataset.piagent ? null : b.dataset.piagent)));
+      document.getElementById('btn-close-pi-agent').addEventListener('click', () => setPiAgent(null));
+      function handlePiAsk() {
+        const inp = document.getElementById('pi-updates-agent-input'), raw = inp.value.trim();
+        if (!raw) { setPiAgent('meeting'); return; }
+        const low = raw.toLowerCase(); inp.value = '';
+        if (low.includes('ask ') || low.includes('yadu') || low.includes('arshad')) {
+          const m = getLabResearchers().filter(r => r.name.toLowerCase().replace(/\./g, '').split(/\s+/).some(w => w.length > 2 && low.includes(w)));
+          openPiAskModal(m.map(x => x.id), raw);
+        } else if (low.includes('grant')) setPiAgent('grant');
+        else if (low.includes('risk') || low.includes('bottleneck')) setPiAgent('risks');
+        else setPiAgent('meeting');
+      }
+      document.getElementById('btn-pi-updates-ask').addEventListener('click', handlePiAsk);
+      document.getElementById('pi-updates-agent-input').addEventListener('keydown', e => { if (e.key === 'Enter') handlePiAsk(); });
+
+      document.getElementById('top-act-pi').addEventListener('click', () => openPiAskModal());
+      document.getElementById('btn-close-pi-ask').addEventListener('click', () => document.getElementById('modal-pi-ask').classList.add('hidden'));
+      document.getElementById('btn-send-pi-ask').addEventListener('click', sendTargetedPiRequest);
+      document.querySelectorAll('.pi-qnote-chip').forEach(b => b.addEventListener('click', () => { document.getElementById('pi-ask-note').value = b.dataset.qnote; }));
+
+      document.getElementById('btn-run-pi-agent').addEventListener('click', () => {
+        const v = document.getElementById('pi-agent-cmd').value;
+        if (v.toLowerCase().includes('audit')) document.getElementById('btn-audit-access').click();
+        else runPiNaturalLanguageAgent(v);
+      });
+      document.getElementById('pi-agent-cmd').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('btn-run-pi-agent').click(); });
+      document.querySelectorAll('.pi-example-btn').forEach(b => b.addEventListener('click', () => { document.getElementById('pi-agent-cmd').value = b.dataset.cmd; runPiNaturalLanguageAgent(b.dataset.cmd); }));
+      document.getElementById('btn-audit-access').addEventListener('click', () => {
+        document.getElementById('agent-proposal-text').innerHTML = `<strong>Privacy Audit Passed ✓</strong> Guests have 0 topic access; Technicians have 0 private-note access.`;
+        document.getElementById('agent-proposal-bar').classList.remove('hidden');
+      });
+      document.getElementById('btn-confirm-proposal').addEventListener('click', () => { document.getElementById('agent-proposal-bar').classList.add('hidden'); notify('Invite sent & rules saved.'); });
+
+      // Dock 4: Lab Manager Facility Agent
+      let activeMgr = null;
+      function setMgrAgent(mode) {
+        activeMgr = mode;
+        const card = document.getElementById('mgr-agent-card'), close = document.getElementById('btn-close-mgr-agent');
+        document.querySelectorAll('#mgr-agent-btns .agent-chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.mgragent === mode ? 'true' : 'false'));
+        if (!mode) { card.classList.add('hidden'); close.classList.add('hidden'); return; }
+        card.classList.remove('hidden'); close.classList.remove('hidden');
+
+        if (mode === 'maint') {
+          card.innerHTML = `<div><strong>Maintenance Check:</strong> Shared XRD has 1 Wed 10:00 booking. Block setup &amp; flag Researcher calendar?</div><div><button id="btn-exec-maint" type="button" class="btn btn-primary">Block &amp; Notify</button></div>`;
+          document.getElementById('btn-exec-maint').addEventListener('click', () => { const x = app.instruments.find(i => i.id === 'i-xrd'); if (x) x.online = false; renderManagerScreen(); notify('Shared XRD marked In Maintenance.'); });
+        } else if (mode === 'usage') {
+          card.innerHTML = `<div><strong>Grant Usage:</strong> ${app.instruments.map(i => `${i.name}: <strong>${i.hours}</strong>`).join(' · ')} (Shared XRD: 18% external).</div>`;
+        } else if (mode === 'conflict') {
+          card.innerHTML = `<div><strong>Zero Conflict:</strong> Dr. Kalina's Thu 10:00 XRD request does not overlap internal runs.</div>`;
+        } else if (mode === 'qrs') {
+          card.innerHTML = `<div><strong>QR Sheet Ready:</strong> 4 bench labels prepared for phone screen-photo capture.</div>`;
+        }
+      }
+      document.querySelectorAll('#mgr-agent-btns .agent-chip').forEach(b => b.addEventListener('click', () => setMgrAgent(activeMgr === b.dataset.mgragent ? null : b.dataset.mgragent)));
+      document.getElementById('btn-close-mgr-agent').addEventListener('click', () => setMgrAgent(null));
+      function handleMgrAsk() {
+        const inp = document.getElementById('mgr-agent-input'), low = inp.value.trim().toLowerCase(); inp.value = '';
+        if (low.includes('qr')) setMgrAgent('qrs');
+        else if (low.includes('conflict') || low.includes('guest')) setMgrAgent('conflict');
+        else if (low.includes('hour') || low.includes('grant')) setMgrAgent('usage');
+        else setMgrAgent('maint');
+      }
+      document.getElementById('btn-mgr-ask').addEventListener('click', handleMgrAsk);
+      document.getElementById('mgr-agent-input').addEventListener('keydown', e => { if (e.key === 'Enter') handleMgrAsk(); });
+      document.getElementById('top-act-manager').addEventListener('click', () => notify('Exported monthly usage hours (.csv).'));
+      document.getElementById('btn-approve-guest').addEventListener('click', () => {
+        document.getElementById('guest-approval-card').innerHTML = `<span>✓ Approved Dr. Kalina · Shared XRD (Thu, Dec 11 · 10 AM)</span>`;
+        notify('Approved guest slot.');
       });
 
-      loadDemo('iv');
+      // Dock 5: Outside Guest Assistant
+      let activeGuest = null;
+      function setGuestAgent(mode) {
+        activeGuest = mode;
+        const card = document.getElementById('guest-agent-card'), close = document.getElementById('btn-close-guest-agent');
+        document.querySelectorAll('#guest-agent-btns .agent-chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.guestagent === mode ? 'true' : 'false'));
+        if (!mode) { card.classList.add('hidden'); close.classList.add('hidden'); return; }
+        card.classList.remove('hidden'); close.classList.remove('hidden');
+
+        if (mode === 'earliest') {
+          card.innerHTML = `<div><strong>Earliest Open:</strong> Thu 11 · 10:00 on Shared XRD.</div><div><button id="btn-guest-fast-book" type="button" class="btn btn-primary">Reserve ✓</button></div>`;
+          document.getElementById('btn-guest-fast-book').addEventListener('click', () => { app.guestBookedSlot = 'i-xrd|Thu 11 · 10:00'; renderGuestScreen(); notify('Reserved Thu 11 · 10:00.'); });
+        } else if (mode === 'specs') {
+          card.innerHTML = `<div><strong>Stage Specs:</strong> 10×10 mm to 25 mm flat substrates or powder holder (Cu Kα). Export <code>.xy</code> / <code>.csv</code> via guest QR.</div>`;
+        } else if (mode === 'cancel') {
+          app.guestBookedSlot = null; renderGuestScreen();
+          card.innerHTML = `<div>Reservation released.</div>`;
+        }
+      }
+      document.querySelectorAll('#guest-agent-btns .agent-chip').forEach(b => b.addEventListener('click', () => setGuestAgent(activeGuest === b.dataset.guestagent ? null : b.dataset.guestagent)));
+      document.getElementById('btn-close-guest-agent').addEventListener('click', () => setGuestAgent(null));
+      function handleGuestAsk() {
+        const inp = document.getElementById('guest-agent-input'), low = inp.value.trim().toLowerCase(); inp.value = '';
+        if (low.includes('cancel') || low.includes('release')) setGuestAgent('cancel');
+        else if (low.includes('spec') || low.includes('stage')) setGuestAgent('specs');
+        else setGuestAgent('earliest');
+      }
+      document.getElementById('btn-guest-ask').addEventListener('click', handleGuestAsk);
+      document.getElementById('guest-agent-input').addEventListener('keydown', e => { if (e.key === 'Enter') handleGuestAsk(); });
+
+      document.getElementById('btn-close-modal').addEventListener('click', () => document.getElementById('simple-modal').classList.add('hidden'));
+
+      renderSidebar();
+      renderActiveNote();
     });
   </script>
 </body>
