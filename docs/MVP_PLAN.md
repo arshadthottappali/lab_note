@@ -1,209 +1,119 @@
-# Lab Note — MVP Plan
+# Lab Notebook — Agent-First ELN MVP Plan
 
-An electronic lab notebook (ELN) for **small labs** with a few experimental setups,
-some of them shared with other labs. Any lab can register its own setups; data can
-come from those setups or from outside (other labs, central facilities, collaborators).
+*(Working title: **Lab Notebook** — final conflict-free brand name to be locked in after pilot validation.)*
 
-- **Pilot:** one lab first, but built as a general platform for any lab.
+An electronic lab notebook (ELN) built for **small experimental labs** (2–20 researchers) working with shared setups and offline instruments—starting with **Experimental Materials, Spectroscopy/Photonics & Device Labs** (sweep files, UV-Vis/TA spectra, I-V/C-V curves, XRD, annealing setups) and expanding to all experimental labs.
+
+> **Core Philosophy — Familiar Muscle-Memory UX, Agent Under the Hood:**
+> Traditional ELNs fail within three months because they overwhelm scientists with rigid forms, nested cards, and software bureaucracy ("builder thinking" instead of "user thinking"). **Lab Notebook looks and feels like tools researchers already know without a manual**—an **Apple-Notes-style sheet** for daily experiments, a **Google-Calendar-style 5-day grid** for instrument bookings and backup plans, and a **single WhatsApp/ChatGPT-style Agent dock** at the bottom of every view.
+>
+> Every screen has **1 slim 48px top bar + 1 clean canvas + 1 unified bottom Agent dock**. The Agent absorbs the technical mess (messy vendor headers, curve-fitting scripts, literature lookups, schedule shifts, report formatting, and permission wiring) while keeping exact math, immutable raw files, and verified paper DOIs one click underneath.
+
+- **Beachhead Pilot:** 1 experimental spectroscopy / materials / device lab first, architected for any experimental lab.
 - **Timeline:** 4 weeks.
-- **Principle:** keep every feature, each in a simple form.
+- **Trust Rule:** The Agent never guesses numbers, never invents citations, and never shares notes or changes permissions silently—every action previews visually for 1-click human confirmation.
 
 ---
 
-## 1. Decisions
+## 1. Core Product Decisions
 
 | Topic | Decision |
 |---|---|
-| First users | One pilot lab; the design works for any lab |
-| Setups | Each lab registers its own; PI or Lab Manager defines the template and fields |
-| Data source | Registered setups **or** external; upload any file |
-| Analysis | Standard fits **and** AI, both in the MVP |
-| AI features | Explain the result, suggest a fit, advise the next experiment, daily summary and plan |
-| AI privacy | Analysis AI runs only when the user clicks; provider must not train on our data |
-| Daily summary sharing | User is asked daily whether to share **and** the PI can request an update at any time (user approves) |
-| Login | Email and password, or Google |
-| Hosting | Cloud |
+| **Familiar Zero-Jargon UX** | Built on everyday muscle memory (**Apple Notes** chronological sidebar + clean page with inline figures, **Google Calendar** 5-day week grid, **1 unified bottom Agent dock**). Zero developer jargon (`JSONB`, `SHA-256`, `SciPy`, `MCP`) on the main surface |
+| **4 Role-Tailored Home Screens** | Login routes each person directly to the **one uncluttered home screen** for their job (**Researcher**, **PI**, **Lab Manager / Technician**, **Outside Guest**)—no clutter from other roles' tools |
+| **Tailored Bottom Agent Dock** | Every tab of every role has **one bottom Agent dock** with 3–4 role-and-tab-specific 1-click task chips + plain-English input; answers unfold right above the dock only when asked |
+| **Team & Access Setup** | **60-second solo start**; PIs onboard **PhDs, Postdocs, Technicians, and Outside Guests** either by telling the Agent in plain English **or** via the **3-column Drag-and-Connect Visual Map** (`People ↔ Research Topics ↔ Instruments`) |
+| **Offline Instrument Capture** | `+` button in the Note dock (or printable bench **QR sticker** on a phone): USB raw file drop (`.csv`, `.txt`, `.dat`, `.xlsx`), LCD screen photo OCR, or short voice/text note |
+| **Analysis & Literature** | On-click deterministic Python/SciPy curve fitting + comparison against your own past runs **and** verified published papers (OpenAlex / Semantic Scholar / CrossRef / arXiv DOIs + saved lab PDFs) |
+| **Adaptive Calendar & Pivots** | Plain-English weekly brainstorm → 5-day setup booking grid + **3 Backup Pivot Plans** directly inside the calendar when a run fails (saving *"Why we changed plans"*) |
+| **Opt-In & Targeted Updates** | Researcher controls **Send Update** (`Today + Tomorrow`, `Yesterday`, `Last Week`, `Custom Dates` with a **Cherry-Pick Checklist** and **Not Today** privacy option). PI **Ask Update** targets **1 specific researcher or 1 specific topic**—never spamming technicians, guests, or the whole lab |
+| **AI Privacy** | User-triggered AI with zero training on lab data; working notes stay private to the experimenter until explicitly shared |
 
 ---
 
-## 2. Roles and permissions
+## 2. Four Role-Tailored Home Screens ( & What the Agent Does on Each )
+
+In production, signing in opens **only** the home screen matching that person's role (previewable anytime in the live prototype via the top-left `Home: Role ▾` switcher):
+
+| User Role | Default Home Screen | Top Bar Controls | Unified Bottom Agent Dock Tasks |
+|---|---|---|---|
+| **1. Researcher** *(PhD / Postdoc)* | **Today's Note** *(Apple-Notes list + clean page with inline plots)* | `Notes \| Calendar` toggle · **`Send Update`** *(cherry-picked opt-in summary or `Not Today`)* | **Notes tab:** `+` *(Drop raw file / Phone QR photo / Link sample)* · `Suggest Fit` · `Compare Past Notes` · `Compare Papers` · `Next Step`<br>**Calendar tab:** `Brainstorm Week` · `Find Open Slot` · `3 Backup Plans` · `Shift +1 Day` |
+| **2. PI** *(Group Leader)* | **Group Updates Feed** *(approved member updates + pending requests)* | `Updates \| Team Map` toggle · **`Ask Update`** *(targeted to **1 person** or **1 topic**)* | **Updates tab:** `Meeting Brief` · `Grant Paragraph` · `Bottlenecks` *(+ plain-English `"Ask Yadu..."` routing)*<br>**Team Map tab:** `+ Add PhD` · `+ Add Technician` · `+ Add Guest` · `Audit Privacy` *(+ plain-English `"Wire..."` input)* |
+| **3. Lab Manager / Technician** | **Instruments & Bench QR Console** *(private research notes hidden)* | `Online / Maintenance` toggles · `QR` sticker print · External guest approval · `Export Hours (.csv)` | `Plan Maintenance` · `Grant Hours Table` · `Check Conflicts` · `QR Sticker Sheet` |
+| **4. Outside Guest** *(External Collaborator)* | **Scoped 1-Setup Slot Picker** *(shows **only** setups wired to that guest on the PI's Team Map)* | 1-click slot request on permitted shared setup(s) only | `Earliest Slot` · `Stage Specs` · `Release Slot` *(strictly isolated from internal lab notes, people, and non-wired setups)* |
+
+---
+
+## 3. Core Workflows in Detail
+
+### 3.1 Researcher Home: `Notes` & `Calendar`
+- **Clean Note Sheet with Inline Embedded Figures:** Write plain notes like Apple Notes (stored cleanly as portable Markdown + `[[links]]` behind the scenes, with `.md` import/export). Raw instrument files and fitted plots sit inline inside the page where the experiment happened—no dashboard maze.
+- **Zero-Config Offline Capture (`+` Menu & Bench QR):**
+  - Drop a raw USB sweep file (`.csv`, `.txt`, `.dat`, `.xlsx`) or scan the setup's **QR sticker** on a phone to snap an LCD screen photo + quick note.
+  - Under the hood, the Ingestion Agent strips messy vendor headers, tags experimental conditions (`450 °C`, `2 °C/min`, `Keithley`), matches the active calendar booking (`Data pending → Logged`), locks an immutable raw backup copy (checksum-verified), and plots the data inline.
+- **4 Co-Researcher Agent Actions in the Note Dock:**
+  1. **`Suggest Fit`:** Recommends and runs the right deterministic Python/SciPy physical model (linear, multi-exponential TA decay, Gaussian/Lorentzian peak, Arrhenius, Poole-Frenkel/Schottky I-V, RC/LCR) with plain-English interpretation + expandable *"Verify exact equation & raw backup"*.
+  2. **`Compare Past Notes`:** Flags anomalies, baseline drift, and parameter trends across earlier runs on the same sample series or setup.
+  3. **`Compare Papers`:** Benchmarks your fitted numbers side-by-side against saved group PDFs and verified DOIs from **OpenAlex / Semantic Scholar / CrossRef / arXiv**.
+  4. **`Next Step`:** Proposes the concrete confirmatory experiment and books it onto your `Calendar` in 1 click.
+- **Google-Calendar-Style 5-Day Week Grid + In-Calendar Pivots:**
+  - Click any open cell to book a connected setup (with conflict & maintenance checks), or click a failed/surprising run block (or `3 Backup Plans` in the dock) to swap in a concrete backup pivot while preserving a **"Why we changed plans"** trail for papers and theses.
+
+### 3.2 Frictionless Updates: Researcher Opt-In + Targeted PI `Ask Update`
+- **Researcher `Send Update` Modal:**
+  - Choose window: **Today + Tomorrow**, **Yesterday**, **Last Week**, or **Custom Dates**.
+  - **Cherry-Pick Checklist:** Uncheck scratch/calibration runs so only meaningful results are summarized, edit freely or ask the Agent to condense, and click **Approve & Send to PI**—or click **Not Today (Keep Private)** on quiet measurement days.
+- **PI Targeted `Ask Update` Modal:**
+  - A PI rarely wants to ping the whole group at once. Clicking **`Ask Update`** lets the PI pick **1 specific researcher** (e.g., *Yadu* or *Ambika*—Technicians and Outside Guests are automatically excluded) **or 1 specific research topic** (e.g., *Oxide Dielectrics*), add an optional 1-line question (*"Did the 400 °C N₂ anneal fix leakage?"*), and send a gentle nudge.
+  - The researcher still sees an auto-drafted card on their own screen and chooses **Approve & Send** or **Not Today**.
+
+### 3.3 PI `Team Map`: Plain-English Agent ⇄ 3-Column Drag-and-Connect Board
+Instead of enterprise permission matrices, lab access is a single visual diagram synced with the Agent dock:
 
 ```
-PI (lab owner)
- ├── Lab Manager(s)    → all setups + members
- └── Setup Manager(s)  → only the setups assigned to them
-       └── Members      → use the setups they are certified for
+[1. People]                ◄══════►  [2. Research Topics]      ◄══════►  [3. Instruments]
+ • Postdoc / PhD                      • Oxide Dielectrics                 • Keithley 2450
+ • Lab Manager / Tech                 • Polymer Spectroscopy              • Keysight LCR
+ • Outside Guest                      • Resistive Memory                  • Shared XRD
 ```
 
-| Role | Assigned by | Can do |
+- **Click Two Cards (or Tell the Agent):** Click any two cards to toggle a live wire—or type *"Add Ambika as PhD on Polymer Spectroscopy with Shared XRD"* in the bottom dock.
+- **Live Cross-Role Effect:** Connecting or disconnecting an instrument wire on the PI's Team Map immediately updates what that PhD, Technician, or Outside Guest can see and book on their own Home Screen.
+
+---
+
+## 4. Four-Week Build Schedule
+
+| Week | Build Focus | Done When ("Aha!" Milestone) |
 |---|---|---|
-| **PI (owner)** | Whoever creates the lab | Everything: assign or remove Lab Managers and Setup Managers, manage members and settings, see lab data by lab policy |
-| **Lab Manager** | PI | Manage all setups, certify users, approve join and access requests, manage bookings |
-| **Setup Manager** | PI or Lab Manager | For their assigned setups only: edit the template, certify users, approve outside access requests, manage bookings and maintenance, see the usage log |
-| **Member** | PI or Lab Manager (invite or approved request) | Experiments, analysis, booking certified setups |
-| **Outside user** | Approved by the setup's manager | Book a shared setup only; their data stays in their own ELN |
-
-Rules:
-- A lab can have several Lab Managers; a setup can have several Setup Managers, and one person can manage several setups.
-- A setup with no Setup Manager is handled by the Lab Managers and PI.
-- Lab Managers cannot remove or change the PI.
-- Setup Managers cannot see other people's experiment data.
-
-### Joining a lab
-- Anyone can create an account. A personal notebook works without a lab.
-- Join by **invite** (link or email, with an expiry) **or** by **request**, which the PI or Lab Manager approves and assigns a role.
-- No lab data is visible until approved. Every request, approval and rejection is logged.
-
-### Data ownership
-- The person who did the experiment always has access to it.
-- The PI has access according to lab policy.
-- Other members see an entry only if it is shared with the lab.
-- Setup Managers and host labs see usage logs only, not the content.
+| **Week 1** | **4 Role Home Screens, Auth, Bench QR & Visual Team Map:** Email/Google sign-in, role-routed 48px-header shell, printable instrument QR stickers, Lab Manager console, Outside Guest 1-setup slot picker, and PI **Agent + Drag-and-Connect Team Map**. | A PI wires a PhD, a Technician, and an Outside Guest in 30 seconds; each role sees only their own clean Home Screen, and a raw file is logged via QR. |
+| **Week 2** | **Zero-Config File/Photo Ingestion & Sandboxed SciPy Fits:** `+` attachment menu in `Today's Note`, vendor-header stripping, LCD photo OCR, immutable raw backup, inline interactive plots, and **`Suggest Fit`** + **`Compare Past Notes`** in the bottom Agent dock. | Three unformatted raw files/screen photos from real setups drop into a note with zero config—plotted inline and fitted via real SciPy. |
+| **Week 3** | **Paper Benchmarking + 5-Day Calendar & Backup Pivots:** Group PDF shelf + OpenAlex/Semantic Scholar **`Compare Papers`** table, **`Next Step`**, 5-day Google-Calendar-style setup booking grid, and **`3 Backup Plans`** pivot blocks. | Fitted parameters benchmark side-by-side against real DOIs, and a failed run swaps cleanly to a backup plan on the calendar in 1 click. |
+| **Week 4** | **Cherry-Picked Updates, Targeted PI Requests, Search & Pilot:** Researcher **`Send Update`** (*Approve / Not Today* + cherry-pick checklist), PI targeted **`Ask Update`** (1 person or 1 topic) + **`Meeting Brief` / `Grant Paragraph`**, plain-English search, Google Drive large-file backup, and 1-week live lab pilot. | Pilot lab members use their role Home Screen daily for a week without a tutorial and exchange cherry-picked updates in under 30 seconds. |
 
 ---
 
-## 3. MVP features
+## 5. Technology Stack (Rigorous Under the Hood, Invisible on Screen)
 
-### 3.1 Accounts and labs
-- Sign up (email and password, or Google), create a lab, or request to join one
-- Invite members; approve or reject requests
-- Assign and remove Lab Managers and Setup Managers
-
-### 3.2 Setup registry
-- Add a setup: name, type, description, location
-- **Custom fields template** (number with unit, text, dropdown, date), e.g. voltage, frequency range, temperature
-- Setup Manager(s)
-- Booking on or off
-- Certificate required: yes or no
-- **Visibility:** lab only, or shared with other labs
-- Status: available, under maintenance, or out of order (blocks booking)
-- **QR label:** the ELN generates a QR per setup and the manager prints it as a sticker for the instrument
-  - Scanning it with a phone camera opens the ELN (login required) and shows your current booking/entry, otherwise the setup page (status, calendar, book, request access)
-  - The QR is only a link; access still needs login and permission
-
-### 3.3 Certificates and access
-- The manager picks **certified users** from the lab member list, with an optional expiry and an optional certificate file
-- **Outside users** (other labs) can request access to shared setups, giving a reason and optionally a certificate. The manager approves or rejects and sets an expiry.
-
-### 3.4 Experiment notebook
-- Entry: title, setup (or "external"), the setup's fields, sample, notes, tags
-- Upload files: CSV, TXT, XLSX, images
-- Automatic timestamps and edit history
-- Private, or shared with the lab
-- Search across titles, notes, tags and field values
-
-### 3.4a Note editor and import
-- Note editor in the style of Notion and Obsidian:
-  - Markdown-based (plain text, never locked in)
-  - Blocks: headings, checklists, tables, images, code, LaTeX equations, callouts
-- `[[links]]` between notes and entries, with backlinks
-- Embed data plots, fit results and bookings in notes
-- Templates (e.g. "Daily lab note", "Experiment write-up")
-- **Import:** an Obsidian vault (Markdown + attachments) and Notion's Markdown/CSV export
-- The ELN is the main record. External apps get copies; anything synced back comes in as a new, timestamped version.
-
-### 3.4b Getting data from instruments (most are offline)
-Registering an instrument creates its digital record: identity, access, booking, template and where its data goes. Moving the data itself is a separate step that must work without internet on the instrument.
-- **Manual upload:** USB → upload to the entry from any computer or phone
-- **QR code on the instrument:** scan → opens your current booking or entry → upload a file or a photo of the screen or printout
-- **Manual entry:** type readings into the setup's template fields
-- **Matching by booking:** on upload, the ELN suggests the matching booking and experiment (who, which instrument, when)
-- **Booking → entry → data follow-up:**
-  - An entry is linked to its booking; a booking without an entry gets a draft entry automatically
-  - When the booking ends, the ELN asks for the data: upload, QR/phone, enter values, or "no data" with a reason
-  - Until then the entry shows **Data pending**, with reminders later that day and the next morning
-  - Experiments without a booking: the ELN asks "Any data to add?" when the entry is marked done
-  - Setup Managers see "booked but no data uploaded"; PIs see it only if lab policy allows
-- **Raw file kept unchanged:** the original is stored with a checksum; analysis uses a copy
-
-### 3.4c Data storage
-- Everything is saved in the cloud, not locally
-  - Entries, notes, fields, bookings and fit results go in the database (managed PostgreSQL)
-  - Data files, images and PDFs go in cloud object storage
-- Large files upload straight to storage; a per-file limit applies (e.g. 2 GB)
-- Very large data (imaging stacks, videos) can be **linked** instead of uploaded: the file stays on institute storage, and the ELN keeps the link, checksum and a preview
-- Per-lab storage quota, with usage shown to the PI
-- Automatic backups; a lab can export all its data at any time
-- **Google Drive connection (to keep the MVP free):**
-  - Signing in with Google does not grant Drive access. The user clicks **Connect Google Drive** and approves it.
-  - Narrow scope (`drive.file`): the ELN sees only the files it created
-  - Hybrid: entries, previews and small files (<~10 MB) stay in ELN storage (free tier); large raw files and images go to the user's or lab's Drive
-  - A lab **Shared Drive** (Google Workspace) is preferred, so data stays with the lab when a member leaves
-  - The checksum detects files edited or deleted in Drive, and the entry shows "file changed/missing"
-  - If an institution blocks Drive apps, fall back to ELN storage
-- Version 2: paid ELN storage tiers; OneDrive, Dropbox and institute server connections; offline upload queue on phones
-
-### 3.5 Analysis
-- Data preview, then pick X and Y columns, then plot
-- Standard fits: linear, polynomial, exponential, power law, Gaussian and Lorentzian peaks, Arrhenius, custom equation
-- Output: fit parameters with errors, R², and the residuals plot
-- Save the plot and fit results to the entry
-- **AI buttons** (on click only):
-  - **Suggest fit:** recommends a model and explains why
-  - **Explain result:** what the data and fit show, fit quality, anomalies
-  - **Next experiment:** suggestions based on this result and earlier entries
-
-### 3.6 Booking
-- Calendar per bookable setup
-- No double booking: when two people book at once, the first one wins and the other sees "slot just taken" with other free slots
-- Only certified users (or approved outside users) can book
-- Managers can block slots for maintenance and cancel bookings
-- Usage log: who, when, how long
-
-### 3.7 Daily summary and plan
-- The AI drafts a summary of the day's entries and a plan for tomorrow
-- **User-initiated:** each day the user is asked "Share with PI?", reviews and edits the draft, then clicks **Share** or **Not today**
-- **PI-initiated:** the PI can request an update from a member at any time; the member gets the AI draft, reviews it and sends it
-- The PI sees a simple list of received summaries per member
+- **Web & Mobile QR App:** Next.js (App Router, TypeScript, Tailwind CSS) + inline interactive SVG/Canvas figures & 3-column SVG Drag-and-Connect Team Map
+- **Database, Auth & Files:** Supabase (PostgreSQL `JSONB` + `pgvector`, Email + Google Auth, row-level security mapped directly to Team Map wires, immutable raw file storage + optional Google Drive `drive.file`)
+- **Deterministic Scientific Math:** Sandboxed Python compute service (`scipy`, `numpy`, `pandas`, `lmfit`)
+- **Agent Layer & Vision OCR:** Claude API (role-scoped tool-use for each bottom Agent dock, multimodal LCD photo/note parsing, zero-training policy)
+- **Literature Grounding:** OpenAlex, Semantic Scholar, CrossRef, and arXiv APIs + group PDF parser
+- **Hosting:** Vercel + lightweight Python runner
 
 ---
 
-## 4. Four-week schedule
+## 6. Version 2 Roadmap (Post-MVP)
 
-| Week | Build | Done when |
-|---|---|---|
-| **1** | Project setup, login, labs, roles (PI, Lab Manager, Setup Manager, Member), invites and join requests, setup registry with custom fields | A lab can be created, a member invited, and a setup registered with its own fields and manager |
-| **2** | Experiment entries, note editor (Markdown/blocks, `[[links]]`, templates), Obsidian and Notion import, file upload (USB/phone/QR), manual entry, booking matching, history, sharing, search | A real experiment can be recorded with its data files and old notes imported |
-| **3** | Analysis (plots and fit library); booking calendar, certificates, outside access requests, usage log | Real data (e.g. LCR or I-V) can be fitted, and a shared setup booked by a certified user |
-| **4** | AI features (suggest fit, explain, next experiment, daily summary with both sharing flows), polish, pilot | Pilot lab members use it for a week and give feedback |
+- **Department & Graduating-Student Handover:** Institute utilization rollups, safety/training expiry alerts, and 1-click alumni thesis/data handover packages.
+- **Privacy-Preserving Setup Health Drift:** Alerts Lab Managers when an instrument's baseline noise drifts across runs without exposing private sample notes.
+- **Automated Offline Instrument Bridges:** Watched local folder sync agent and Raspberry Pi USB-to-Wi-Fi bridge for air-gapped Windows XP/7 lab PCs.
+- **Ecosystem & Self-Hosting:** Sample/chemical barcode labels, Obsidian/Notion two-way sync, RO-Crate export for journal data availability, and Docker self-hosting.
 
 ---
 
-## 5. Suggested technology
+## 7. Ready to Start Building
 
-- **Web app:** Next.js (works on desktop, tablet and phone)
-- **Database:** managed PostgreSQL
-- **Files:** cloud object storage
-- **Login:** an auth provider with email and password plus Google
-- **Fitting:** Python with SciPy (standard scientific stack)
-- **AI:** Claude API, through a provider setup with no training on customer data
-- **Hosting:** Vercel (free tier to start)
-
----
-
-## 6. Version 2 (after the MVP)
-
-- Roundtable: several AI models critique a plan or result and give a combined verdict
-- PI agent: status questions about members' work (within their sharing), blocker detection, meeting prep and calendar scheduling
-- Waitlists and fair-use limits for booking
-- Booking-ID login on instrument PCs, with automatic data upload from instrument software
-- Automatic instrument data transfer:
-  - **Watched folder:** an instrument PC on the local network saves to a shared folder, and a connected PC uploads new files
-  - **Sync agent:** a small app on the instrument PC queues files while offline and uploads them when connected
-  - **Bridge device:** a Raspberry Pi next to an offline instrument uploads its files over Wi-Fi or Ethernet
-  - **Direct API:** homemade instrument software (e.g. the LCR app) uploads straight to the ELN
-- Notes: Evernote (`.enex`) import, Notion API sync, Obsidian plugin, export to Markdown or PDF
-- Library of setup templates (LCR, I-V, UV-Vis, XRD, …)
-- Export in open formats (JSON, CSV, PDF, RO-Crate) and an API
-- Institute-level Super Admin; transfer of lab ownership
-- Inventory (chemicals, samples, consumables) with hazard and quantity tracking
-- Self-hosted option for institutes that require it
-
----
-
-## 7. Needed to start
-
-- GitHub repo (`lab_note`)
-- Cloud hosting account and AI API credits
-- 2–3 real data files from different setups for testing the fits
-- 2–3 pilot lab members for week 4
+- GitHub repo (`arshadthottappali/lab_note`) & live simplified 4-role UX prototype (`https://arshadthottappali.github.io/lab_note/`) — **live**
+- Next inputs for Week 1 kickoff: Supabase project (free tier), Claude API key, and 2–3 real raw sweep/spectrum files + 1–2 reference papers from the pilot lab.
