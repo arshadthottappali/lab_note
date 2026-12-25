@@ -266,6 +266,22 @@
       width: 100%; border: 0; background: transparent; padding: 0;
       font-size: 13.5px; line-height: 1.55; outline: none; resize: vertical;
     }
+    .topic-inline-input {
+      border: 0; border-bottom: 1px dashed transparent; background: transparent;
+      padding: 0 2px; font-size: 12px; font-weight: 650; color: var(--fg);
+      outline: none; width: 135px; max-width: 170px;
+    }
+    .topic-inline-input:hover, .topic-inline-input:focus {
+      border-bottom-color: var(--primary);
+    }
+    .starter-strip {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    }
+    .sidebar-foot {
+      margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line);
+      font-size: 11.5px; color: var(--muted);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
 
     .empty-drop {
       border: 1px dashed var(--border); border-radius: 12px;
@@ -491,16 +507,22 @@
             </select>
           </div>
           <div id="notes-sidebar-list" class="note-list"></div>
+          <div class="sidebar-foot">
+            <span id="workspace-mode-label">Sample lab</span>
+            <button id="btn-toggle-empty-lab" type="button" class="text-btn primary-link">Start empty →</button>
+          </div>
         </aside>
 
         <div id="note-paper" class="paper">
           <div class="paper-meta">
-            <div>
+            <div style="display:flex; align-items:center; gap:5px;">
               <span id="page-date-label">Today · 2:45 PM</span>
-              <span> · </span>
-              <strong id="page-topic-pill" style="color:var(--fg);">HfO2 Films</strong>
+              <span>·</span>
+              <label for="page-topic-pill" class="sr-only">Research topic</label>
+              <input id="page-topic-pill" type="text" class="topic-inline-input" value="HfO2 Films" title="Click to rename research topic" />
             </div>
             <div class="no-print" style="display:flex; align-items:center; gap:12px;">
+              <button id="btn-save-starter" type="button" class="text-btn" title="Save this note's layout as a 1-click starter">Save as starter</button>
               <button id="btn-open-papers" type="button" class="text-btn">3 Papers</button>
               <button id="btn-privacy" type="button" class="text-btn" style="font-weight:550;">🔒 Private</button>
             </div>
@@ -515,14 +537,17 @@
 
             <div>
               <label for="note-body" class="sr-only">Notes</label>
-              <textarea id="note-body" rows="3" class="note-textarea" placeholder="Write observations, or drag any .csv / photo onto this page..."></textarea>
+              <textarea id="note-body" rows="3" class="note-textarea" placeholder="Write observations, or drag any .csv / .xy / photo onto this page..."></textarea>
             </div>
 
+            <!-- Quiet Researcher Starters (shown ONLY while note is empty; vanishes on typing or file drop) -->
+            <div id="note-starter-strip" class="starter-strip no-print hidden"></div>
+
             <div id="empty-figure-drop" class="empty-drop no-print hidden">
-              <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Drop a <code>.csv</code> / <code>.txt</code> file or screen photo here — or try a sample:</div>
+              <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Drop a <code>.csv</code> / <code>.txt</code> / <code>.xy</code> file first (auto-fills title, setup &amp; plot) — or try a sample:</div>
               <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px;">
                 <label for="page-file-input" class="btn btn-primary pill">
-                  <input id="page-file-input" type="file" accept=".csv,.txt,.dat,.tsv" class="hidden" />
+                  <input id="page-file-input" type="file" accept=".csv,.txt,.dat,.tsv,.xy" class="hidden" />
                   Choose file
                 </label>
                 <button type="button" data-demo="iv" class="chip demo-btn">Voltage–Current</button>
@@ -570,8 +595,8 @@
 
             <div id="plus-attach-menu" class="plus-menu hidden">
               <label for="bottom-file-upload" class="menu-item">
-                <input id="bottom-file-upload" type="file" accept=".csv,.txt,.dat,.tsv" class="hidden" />
-                📄 Upload .csv / .txt file
+                <input id="bottom-file-upload" type="file" accept=".csv,.txt,.dat,.tsv,.xy" class="hidden" />
+                📄 Upload .csv / .txt / .xy file
               </label>
               <button id="btn-menu-qr" type="button" class="menu-item">📷 Scan Setup QR / Screen Photo</button>
               <div style="border-top:1px solid var(--line); margin:3px 0;"></div>
@@ -941,7 +966,7 @@
       </div>
 
       <div class="row-between" style="padding-top:9px; border-top:1px solid var(--line); font-size:12px;">
-        <button id="btn-welcome-blank" type="button" class="text-btn primary-link">Or start with a blank note &amp; drop your own .csv →</button>
+        <button id="btn-welcome-blank" type="button" class="text-btn primary-link">Or start empty workspace (drop your own .csv / .xy) →</button>
         <span style="color:var(--muted);">Switch roles anytime top-left</span>
       </div>
     </div>
@@ -1099,7 +1124,10 @@
       guestBookedSlot: null,
       tryDone: new Set(),
       tryHidden: false,
-      fbRating: 'Promising, needs tweaks'
+      fbRating: 'Promising, needs tweaks',
+      emptyWorkspace: false,
+      demoBackup: null,
+      savedStarters: []
     };
 
     const ROLE_LABELS = {
@@ -1283,8 +1311,187 @@
     // =========================================================================
     // HOME 1: RESEARCHER (NOTES & CALENDAR)
     // =========================================================================
+    function fmtNum(v) {
+      if (!Number.isFinite(v)) return '0';
+      const a = Math.abs(v);
+      if (a === 0) return '0';
+      if (a >= 1000 || a < 0.01) return v.toExponential(2);
+      if (a >= 10) return v.toFixed(1);
+      return v.toFixed(3);
+    }
+
     function currentNote() {
       return NOTES_DB.find(n => n.id === app.activeNoteId) || NOTES_DB[0];
+    }
+
+    function isNoteBlank(n) {
+      if (!n) return true;
+      return !String(n.title || '').trim() && !String(n.body || '').trim() && !(n.pts && n.pts.length > 0);
+    }
+
+    function findPreviousSourceNote(excludeId) {
+      return NOTES_DB.find(x => x.id !== excludeId && !isNoteBlank(x)) || null;
+    }
+
+    function syncTopicFilterOptions() {
+      const sel = document.getElementById('topic-filter');
+      if (!sel) return;
+      const topics = Array.from(new Set(NOTES_DB.map(n => (n.topic || 'My Research').trim()).filter(Boolean)));
+      const prev = app.topicFilter;
+      sel.innerHTML = `<option value="all">All</option>` + topics.map(t => `<option value="${t.replace(/"/g, '&quot;')}">${t.length > 14 ? t.slice(0, 13) + '…' : t}</option>`).join('');
+      if (prev !== 'all' && topics.includes(prev)) sel.value = prev;
+      else { app.topicFilter = 'all'; sel.value = 'all'; }
+    }
+
+    function setEmptyWorkspace(enable) {
+      saveCurrentNoteEdits();
+      if (enable) {
+        if (!app.demoBackup) app.demoBackup = JSON.parse(JSON.stringify(NOTES_DB));
+        NOTES_DB.length = 0;
+        NOTES_DB.push({
+          id: 'n-own-' + Date.now(), dateLabel: 'Today', shortSub: 'Blank note',
+          topic: 'My Research', privateNote: true, failed: false, kind: 'iv',
+          file: '', title: '', tags: [], body: '', pts: []
+        });
+        app.emptyWorkspace = true;
+        app.topicFilter = 'all';
+        app.activeNoteId = NOTES_DB[0].id;
+        app.activeBenchAgent = null;
+      } else {
+        const src = app.demoBackup || [];
+        if (src.length) {
+          NOTES_DB.length = 0;
+          JSON.parse(JSON.stringify(src)).forEach(x => NOTES_DB.push(x));
+        }
+        app.emptyWorkspace = false;
+        app.topicFilter = 'all';
+        app.activeNoteId = NOTES_DB[0].id;
+        app.activeBenchAgent = null;
+      }
+      document.getElementById('workspace-mode-label').textContent = app.emptyWorkspace ? 'Empty workspace' : 'Sample lab';
+      document.getElementById('btn-toggle-empty-lab').textContent = app.emptyWorkspace ? 'Restore sample lab' : 'Start empty →';
+      syncTopicFilterOptions();
+      renderSidebar();
+      renderActiveNote();
+    }
+
+    function renderStarterStrip() {
+      const strip = document.getElementById('note-starter-strip');
+      const saveBtn = document.getElementById('btn-save-starter');
+      const n = currentNote();
+      const blank = isNoteBlank(n);
+      if (saveBtn) saveBtn.classList.toggle('hidden', blank);
+      if (!strip) return;
+      if (!blank) {
+        strip.classList.add('hidden');
+        return;
+      }
+      strip.classList.remove('hidden');
+      const prev = findPreviousSourceNote(n.id);
+      let html = `<span style="font-size:11.5px; color:var(--muted); margin-right:2px;">Quick start:</span>`;
+      if (prev) {
+        html += `<button type="button" data-starter="repeat" class="chip" style="border-color:var(--primary-border); background:var(--primary-soft); color:var(--primary); font-weight:560;">↻ Repeat Last Run</button>`;
+      }
+      html += `
+        <button type="button" data-starter="prep" class="chip">🧪 Sample Prep</button>
+        <button type="button" data-starter="calib" class="chip">🔧 Setup Check</button>
+      `;
+      app.savedStarters.forEach((st, idx) => {
+        html += `<button type="button" data-custom-starter="${idx}" class="chip">⭐ ${st.name}</button>`;
+      });
+      strip.innerHTML = html;
+
+      strip.querySelectorAll('[data-starter]').forEach(btn => {
+        btn.addEventListener('click', () => applyStarter(btn.dataset.starter));
+      });
+      strip.querySelectorAll('[data-custom-starter]').forEach(btn => {
+        btn.addEventListener('click', () => applyStarter('custom', Number(btn.dataset.customStarter)));
+      });
+    }
+
+    function applyStarter(kind, customIdx = -1) {
+      const n = currentNote();
+      if (!n) return;
+      const bodyEl = document.getElementById('note-body');
+
+      if (kind === 'repeat') {
+        const prev = findPreviousSourceNote(n.id);
+        if (!prev) return;
+        n.topic = prev.topic || n.topic;
+        n.tags = (prev.tags || []).filter(t => !/readings|pts|Pinholes/i.test(t));
+        const baseTitle = (prev.title || 'Experiment').replace(/\s*\(next run\)$/i, '');
+        n.title = baseTitle + ' (next run)';
+        const setupLine = n.tags.length ? n.tags.join(', ') : n.topic;
+        const prefix = `Same setup as previous run (${setupLine}).\nChanged today: `;
+        n.body = prefix + `\nObservation: `;
+        n.shortSub = 'Repeated setup';
+        syncTopicFilterOptions();
+        renderSidebar();
+        renderActiveNote();
+        bodyEl.focus();
+        bodyEl.setSelectionRange(prefix.length, prefix.length);
+        notify('Carried over last run\'s setup & tags — just type what changed today.');
+        return;
+      }
+
+      if (kind === 'prep') {
+        n.tags = ['Sample prep', n.topic];
+        n.shortSub = 'Sample prep';
+        const prefix = 'Sample / Batch: ';
+        n.body = prefix + '\nSubstrate / Solvent: \nRecipe & Conditions: \nObservation: ';
+        renderSidebar();
+        renderActiveNote();
+        bodyEl.focus();
+        bodyEl.setSelectionRange(prefix.length, prefix.length);
+        return;
+      }
+
+      if (kind === 'calib') {
+        n.tags = ['Setup check', n.topic];
+        n.shortSub = 'Setup check';
+        const prefix = 'Instrument / Setup: ';
+        n.body = prefix + '\nReference / Standard: \nBaseline / Drift Note: ';
+        renderSidebar();
+        renderActiveNote();
+        bodyEl.focus();
+        bodyEl.setSelectionRange(prefix.length, prefix.length);
+        return;
+      }
+
+      if (kind === 'custom' && app.savedStarters[customIdx]) {
+        const st = app.savedStarters[customIdx];
+        n.topic = st.topic || n.topic;
+        n.tags = [...(st.tags || [])];
+        n.title = st.titlePrefix ? st.titlePrefix + ' (new)' : '';
+        n.body = st.bodyTemplate || '';
+        n.shortSub = st.name;
+        syncTopicFilterOptions();
+        renderSidebar();
+        renderActiveNote();
+        document.getElementById('note-title').focus();
+        notify(`Loaded your "${st.name}" starter.`);
+      }
+    }
+
+    function saveCurrentAsStarter() {
+      saveCurrentNoteEdits();
+      const n = currentNote();
+      if (!n || isNoteBlank(n)) return;
+      const rawName = (n.title || n.topic || 'My Starter').replace(/\s*\((?:next run|new)\)$/i, '').trim();
+      const name = rawName.length > 22 ? rawName.slice(0, 21) + '…' : rawName;
+      const cleanTags = (n.tags || []).filter(t => !/readings|pts/i.test(t));
+      const entry = {
+        name,
+        topic: n.topic || 'My Research',
+        tags: cleanTags,
+        titlePrefix: rawName,
+        bodyTemplate: n.body || `Same setup (${cleanTags.join(', ') || n.topic}).\nChanged today: \nObservation: `
+      };
+      const existingIdx = app.savedStarters.findIndex(s => s.name.toLowerCase() === name.toLowerCase());
+      if (existingIdx >= 0) app.savedStarters[existingIdx] = entry;
+      else app.savedStarters.push(entry);
+      try { sessionStorage.setItem('labnote_starters', JSON.stringify(app.savedStarters)); } catch (_) {}
+      notify(`Saved "⭐ ${name}" — ready on every + New Note.`);
     }
 
     function switchMode(mode) {
@@ -1327,12 +1534,18 @@
       if (!n) return;
       n.title = document.getElementById('note-title').value;
       n.body = document.getElementById('note-body').value;
+      const topVal = document.getElementById('page-topic-pill').value.trim();
+      if (topVal) n.topic = topVal;
+      if (!(n.pts && n.pts.length)) {
+        n.shortSub = isNoteBlank(n) ? 'Blank note' : (n.shortSub === 'Blank note' ? 'Draft note' : n.shortSub);
+      }
+      renderStarterStrip();
     }
 
     function renderActiveNote() {
       const n = currentNote();
       document.getElementById('page-date-label').textContent = n.dateLabel;
-      document.getElementById('page-topic-pill').textContent = n.topic;
+      document.getElementById('page-topic-pill').value = n.topic || 'My Research';
       document.getElementById('btn-privacy').textContent = n.privateNote ? '🔒 Private' : '👥 Shared';
       document.getElementById('note-title').value = n.title;
       document.getElementById('note-body').value = n.body;
@@ -1343,23 +1556,37 @@
       document.getElementById('inline-figure-card').classList.toggle('hidden', !hasPts);
       document.getElementById('failed-run-callout').classList.toggle('hidden', !n.failed);
 
+      const fitSel = document.getElementById('simple-fit-select');
+      if (fitSel) {
+        const isCustom = !!(n.customMeta && n.customMeta.isCustom);
+        fitSel.options[0].textContent = isCustom ? 'Semi-Log / Trap Fit' : 'Trap Fit (99.9%)';
+      }
+
       if (hasPts) {
         document.getElementById('fig-file-name').textContent = n.file;
         updatePlot();
       }
+      renderStarterStrip();
       renderBenchAgentCard();
     }
 
-    function attachDataToCurrentNote(templateKey, customPts = null, customFile = null) {
+    function attachDataToCurrentNote(templateKey, customPts = null, customFile = null, customMeta = null) {
       const n = currentNote();
       const tpl = SAMPLE_TEMPLATES[templateKey] || SAMPLE_TEMPLATES.iv;
-      n.kind = tpl.kind;
+      n.kind = customMeta ? 'custom' : tpl.kind;
+      n.customMeta = customMeta || null;
       n.pts = customPts || tpl.pts;
       n.file = customFile || tpl.file;
-      n.tags = customFile ? [customFile, n.pts.length + ' readings'] : tpl.tags;
+      if (customFile) {
+        const extra = (customMeta && customMeta.extractedTags && customMeta.extractedTags.length) ? customMeta.extractedTags : [];
+        n.tags = [customFile, ...extra, n.pts.length + ' readings'];
+      } else {
+        n.tags = [...tpl.tags];
+      }
       n.shortSub = `${n.pts.length} pts`;
       if (!n.title) {
-        n.title = customFile ? 'Run from ' + customFile : 'New ' + tpl.file.replace(/_/g, ' ');
+        const cleanStem = customFile ? customFile.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ') : tpl.file.replace(/_/g, ' ');
+        n.title = customFile ? cleanStem : 'New ' + cleanStem;
         document.getElementById('note-title').value = n.title;
       }
       document.getElementById('plus-attach-menu').classList.add('hidden');
@@ -1385,15 +1612,43 @@
       return { m, b, r2: ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 1, preds };
     }
 
+    function computeCustomTransform(pts, fitType, meta) {
+      const rawX = (meta && meta.xLabel) || 'X';
+      const rawY = (meta && meta.yLabel) || 'Signal';
+      if (fitType === 'pf') {
+        return {
+          xs: pts.map(p => Math.sqrt(Math.max(Math.abs(p[0]), 1e-12))),
+          ys: pts.map(p => Math.log(Math.max(Math.abs(p[1]), 1e-30))),
+          xName: '√|' + rawX + '|', yName: 'ln|' + rawY + '|', label: 'Semi-log / Trap'
+        };
+      }
+      if (fitType === 'power') {
+        return {
+          xs: pts.map(p => Math.log10(Math.max(Math.abs(p[0]), 1e-12))),
+          ys: pts.map(p => Math.log10(Math.max(Math.abs(p[1]), 1e-30))),
+          xName: 'log|' + rawX + '|', yName: 'log|' + rawY + '|', label: 'Power-law'
+        };
+      }
+      return {
+        xs: pts.map(p => p[0]),
+        ys: pts.map(p => p[1]),
+        xName: rawX, yName: rawY, label: 'Linear'
+      };
+    }
+
     function updatePlot() {
       const n = currentNote();
       const pts = n.pts || [];
       if (!pts.length) return;
       const fitType = document.getElementById('simple-fit-select').value;
+      const isCustom = !!(n.customMeta && n.customMeta.isCustom);
       const isLcr = n.kind === 'lcr';
 
       let xs = [], ys = [], xName = '', yName = '', label = '';
-      if (isLcr) {
+      if (isCustom) {
+        const tr = computeCustomTransform(pts, fitType, n.customMeta);
+        xs = tr.xs; ys = tr.ys; xName = tr.xName; yName = tr.yName; label = tr.label;
+      } else if (isLcr) {
         xs = pts.map(p => Math.log10(Math.max(p[0], 1e-6)));
         ys = pts.map(p => p[1]);
         xName = 'log Freq (kHz)'; yName = 'Signal / Cap.'; label = 'Stability fit';
@@ -1414,17 +1669,24 @@
       const res = fitLine(xs, ys);
       const pct = (res.r2 * 100).toFixed(1) + '%';
 
-      document.getElementById('key-numbers').textContent = isLcr
-        ? `k = 18.4  ·  loss 0.015  ·  ${pct} fit`
-        : n.failed
-          ? `2.08 µA @ 2V (42× high)  ·  ${pct} fit`
-          : `0.68 eV barrier  ·  38× lower leak  ·  ${pct} fit`;
+      if (isCustom) {
+        let peakPt = pts[0];
+        for (const p of pts) { if (Math.abs(p[1]) > Math.abs(peakPt[1])) peakPt = p; }
+        document.getElementById('key-numbers').textContent =
+          `Peak ${fmtNum(peakPt[1])} @ ${fmtNum(peakPt[0])}  ·  ${pts.length} pts  ·  ${pct} fit`;
+      } else {
+        document.getElementById('key-numbers').textContent = isLcr
+          ? `k = 18.4  ·  loss 0.015  ·  ${pct} fit`
+          : n.failed
+            ? `2.08 µA @ 2V (42× high)  ·  ${pct} fit`
+            : `0.68 eV barrier  ·  38× lower leak  ·  ${pct} fit`;
+      }
 
       document.getElementById('math-drawer').textContent =
         `${label} (exact least-squares): slope = ${res.m.toFixed(4)}, intercept = ${res.b.toFixed(4)}, R² = ${res.r2.toFixed(5)} (${pts.length} raw pts)`;
 
       const svg = document.getElementById('clean-plot-svg');
-      const W = 580, H = 180, padL = 54, padR = 16, padT = 12, padB = 32;
+      const W = 580, H = 180, padL = 58, padR = 16, padT = 12, padB = 32;
       const minX = Math.min(...xs), maxX = Math.max(...xs);
       const allY = [...ys, ...res.preds];
       const minY = Math.min(...allY), maxY = Math.max(...allY);
@@ -1433,14 +1695,14 @@
 
       const dotColor = n.failed ? 'var(--warning)' : 'var(--primary)';
       const dots = xs.map((x, i) =>
-        `<circle cx="${sx(x).toFixed(1)}" cy="${sy(ys[i]).toFixed(1)}" r="4.6" fill="${dotColor}" stroke="var(--card)" stroke-width="1.5" data-i="${i}" style="cursor:pointer;"/>`
+        `<circle cx="${sx(x).toFixed(1)}" cy="${sy(ys[i]).toFixed(1)}" r="4.4" fill="${dotColor}" stroke="var(--card)" stroke-width="1.4" data-i="${i}" style="cursor:pointer;"/>`
       ).join('');
 
       svg.innerHTML = `
         <line x1="${sx(xs[0]).toFixed(1)}" y1="${sy(res.preds[0]).toFixed(1)}" x2="${sx(xs[xs.length - 1]).toFixed(1)}" y2="${sy(res.preds[res.preds.length - 1]).toFixed(1)}" stroke="var(--success)" stroke-width="2.2"/>
         ${dots}
-        <text x="${padL - 6}" y="${padT + 10}" text-anchor="end" font-size="12" fill="var(--muted)">${maxY.toFixed(1)}</text>
-        <text x="${padL - 6}" y="${H - padB}" text-anchor="end" font-size="12" fill="var(--muted)">${minY.toFixed(1)}</text>
+        <text x="${padL - 6}" y="${padT + 10}" text-anchor="end" font-size="11.5" fill="var(--muted)">${fmtNum(maxY)}</text>
+        <text x="${padL - 6}" y="${H - padB}" text-anchor="end" font-size="11.5" fill="var(--muted)">${fmtNum(minY)}</text>
         <text x="14" y="${(padT + H - padB) / 2}" text-anchor="middle" font-size="12" fill="var(--muted)" transform="rotate(-90 14 ${(padT + H - padB) / 2})">${yName}</text>
         <text x="${(padL + W - padR) / 2}" y="${H - 7}" text-anchor="middle" font-size="12" fill="var(--muted)">${xName}</text>
       `;
@@ -1459,6 +1721,7 @@
       const box = document.getElementById('bench-agent-card');
       const closeBtn = document.getElementById('btn-close-agent-card');
       const mode = app.activeBenchAgent;
+      const n = currentNote();
 
       document.querySelectorAll('#bench-agent-btns .agent-chip').forEach(b => {
         b.setAttribute('aria-pressed', b.dataset.agent === mode ? 'true' : 'false');
@@ -1467,6 +1730,49 @@
       if (!mode) { box.classList.add('hidden'); closeBtn.classList.add('hidden'); return; }
       box.classList.remove('hidden'); closeBtn.classList.remove('hidden');
       markTry('r_fit');
+
+      const isCustom = !!(n && n.customMeta && n.customMeta.isCustom && n.pts && n.pts.length >= 2);
+      if (isCustom) {
+        const candidates = [
+          { key: 'linear', name: 'Linear Fit', r2: fitLine(computeCustomTransform(n.pts, 'linear', n.customMeta).xs, computeCustomTransform(n.pts, 'linear', n.customMeta).ys).r2 },
+          { key: 'pf', name: 'Semi-Log / Trap Fit', r2: fitLine(computeCustomTransform(n.pts, 'pf', n.customMeta).xs, computeCustomTransform(n.pts, 'pf', n.customMeta).ys).r2 },
+          { key: 'power', name: 'Power-Law Fit', r2: fitLine(computeCustomTransform(n.pts, 'power', n.customMeta).xs, computeCustomTransform(n.pts, 'power', n.customMeta).ys).r2 }
+        ].sort((a, b) => b.r2 - a.r2);
+        const best = candidates[0], runner = candidates[1];
+
+        if (mode === 'suggest') {
+          box.innerHTML = `
+            <div><strong>Best Match on ${n.file}: ${best.name} (${(best.r2 * 100).toFixed(1)}% R² vs. ${(runner.r2 * 100).toFixed(1)}% ${runner.name}):</strong> Evaluated across ${n.pts.length} raw readings.</div>
+            <div><button id="btn-apply-fit" type="button" class="btn btn-primary">Apply ${best.name}</button></div>
+          `;
+          document.getElementById('btn-apply-fit').addEventListener('click', () => {
+            document.getElementById('simple-fit-select').value = best.key; updatePlot(); notify(`Applied ${best.name}.`);
+          });
+        } else if (mode === 'explain') {
+          const prev = findPreviousSourceNote(n.id);
+          if (prev && prev.pts && prev.pts.length) {
+            const maxNow = Math.max(...n.pts.map(p => Math.abs(p[1]))), maxPrev = Math.max(...prev.pts.map(p => Math.abs(p[1])));
+            const ratio = maxPrev > 0 ? (maxNow / maxPrev).toFixed(2) + '×' : 'new scale';
+            box.innerHTML = `<div><strong>Vs. "${prev.title || prev.file}":</strong> Peak magnitude shifted by <strong>${ratio}</strong> (${fmtNum(maxPrev)} → ${fmtNum(maxNow)}) across ${n.pts.length} readings.</div>`;
+          } else {
+            box.innerHTML = `<div><strong>Baseline Run Logged:</strong> ${n.pts.length} points spanning X = ${fmtNum(n.pts[0][0])} → ${fmtNum(n.pts[n.pts.length - 1][0])}. Click <strong>+ New Note → ↻ Repeat Last Run</strong> next to compare your second run against this baseline.</div>`;
+          }
+        } else if (mode === 'papers') {
+          box.innerHTML = `<div><strong>Literature Benchmark (${n.topic}):</strong> Ready to query OpenAlex &amp; Semantic Scholar DOIs against your fitted slope &amp; peak from <code>${n.file}</code> in the connected v1 app.</div>`;
+        } else if (mode === 'next') {
+          box.innerHTML = `
+            <div><strong>Suggested Next Step:</strong> Run a confirmation repeat on <strong>${n.topic}</strong> varying one control parameter to verify reproducibility (${(best.r2 * 100).toFixed(1)}% fit).</div>
+            <div><button id="btn-add-next-cal" type="button" class="btn btn-primary">+ Schedule Repeat on Tuesday</button></div>
+          `;
+          document.getElementById('btn-add-next-cal').addEventListener('click', () => {
+            const tue = app.calDays.find(d => d.key === 'tue');
+            if (tue) tue.events.unshift({ time: '10:00', title: `Repeat: ${n.title || n.topic}`, equip: 'Lab Setup', status: 'Planned', tone: 'soft-primary' });
+            switchMode('calendar');
+            notify('Scheduled repeat run on Tuesday Calendar.');
+          });
+        }
+        return;
+      }
 
       if (mode === 'suggest') {
         box.innerHTML = `
@@ -1892,6 +2198,19 @@
     // REPORT BUILDER
     // =========================================================================
     function getPeriodRuns() {
+      if (app.emptyWorkspace) {
+        saveCurrentNoteEdits();
+        const own = NOTES_DB.filter(n => !isNoteBlank(n));
+        if (!own.length) return [{ id: 'own-empty', checked: true, label: 'Draft note in progress (add an observation or drop a .csv / .xy file)' }];
+        return own.map(n => {
+          if (n._reportChecked === undefined) n._reportChecked = true;
+          return {
+            id: n.id,
+            checked: n._reportChecked,
+            label: `${n.topic}: ${n.title || 'Untitled run'}${n.file ? ' (' + n.file + ', ' + (n.pts ? n.pts.length : 0) + ' pts)' : ''}`
+          };
+        });
+      }
       if (app.period === 'today') return app.runs.filter(r => r.period === 'today');
       if (app.period === 'yesterday') return app.runs.filter(r => r.period === 'yesterday');
       return app.runs;
@@ -1907,8 +2226,13 @@
       `).join('');
       box.querySelectorAll('input[data-rid]').forEach(c => {
         c.addEventListener('change', () => {
-          const r = app.runs.find(x => x.id === c.dataset.rid);
-          if (r) r.checked = c.checked;
+          if (app.emptyWorkspace) {
+            const n = NOTES_DB.find(x => x.id === c.dataset.rid);
+            if (n) n._reportChecked = c.checked;
+          } else {
+            const r = app.runs.find(x => x.id === c.dataset.rid);
+            if (r) r.checked = c.checked;
+          }
           writeSummaryText();
         });
       });
@@ -1920,6 +2244,13 @@
       const inc = {};
       document.querySelectorAll('#simple-sec-checks input[data-inc]').forEach(c => { inc[c.dataset.inc] = c.checked; });
       const head = app.period === 'today' ? 'Today\'s Summary & Tomorrow\'s Plan' : app.period === 'yesterday' ? 'Yesterday\'s Update' : app.period === 'custom' ? `Report (${document.getElementById('s-from').value} → ${document.getElementById('s-to').value})` : 'Weekly Summary';
+
+      if (app.emptyWorkspace) {
+        let t = `${head}\n\nNotes:\n` + (chosen.length ? chosen.map(c => `• ${c.label}`).join('\n') : '• (None selected)') + '\n';
+        if (!shortBullets && inc.tomorrow) t += `\nNext: Follow-up confirmation run on connected setup.\n`;
+        document.getElementById('simple-summary-text').value = t;
+        return;
+      }
 
       if (shortBullets) {
         let s = `${head}:\n• ${chosen[0]?.label || '450 °C slow-heated HfO2 cut leakage 38×.'}\n`;
@@ -1944,13 +2275,44 @@
     function readDroppedFile(file) {
       const reader = new FileReader();
       reader.onload = ev => {
+        const text = String(ev.target.result || '');
         const pts = [];
-        String(ev.target.result || '').split(/\r?\n/).forEach(line => {
-          const p = line.trim().split(/[\t,;]+/).map(Number);
-          if (p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1])) pts.push([p[0], p[1]]);
+        let xLabel = 'X', yLabel = 'Signal', foundHeader = false;
+        const extractedTags = [];
+
+        // Extract experimental hints (temp, wavelength, power/voltage) from filename + comment headers
+        const hintSource = file.name + ' ' + text.slice(0, 400);
+        const tempM = hintSource.match(/\b(\d{2,4}\s*(?:°C|degC|C|K))\b/i);
+        if (tempM) extractedTags.push(tempM[1].replace(/degC|(?<=\d)C$/i, ' °C').trim());
+        const waveM = hintSource.match(/\b(\d{3,4}\s*nm)\b/i);
+        if (waveM) extractedTags.push(waveM[1]);
+
+        text.split(/\r?\n/).forEach(rawLine => {
+          const line = rawLine.trim();
+          if (!line || line.startsWith('#') || line.startsWith('%') || line.startsWith('//')) return;
+          const cols = line.includes(',') ? line.split(',') : line.includes(';') ? line.split(';') : line.includes('\t') ? line.split('\t') : line.split(/\s+/);
+          if (cols.length < 2) return;
+          const x = Number(cols[0].trim()), y = Number(cols[1].trim());
+          if (Number.isFinite(x) && Number.isFinite(y)) {
+            pts.push([x, y]);
+          } else if (!foundHeader && pts.length === 0) {
+            const c0 = cols[0].replace(/^["']|["']$/g, '').trim();
+            const c1 = cols[1].replace(/^["']|["']$/g, '').trim();
+            if (c0 && c1) {
+              xLabel = c0.slice(0, 22);
+              yLabel = c1.slice(0, 22);
+              foundHeader = true;
+            }
+          }
         });
-        attachDataToCurrentNote('iv', pts.length >= 3 ? pts : null, file.name);
-        notify('Embedded ' + file.name + ' (raw file backed up ✓).');
+
+        if (pts.length >= 2) {
+          attachDataToCurrentNote('iv', pts, file.name, { isCustom: true, xLabel, yLabel, extractedTags });
+          notify(`Plotted ${pts.length} readings from ${file.name} (raw file backed up ✓).`);
+        } else {
+          attachDataToCurrentNote('iv', null, file.name, null);
+          notify('Embedded ' + file.name + ' (used sample curve — <2 numeric rows found).');
+        }
       };
       reader.readAsText(file);
     }
@@ -1972,15 +2334,24 @@
       // Notes
       document.getElementById('btn-new-note').addEventListener('click', () => {
         saveCurrentNoteEdits();
+        const curTopic = currentNote()?.topic || (app.emptyWorkspace ? 'My Research' : 'HfO2 Films');
         const id = 'n-' + Date.now();
-        NOTES_DB.unshift({ id, dateLabel: 'Just now', shortSub: 'Blank note', topic: app.topicFilter === 'all' ? 'HfO2 Films' : app.topicFilter, privateNote: true, failed: false, kind: 'iv', file: '', title: '', tags: [], body: '', pts: [] });
+        NOTES_DB.unshift({ id, dateLabel: 'Just now', shortSub: 'Blank note', topic: app.topicFilter === 'all' ? curTopic : app.topicFilter, privateNote: true, failed: false, kind: 'iv', file: '', title: '', tags: [], body: '', pts: [] });
         app.activeNoteId = id; app.activeBenchAgent = null;
+        syncTopicFilterOptions();
         renderSidebar(); renderActiveNote();
         document.getElementById('note-title').focus();
       });
       document.getElementById('topic-filter').addEventListener('change', e => { app.topicFilter = e.target.value; renderSidebar(); });
       document.getElementById('note-title').addEventListener('input', () => { saveCurrentNoteEdits(); renderSidebar(); });
-      document.getElementById('note-body').addEventListener('input', saveCurrentNoteEdits);
+      document.getElementById('note-body').addEventListener('input', () => { saveCurrentNoteEdits(); renderSidebar(); });
+      document.getElementById('page-topic-pill').addEventListener('change', () => { saveCurrentNoteEdits(); syncTopicFilterOptions(); renderSidebar(); });
+      document.getElementById('btn-save-starter').addEventListener('click', saveCurrentAsStarter);
+      document.getElementById('btn-toggle-empty-lab').addEventListener('click', () => {
+        const nextEmpty = !app.emptyWorkspace;
+        setEmptyWorkspace(nextEmpty);
+        notify(nextEmpty ? 'Clean empty workspace ready — rename topic, use a starter, or drop your own .csv/.xy!' : 'Restored sample lab notes.');
+      });
 
       const paper = document.getElementById('note-paper');
       paper.addEventListener('dragover', e => { e.preventDefault(); paper.classList.add('page-drop-active'); });
@@ -2270,8 +2641,9 @@
         closeWelcome();
         switchRole('researcher', true);
         switchMode('notes');
-        document.getElementById('btn-new-note').click();
-        notify('Blank note ready — drop any .csv/.txt file from your lab!');
+        setEmptyWorkspace(true);
+        document.getElementById('note-title').focus();
+        notify('Empty workspace ready — rename topic, use a starter, or drop your own .csv / .xy!');
       });
 
       document.getElementById('btn-try-share-link').addEventListener('click', () => copyRoleLink(app.role));
@@ -2320,15 +2692,33 @@
         ['modal-feedback', 'modal-report', 'modal-pi-ask', 'simple-modal'].forEach(id => document.getElementById(id).classList.add('hidden'));
       });
 
-      // Boot: respect ?role= deep link or show 5-second Role Picker once per session
+      // Boot: load saved custom starters, respect ?empty=1 / ?role=, or show 5-second Role Picker once
+      try {
+        const rawSt = sessionStorage.getItem('labnote_starters');
+        if (rawSt) {
+          const parsed = JSON.parse(rawSt);
+          if (Array.isArray(parsed)) app.savedStarters = parsed;
+        }
+      } catch (_) {}
+
+      syncTopicFilterOptions();
       renderSidebar();
       renderActiveNote();
 
-      let urlRole = null;
-      try { urlRole = new URLSearchParams(window.location.search).get('role'); } catch (_) {}
+      let urlRole = null, urlEmpty = false;
+      try {
+        const sp = new URLSearchParams(window.location.search);
+        urlRole = sp.get('role');
+        urlEmpty = sp.get('empty') === '1' || sp.get('empty') === 'true';
+      } catch (_) {}
+
+      if (urlEmpty) setEmptyWorkspace(true);
+
       const validRoles = ['researcher', 'pi', 'manager', 'guest'];
       if (urlRole && validRoles.includes(urlRole.toLowerCase())) {
         switchRole(urlRole.toLowerCase(), false);
+      } else if (urlEmpty) {
+        renderTryBar();
       } else {
         renderTryBar();
         let seen = false;
