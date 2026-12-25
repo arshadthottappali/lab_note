@@ -293,6 +293,59 @@
       border-bottom-color: var(--primary);
     }
 
+    /* Obsidian [[Wiki-Links]], Backlinks & Knowledge Graph */
+    .paper { position: relative; }
+    .conn-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+      padding-top: 8px; border-top: 1px dashed var(--line);
+      font-size: 11.5px; color: var(--muted);
+    }
+    .conn-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      border: 1px solid var(--border); background: var(--soft);
+      border-radius: 999px; padding: 2px 9px; font-size: 11.5px;
+      color: var(--fg); cursor: pointer; max-width: 240px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .conn-pill:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .conn-pill.cross-conn {
+      background: var(--primary-soft); border-color: var(--primary-border); color: var(--primary); font-weight: 550;
+    }
+    .wikilink-popover {
+      position: absolute; top: 44px; right: 20px; z-index: 35;
+      width: 295px; max-width: calc(100% - 28px);
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; box-shadow: var(--shadow); padding: 8px;
+      display: flex; flex-direction: column; gap: 6px; font-size: 12px;
+    }
+    .wl-list { max-height: 195px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+    .wl-item {
+      display: flex; flex-direction: column; gap: 1px; width: 100%;
+      text-align: left; border: 0; background: transparent;
+      padding: 6px 8px; border-radius: 8px; cursor: pointer;
+    }
+    .wl-item:hover { background: var(--hover); }
+    .graph-canvas-wrap {
+      position: relative;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--border) 1px, transparent 1px);
+      background-size: 18px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brain-graph-svg {
+      width: 100%; height: auto; min-height: 330px; max-height: 410px;
+      display: block; touch-action: none; user-select: none;
+    }
+    .g-edge { transition: opacity 0.14s ease, stroke-width 0.14s ease; }
+    .g-node { cursor: grab; transition: opacity 0.14s ease; }
+    .g-node:active { cursor: grabbing; }
+    .g-dim { opacity: 0.2; }
+    .graph-inspector {
+      padding: 9px 16px; background: var(--card); border-bottom: 1px solid var(--line);
+      font-size: 12px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 8px;
+    }
+
     /* Clean Inline Figure */
     .figure-box {
       background: var(--soft); border: 1px solid var(--line);
@@ -455,6 +508,7 @@
 
       <nav id="nav-researcher" aria-label="Researcher views" class="seg-group">
         <button type="button" data-mode="notes" aria-selected="true" class="seg-btn">Notes</button>
+        <button type="button" data-mode="graph" aria-selected="false" class="seg-btn">Graph</button>
         <button type="button" data-mode="calendar" aria-selected="false" class="seg-btn">
           <span>Calendar</span>
           <span id="cal-issue-dot" class="warn-dot" title="1 failed run ready to pivot"></span>
@@ -512,11 +566,22 @@
               <label for="page-topic-pill" class="sr-only">Project name</label>
               <input id="page-topic-pill" type="text" class="topic-inline-input" value="HfO2 Films" title="Project folder (click to rename or move note)" />
             </div>
-            <div class="no-print" style="display:flex; align-items:center; gap:12px;">
+            <div class="no-print" style="display:flex; align-items:center; gap:11px;">
               <button id="btn-save-starter" type="button" class="text-btn" title="Save this note's layout as a 1-click starter">Save as starter</button>
-              <button id="btn-open-brain" type="button" class="text-btn" title="Project Brain: isolated goal, papers &amp; setup memory">🧠 Brain (3)</button>
+              <button id="btn-insert-wikilink" type="button" class="text-btn" title="Obsidian [[wiki-link]]: connect to any note across projects (or type [[ in your note)">[[Link]]</button>
+              <button id="btn-open-brain" type="button" class="text-btn" title="Project Brain: goal, papers &amp; cross-project links">🧠 Brain (3)</button>
               <button id="btn-privacy" type="button" class="text-btn" style="font-weight:550;">🔒 Private</button>
             </div>
+          </div>
+
+          <div id="wikilink-menu" class="wikilink-popover hidden no-print" role="dialog" aria-label="Link another note">
+            <div class="row-between">
+              <strong style="font-size:11.5px;">Connect Note <code>[[...]]</code></strong>
+              <button id="btn-wl-open-graph" type="button" class="text-btn primary-link">🕸️ Brain Graph →</button>
+            </div>
+            <label for="wl-search-input" class="sr-only">Filter notes to link</label>
+            <input id="wl-search-input" type="text" class="input" style="width:100%; padding:5px 8px; font-size:12px;" placeholder="Filter notes across all projects..." />
+            <div id="wl-notes-list" class="wl-list"></div>
           </div>
 
           <div class="paper-body">
@@ -528,8 +593,10 @@
 
             <div style="display:flex; flex-direction:column; flex:1;">
               <label for="note-body" class="sr-only">Notes</label>
-              <textarea id="note-body" rows="3" class="note-textarea" placeholder="Write observations, or drag &amp; drop any .csv / .txt / .xy file anywhere on this page..."></textarea>
+              <textarea id="note-body" rows="3" class="note-textarea" placeholder="Write observations, type [[ to link another note, or drag &amp; drop any .csv / .txt / .xy file..."></textarea>
             </div>
+
+            <div id="note-connections-bar" class="conn-bar hidden no-print"></div>
 
             <div id="inline-figure-card" class="figure-box">
               <div class="row-between" style="font-size:12px;">
@@ -596,7 +663,47 @@
 
       </section>
 
-      <!-- VIEW 1B: CALENDAR -->
+      <!-- VIEW 1B: OBSIDIAN-STYLE BRAIN GRAPH (CONNECT NOTES & PROJECT BRAINS) -->
+      <section id="view-graph" class="sheet hidden">
+        <div class="section-head">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+            <div id="graph-filter-chips" class="chips-strip">
+              <button type="button" data-gfilter="all" aria-pressed="true" class="chip">All Connections</button>
+              <button type="button" data-gfilter="bridges" aria-pressed="false" class="chip">Shared Setups &amp; Concepts</button>
+              <button type="button" data-gfilter="core" aria-pressed="false" class="chip">Brains &amp; Notes Only</button>
+            </div>
+            <span id="graph-stats" style="color:var(--muted); font-size:11.5px;"></span>
+          </div>
+          <div id="graph-bridge-pills" class="chips-strip"></div>
+        </div>
+
+        <div class="graph-canvas-wrap">
+          <svg id="brain-graph-svg" viewBox="0 0 840 370" class="brain-graph-svg" role="img" aria-label="Research Brain Knowledge Graph"></svg>
+        </div>
+
+        <div id="graph-inspector" class="graph-inspector">
+          <span style="color:var(--muted);">Drag any node to rearrange · Drag a <strong>Project Brain</strong> (or <strong>Note</strong>) onto another to connect across projects.</span>
+        </div>
+
+        <div class="dock">
+          <div id="graph-agent-card" class="agent-answer soft-primary hidden"></div>
+          <div class="row-between">
+            <div id="graph-agent-btns" class="chips-strip">
+              <button type="button" data-graphagent="bridges" aria-pressed="false" class="chip agent-chip">Find Cross-Project Bridges</button>
+              <button type="button" data-graphagent="autolink" aria-pressed="false" class="chip agent-chip">Link Related Notes</button>
+              <button type="button" data-graphagent="synthesize" aria-pressed="false" class="chip agent-chip">Cross-Brain Hypothesis</button>
+            </div>
+            <button id="btn-close-graph-agent" type="button" class="text-btn hidden">✕</button>
+          </div>
+          <div class="dock-input-row">
+            <label for="graph-agent-input" class="sr-only">Ask Brain Graph Agent</label>
+            <input id="graph-agent-input" type="text" class="dock-input" placeholder="Ask Brain Agent: 'What connects HfO2 Films and Polymers?' or 'Link 450 °C note to PBTTT'..." />
+            <button id="btn-graph-ask" type="button" class="btn btn-primary pill">Ask</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 1C: CALENDAR -->
       <section id="view-calendar" class="sheet hidden">
         <div class="section-head">
           <strong style="font-size:14px;">Dec 4 – Dec 10, 2026</strong>
@@ -904,9 +1011,12 @@
       <div class="row-between" style="padding-bottom:8px; border-bottom:1px solid var(--line);">
         <div>
           <h3 id="pb-modal-title" style="font-size:14.5px; font-weight:670;">🧠 Project Brain</h3>
-          <div style="font-size:11.5px; color:var(--muted);">Isolated memory — never mixes with your other projects</div>
+          <div style="font-size:11.5px; color:var(--muted);">Isolated by default — connect other Brains below when you want cross-project insights</div>
         </div>
-        <button id="btn-close-pb" type="button" class="text-btn" aria-label="Close Project Brain">✕</button>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <button id="btn-pb-open-graph" type="button" class="text-btn primary-link">🕸️ Graph →</button>
+          <button id="btn-close-pb" type="button" class="text-btn" aria-label="Close Project Brain">✕</button>
+        </div>
       </div>
 
       <div>
@@ -932,6 +1042,11 @@
         </div>
       </div>
 
+      <div id="pb-links-wrap" style="display:flex; flex-direction:column; gap:5px;">
+        <span style="font-size:12px; font-weight:600;">🔗 Connect Across Other Project Brains <span style="font-weight:400; color:var(--muted);">(Obsidian cross-links)</span></span>
+        <div id="pb-links-pills" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+
       <div id="pb-auto-box" class="soft-box" style="padding:9px 11px; border-radius:10px; border:1px solid var(--line); font-size:11.5px; color:var(--muted);">
         <strong style="color:var(--fg);">Auto-learned from notes in this project:</strong>
         <div id="pb-auto-text" style="margin-top:2px;"></div>
@@ -939,7 +1054,7 @@
 
       <div class="row-between" style="padding-top:8px; border-top:1px solid var(--line); font-size:12px;">
         <button id="btn-pb-skip" type="button" class="text-btn hidden">Skip setup — just create folder</button>
-        <span id="pb-iso-hint" style="color:var(--muted);">Synced with PI Team Map</span>
+        <span id="pb-iso-hint" style="color:var(--muted);">Synced with Graph &amp; PI Team Map</span>
         <button id="btn-pb-save" type="button" class="btn btn-primary">Save Brain ✓</button>
       </div>
     </div>
@@ -1030,7 +1145,7 @@
         privateNote: true, failed: false, kind: 'iv', file: 'HfO2_450C_IV.csv',
         title: '450 °C slow-heating test on HfO2 film',
         tags: ['Sample HfO2-B3', 'Keithley Bay 2', '450 °C (2 °C/min)', '28 nm'],
-        body: 'Heated Sample HfO2-B3 slowly at 2 °C/min to 450 °C in oxygen, then measured dark current on pad C2.\n\nSmooth under microscope — none of Friday\'s fast-ramp micro-cracking.',
+        body: 'Heated Sample HfO2-B3 slowly at 2 °C/min to 450 °C in oxygen, then measured dark current on pad C2 (compare [[350 °C baseline capacitance (1 kHz – 1 MHz)]] and [[500 °C fast-heating run on HfO2-B2]]).\n\nSmooth under microscope — none of Friday\'s fast-ramp micro-cracking.',
         pts: [[0.25,1.18e-10],[0.50,3.95e-10],[0.75,1.02e-9],[1.00,2.48e-9],[1.25,5.52e-9],[1.50,1.19e-8],[1.75,2.41e-8],[2.00,4.95e-8],[2.25,9.68e-8],[2.50,1.88e-7]]
       },
       {
@@ -1149,6 +1264,12 @@
       pbMode: 'edit',
       pbOrigName: '',
       pbDraftPapers: [],
+      pbDraftLinks: [],
+      wlBracketPos: -1,
+      graphFilter: 'all',
+      graphSelectedId: null,
+      graphPos: {},
+      activeGraphAgent: null,
       projectBrains: {
         'HfO2 Films': {
           goal: 'Suppress shallow oxygen-vacancy trap leakage in sol-gel HfO2 below 450 °C while keeping dielectric constant k > 18.',
@@ -1156,14 +1277,16 @@
             'Wilk et al. — High-k gate dielectrics (J. Appl. Phys., k = 16–22)',
             'Park et al. — Sol-gel HfO2 annealing & 0.65–0.78 eV trap barrier (Thin Solid Films)',
             'Frenkel — Poole–Frenkel oxide trap conduction model (Phys. Rev.)'
-          ]
+          ],
+          linkedProjects: []
         },
         'Polymers': {
           goal: 'Maximize ordered vibronic packing (A0-0/A0-1 > 0.90) and polaron lifetime in PBTTT-C14 thin films.',
           papers: [
             'McCulloch et al. — Liquid-crystalline semiconducting PBTTT polymers (Nature Mater., ratio 0.88–0.96)',
             'Spano — Excitonic-vibronic coupling in conjugated polymer films (Acc. Chem. Res.)'
-          ]
+          ],
+          linkedProjects: []
         }
       }
     };
@@ -1238,6 +1361,7 @@
 
       if (role === 'researcher') {
         if (app.mode === 'notes') renderActiveNote();
+        else if (app.mode === 'graph') renderBrainGraph();
         else renderCalendar();
       } else if (role === 'pi') {
         switchPiMode(app.piMode);
@@ -1249,7 +1373,7 @@
     }
 
     // =========================================================================
-    // HOME 1: RESEARCHER (NOTES & CALENDAR)
+    // HOME 1: RESEARCHER (NOTES, OBSIDIAN BRAIN GRAPH & CALENDAR)
     // =========================================================================
     function fmtNum(v) {
       if (!Number.isFinite(v)) return '0';
@@ -1271,8 +1395,107 @@
 
     function getProjectBrain(projName) {
       const key = (projName || 'My Research').trim() || 'My Research';
-      if (!app.projectBrains[key]) app.projectBrains[key] = { goal: '', papers: [] };
+      if (!app.projectBrains[key]) app.projectBrains[key] = { goal: '', papers: [], linkedProjects: [] };
+      if (!Array.isArray(app.projectBrains[key].linkedProjects)) app.projectBrains[key].linkedProjects = [];
       return app.projectBrains[key];
+    }
+
+    function areBrainsLinked(projA, projB) {
+      if (!projA || !projB || projA === projB) return false;
+      return getProjectBrain(projA).linkedProjects.includes(projB) || getProjectBrain(projB).linkedProjects.includes(projA);
+    }
+
+    function setBrainsLinked(projA, projB, shouldLink) {
+      if (!projA || !projB || projA === projB) return;
+      const bA = getProjectBrain(projA);
+      const bB = getProjectBrain(projB);
+      if (shouldLink) {
+        if (!bA.linkedProjects.includes(projB)) bA.linkedProjects.push(projB);
+        if (!bB.linkedProjects.includes(projA)) bB.linkedProjects.push(projA);
+      } else {
+        bA.linkedProjects = bA.linkedProjects.filter(x => x !== projB);
+        bB.linkedProjects = bB.linkedProjects.filter(x => x !== projA);
+      }
+    }
+
+    function toggleBrainsLinked(projA, projB) {
+      const next = !areBrainsLinked(projA, projB);
+      setBrainsLinked(projA, projB, next);
+      updateBrainButtonLabel();
+      return next;
+    }
+
+    function extractOutgoingNotes(note) {
+      if (!note) return [];
+      const found = [];
+      const seen = new Set([note.id]);
+      const body = String(note.body || '');
+      const regex = /\[\[([^\]]+)\]\]/g;
+      let m;
+      while ((m = regex.exec(body)) !== null) {
+        const token = m[1].trim().toLowerCase();
+        if (!token) continue;
+        const target = NOTES_DB.find(x => !seen.has(x.id) && (
+          (x.title || '').trim().toLowerCase() === token ||
+          x.id.toLowerCase() === token ||
+          ((x.title || '').trim().length >= 4 && ((x.title || '').trim().toLowerCase().includes(token) || token.includes((x.title || '').trim().toLowerCase())))
+        ));
+        if (target) {
+          seen.add(target.id);
+          found.push(target);
+        }
+      }
+      (note.manualLinks || []).forEach(id => {
+        if (seen.has(id)) return;
+        const target = NOTES_DB.find(x => x.id === id);
+        if (target) { seen.add(target.id); found.push(target); }
+      });
+      return found;
+    }
+
+    function extractBacklinkNotes(note) {
+      if (!note) return [];
+      return NOTES_DB.filter(x => x.id !== note.id && extractOutgoingNotes(x).some(t => t.id === note.id));
+    }
+
+    function linkNoteToTarget(srcNote, targetNote) {
+      if (!srcNote || !targetNote || srcNote.id === targetNote.id) return false;
+      if (extractOutgoingNotes(srcNote).some(t => t.id === targetNote.id)) return false;
+      if (!String(targetNote.title || '').trim()) {
+        targetNote.title = `${targetNote.topic || 'Research'} note`;
+      }
+      const tag = `[[${targetNote.title.trim()}]]`;
+      srcNote.body = (srcNote.body && srcNote.body.trim())
+        ? `${srcNote.body.replace(/\s+$/, '')}\nSee also: ${tag}`
+        : `See also: ${tag}`;
+      if (srcNote.id === app.activeNoteId) {
+        const bodyEl = document.getElementById('note-body');
+        if (bodyEl) bodyEl.value = srcNote.body;
+      }
+      return true;
+    }
+
+    function getConnectedContext(note) {
+      const proj = (note && note.topic) || 'My Research';
+      const brain = getProjectBrain(proj);
+      const allProjects = getAllProjectNames();
+      const linkedProjs = (brain.linkedProjects || []).filter(p => p !== proj && allProjects.includes(p));
+      const outgoing = note ? extractOutgoingNotes(note) : [];
+      const backlinks = note ? extractBacklinkNotes(note) : [];
+      const directCrossNotes = [...outgoing, ...backlinks].filter(x => x.topic && x.topic !== proj);
+      const noteLinkedProjs = Array.from(new Set(directCrossNotes.map(x => x.topic)));
+      const activeBridgeProjs = Array.from(new Set([...linkedProjs, ...noteLinkedProjs]));
+      const unlinkedProjs = allProjects.filter(p => p !== proj && !activeBridgeProjs.includes(p));
+      const seenIds = new Set(directCrossNotes.map(x => x.id));
+      const crossNotes = [...directCrossNotes];
+      activeBridgeProjs.forEach(p => {
+        NOTES_DB.filter(x => x.topic === p && !isNoteBlank(x) && !seenIds.has(x.id)).forEach(x => {
+          seenIds.add(x.id);
+          crossNotes.push(x);
+        });
+      });
+      const crossPapers = activeBridgeProjs.flatMap(p => (getProjectBrain(p).papers || []).map(paper => ({ proj: p, paper })));
+      return { proj, brain, allProjects, linkedProjs, outgoing, backlinks, activeBridgeProjs, unlinkedProjs, crossNotes, crossPapers };
     }
 
     function findPreviousSourceNote(excludeId, projectTopic = null) {
@@ -1303,7 +1526,8 @@
       projects.forEach(p => {
         const active = projects.length === 1 ? true : app.topicFilter === p;
         const shortP = p.length > 15 ? p.slice(0, 14) + '…' : p;
-        html += `<button type="button" data-proj="${p.replace(/"/g, '&quot;')}" aria-pressed="${active ? 'true' : 'false'}" class="proj-pill" title="${p.replace(/"/g, '&quot;')}">${shortP}</button>`;
+        const hasLinks = (getProjectBrain(p).linkedProjects || []).some(lp => projects.includes(lp));
+        html += `<button type="button" data-proj="${p.replace(/"/g, '&quot;')}" aria-pressed="${active ? 'true' : 'false'}" class="proj-pill" title="${p.replace(/"/g, '&quot;')}${hasLinks ? ' (Connected Brain)' : ''}">${shortP}${hasLinks ? ' 🔗' : ''}</button>`;
       });
       html += `<button type="button" id="btn-add-project" class="proj-pill proj-pill-add" title="Create another project folder">+ Project</button>`;
       bar.innerHTML = html;
@@ -1338,7 +1562,7 @@
         return [
           'McCulloch et al. — Liquid-crystalline semiconducting polymers (Nature Mater., vibronic ratio 0.88–0.96)',
           'Spano — Excitonic-vibronic coupling in conjugated polymer aggregates (Acc. Chem. Res.)',
-          'banerji / Reid et al. — Ultrafast polaron dynamics in ordered polymer films (J. Am. Chem. Soc.)'
+          'Banerji / Reid et al. — Ultrafast polaron dynamics in ordered polymer films (J. Am. Chem. Soc.)'
         ];
       }
       if (/perovskite|halide|mapbi3|csfama|solar|photovolt/.test(low)) {
@@ -1358,7 +1582,7 @@
       if (/xrd|crystal|phase|powder|diffract|lattice/.test(low)) {
         return [
           'Cullity & Stock — Elements of X-Ray Diffraction: Scherrer grain size & peak shift benchmarks',
-          ' Langford & Wilson — Scherrer crystallite size accuracy & FWHM broadening (J. Appl. Cryst.)',
+          'Langford & Wilson — Scherrer crystallite size accuracy & FWHM broadening (J. Appl. Cryst.)',
           'Toby — Rietveld & thin-film grazing-incidence XRD standards (Powder Diffr.)'
         ];
       }
@@ -1391,6 +1615,30 @@
       });
     }
 
+    function renderDraftBrainLinks() {
+      const wrap = document.getElementById('pb-links-wrap');
+      const box = document.getElementById('pb-links-pills');
+      if (!wrap || !box) return;
+      const others = getAllProjectNames().filter(p => app.pbMode === 'new' ? true : p !== app.pbOrigName);
+      if (!others.length) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      box.innerHTML = others.map(p => {
+        const active = app.pbDraftLinks.includes(p);
+        return `<button type="button" data-pb-link="${p.replace(/"/g, '&quot;')}" aria-pressed="${active ? 'true' : 'false'}" class="chip">${active ? '🔗 Connected: ' : '+ Connect: '}${p}</button>`;
+      }).join('');
+      box.querySelectorAll('[data-pb-link]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.pbLink;
+          if (app.pbDraftLinks.includes(target)) app.pbDraftLinks = app.pbDraftLinks.filter(x => x !== target);
+          else app.pbDraftLinks.push(target);
+          renderDraftBrainLinks();
+        });
+      });
+    }
+
     function openProjectBrainModal(mode = 'edit') {
       saveCurrentNoteEdits();
       app.pbMode = mode;
@@ -1399,6 +1647,7 @@
       if (mode === 'new') {
         app.pbOrigName = '';
         app.pbDraftPapers = [];
+        app.pbDraftLinks = [];
         document.getElementById('pb-modal-title').textContent = 'New Project (& Optional Brain)';
         document.getElementById('pb-name').value = '';
         document.getElementById('pb-goal').value = '';
@@ -1411,6 +1660,7 @@
         const brain = getProjectBrain(curProj);
         app.pbOrigName = curProj;
         app.pbDraftPapers = [...(brain.papers || [])];
+        app.pbDraftLinks = [...(brain.linkedProjects || [])];
         document.getElementById('pb-modal-title').textContent = `🧠 Project Brain · ${curProj}`;
         document.getElementById('pb-name').value = curProj;
         document.getElementById('pb-goal').value = brain.goal || '';
@@ -1428,6 +1678,7 @@
       }
 
       renderDraftBrainPapers();
+      renderDraftBrainLinks();
       document.getElementById('modal-project-brain').classList.remove('hidden');
       setTimeout(() => document.getElementById(mode === 'new' ? 'pb-name' : 'pb-goal').focus(), 20);
     }
@@ -1450,14 +1701,22 @@
 
       const goal = skipBrain ? '' : document.getElementById('pb-goal').value.trim();
       const papers = skipBrain ? [] : [...app.pbDraftPapers];
+      const linked = skipBrain ? [] : [...app.pbDraftLinks].filter(x => x !== name);
 
       if (app.pbMode === 'edit' && app.pbOrigName && app.pbOrigName !== name) {
         NOTES_DB.forEach(n => { if (n.topic === app.pbOrigName) n.topic = name; });
+        Object.keys(app.projectBrains).forEach(k => {
+          const b = getProjectBrain(k);
+          b.linkedProjects = b.linkedProjects.map(lp => lp === app.pbOrigName ? name : lp);
+        });
         delete app.projectBrains[app.pbOrigName];
         if (app.topicFilter === app.pbOrigName) app.topicFilter = name;
       }
 
-      app.projectBrains[name] = { goal, papers };
+      app.projectBrains[name] = { goal, papers, linkedProjects: [] };
+      getAllProjectNames().forEach(other => {
+        if (other !== name) setBrainsLinked(name, other, linked.includes(other));
+      });
       syncProjectToPiMap(name);
 
       if (app.pbMode === 'new') {
@@ -1472,8 +1731,11 @@
       document.getElementById('modal-project-brain').classList.add('hidden');
       syncTopicFilterOptions();
       renderSidebar();
-      renderActiveNote();
-      notify(app.pbMode === 'new' ? `Created project "${name}" with isolated Brain ✓` : `Updated "${name}" Project Brain ✓`);
+      if (app.mode === 'graph') renderBrainGraph();
+      else renderActiveNote();
+      notify(app.pbMode === 'new'
+        ? `Created project "${name}"${linked.length ? ' (connected to ' + linked.join(', ') + ')' : ''} ✓`
+        : `Updated "${name}" Project Brain${linked.length ? ' · 🔗 ' + linked.join(', ') : ''} ✓`);
     }
 
     function setEmptyWorkspace(enable) {
@@ -1487,7 +1749,8 @@
           pendingRequests: JSON.parse(JSON.stringify(app.pendingRequests)),
           projectBrains: JSON.parse(JSON.stringify(app.projectBrains)),
           topics: JSON.parse(JSON.stringify(app.topics)),
-          links: JSON.parse(JSON.stringify(app.links))
+          links: JSON.parse(JSON.stringify(app.links)),
+          graphPos: JSON.parse(JSON.stringify(app.graphPos))
         };
       }
 
@@ -1498,7 +1761,7 @@
           topic: 'My Research', privateNote: true, failed: false, kind: 'iv',
           file: '', title: '', tags: [], body: '', pts: []
         });
-        app.projectBrains = { 'My Research': { goal: '', papers: [] } };
+        app.projectBrains = { 'My Research': { goal: '', papers: [], linkedProjects: [] } };
         app.calDays.forEach(d => { d.events = []; });
         app.history = [];
         app.piFeed = [];
@@ -1508,6 +1771,8 @@
         app.activeNoteId = NOTES_DB[0].id;
         app.activeBenchAgent = null;
         app.brainstormGoal = '';
+        app.graphPos = {};
+        app.graphSelectedId = null;
       } else {
         const bk = app.demoBackup;
         if (bk) {
@@ -1520,11 +1785,13 @@
           app.projectBrains = JSON.parse(JSON.stringify(bk.projectBrains));
           app.topics = JSON.parse(JSON.stringify(bk.topics));
           app.links = JSON.parse(JSON.stringify(bk.links));
+          app.graphPos = JSON.parse(JSON.stringify(bk.graphPos || {}));
         }
         app.emptyWorkspace = false;
         app.topicFilter = 'all';
         app.activeNoteId = NOTES_DB[0].id;
         app.activeBenchAgent = null;
+        app.graphSelectedId = null;
       }
 
       document.querySelectorAll('#workspace-switch .ws-btn').forEach(b => {
@@ -1537,6 +1804,7 @@
       renderSidebar();
       if (app.role === 'researcher') {
         if (app.mode === 'notes') renderActiveNote();
+        else if (app.mode === 'graph') renderBrainGraph();
         else renderCalendar();
       } else if (app.role === 'pi') {
         switchPiMode(app.piMode);
@@ -1711,29 +1979,56 @@
       notify(`Saved "⭐ ${name}" inside ${n.topic}.`);
     }
 
+    function escH(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
     function switchMode(mode) {
+      if (!['notes', 'graph', 'calendar'].includes(mode)) mode = 'notes';
+      if (app.mode === 'notes' && mode !== 'notes') saveCurrentNoteEdits();
       app.mode = mode;
       document.getElementById('view-notes').classList.toggle('hidden', mode !== 'notes');
+      document.getElementById('view-graph').classList.toggle('hidden', mode !== 'graph');
       document.getElementById('view-calendar').classList.toggle('hidden', mode !== 'calendar');
       document.querySelectorAll('#nav-researcher .seg-btn').forEach(b => {
         b.setAttribute('aria-selected', b.dataset.mode === mode ? 'true' : 'false');
       });
       if (mode === 'notes') renderActiveNote();
+      else if (mode === 'graph') renderBrainGraph();
       else renderCalendar();
+    }
+
+    function jumpToNote(noteId) {
+      const target = NOTES_DB.find(x => x.id === noteId);
+      if (!target) return;
+      if (app.mode === 'notes') saveCurrentNoteEdits();
+      app.activeNoteId = target.id;
+      if (app.topicFilter !== 'all' && app.topicFilter !== target.topic) {
+        app.topicFilter = 'all';
+        syncTopicFilterOptions();
+      }
+      app.activeBenchAgent = null;
+      document.getElementById('wikilink-menu').classList.add('hidden');
+      renderSidebar();
+      if (app.mode !== 'notes') switchMode('notes');
+      else renderActiveNote();
     }
 
     function renderSidebar() {
       const list = document.getElementById('notes-sidebar-list');
       const filtered = NOTES_DB.filter(n => app.topicFilter === 'all' || n.topic === app.topicFilter);
-      list.innerHTML = filtered.map(n => `
-        <button type="button" data-nid="${n.id}" aria-current="${n.id === app.activeNoteId ? 'true' : 'false'}" class="note-item">
-          <div class="note-item-title">${n.title || 'Untitled Note'}</div>
-          <div class="note-item-sub">
-            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${app.topicFilter === 'all' ? (n.topic + ' · ') : ''}${n.shortSub}</span>
-            <span>${n.privateNote ? '🔒' : ''}</span>
-          </div>
-        </button>
-      `).join('');
+      list.innerHTML = filtered.map(n => {
+        const linkCount = extractOutgoingNotes(n).length + extractBacklinkNotes(n).length;
+        return `
+          <button type="button" data-nid="${n.id}" aria-current="${n.id === app.activeNoteId ? 'true' : 'false'}" class="note-item">
+            <div class="note-item-title">${escH(n.title || 'Untitled Note')}</div>
+            <div class="note-item-sub">
+              <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${app.topicFilter === 'all' ? (escH(n.topic) + ' · ') : ''}${escH(n.shortSub)}</span>
+              <span>${linkCount ? '🔗 ' : ''}${n.privateNote ? '🔒' : ''}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
 
       list.querySelectorAll('[data-nid]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1750,11 +2045,145 @@
       const btn = document.getElementById('btn-open-brain');
       if (!btn) return;
       const n = currentNote();
-      const brain = getProjectBrain(n ? n.topic : 'My Research');
+      const proj = n ? n.topic : 'My Research';
+      const brain = getProjectBrain(proj);
       const pCount = (brain.papers || []).length;
-      if (pCount > 0) btn.textContent = `🧠 Brain (${pCount})`;
+      const allP = getAllProjectNames();
+      const lCount = (brain.linkedProjects || []).filter(lp => lp !== proj && allP.includes(lp)).length;
+      const linkSuffix = lCount > 0 ? ` · 🔗${lCount}` : '';
+      if (pCount > 0) btn.textContent = `🧠 Brain (${pCount}${linkSuffix})`;
+      else if (lCount > 0) btn.textContent = `🧠 Brain (🔗${lCount})`;
       else if ((brain.goal || '').trim()) btn.textContent = '🧠 Brain ✓';
       else btn.textContent = '🧠 Set Brain';
+    }
+
+    function renderNoteConnections() {
+      const bar = document.getElementById('note-connections-bar');
+      if (!bar) return;
+      const n = currentNote();
+      if (!n) { bar.classList.add('hidden'); return; }
+      const ctx = getConnectedContext(n);
+      if (!ctx.outgoing.length && !ctx.backlinks.length && !ctx.linkedProjs.length) {
+        bar.classList.add('hidden');
+        bar.innerHTML = '';
+        return;
+      }
+      bar.classList.remove('hidden');
+      let html = `<span style="font-weight:600;">Connections:</span>`;
+      ctx.outgoing.forEach(t => {
+        const cross = t.topic && t.topic !== n.topic;
+        const label = (cross ? `${t.topic}: ` : '') + (t.title || 'Untitled Note');
+        html += `<button type="button" data-jump-note="${t.id}" class="conn-pill ${cross ? 'cross-conn' : ''}" title="Outgoing [[wiki-link]] — click to open">↗ ${escH(label)}</button>`;
+      });
+      ctx.backlinks.forEach(b => {
+        const cross = b.topic && b.topic !== n.topic;
+        const label = (cross ? `${b.topic}: ` : '') + (b.title || 'Untitled Note');
+        html += `<button type="button" data-jump-note="${b.id}" class="conn-pill ${cross ? 'cross-conn' : ''}" title="Backlink (referenced by this note) — click to open">↙ ${escH(label)}</button>`;
+      });
+      ctx.linkedProjs.forEach(lp => {
+        html += `<button type="button" data-open-graph="1" class="conn-pill cross-conn" title="Connected Project Brain — inspect in Graph">🔗 Brain: ${escH(lp)}</button>`;
+      });
+      html += `<button type="button" data-open-graph="1" class="text-btn primary-link" style="margin-left:auto;">🕸️ Graph</button>`;
+      bar.innerHTML = html;
+
+      bar.querySelectorAll('[data-jump-note]').forEach(btn => {
+        btn.addEventListener('click', () => jumpToNote(btn.dataset.jumpNote));
+      });
+      bar.querySelectorAll('[data-open-graph]').forEach(btn => {
+        btn.addEventListener('click', () => switchMode('graph'));
+      });
+    }
+
+    function renderWikiLinkList(query = '') {
+      const list = document.getElementById('wl-notes-list');
+      if (!list) return;
+      const n = currentNote();
+      const q = (query || '').trim().toLowerCase();
+      const candidates = NOTES_DB.filter(x => (!n || x.id !== n.id) && (
+        !q ||
+        (x.title || '').toLowerCase().includes(q) ||
+        (x.topic || '').toLowerCase().includes(q) ||
+        (x.tags || []).some(t => t.toLowerCase().includes(q))
+      ));
+
+      let html = candidates.map(x => {
+        const cross = n && x.topic !== n.topic;
+        return `
+          <button type="button" data-wl-pick="${x.id}" class="wl-item">
+            <div style="font-weight:600; font-size:12px; color:var(--fg);">${escH(x.title || 'Untitled Note')}</div>
+            <div style="font-size:11px; color:${cross ? 'var(--primary)' : 'var(--muted)'};">${cross ? '🔗 Cross-project · ' : ''}${escH(x.topic || 'My Research')} · ${escH(x.shortSub || '')}</div>
+          </button>
+        `;
+      }).join('');
+
+      const newTitle = (query || '').trim() || 'Connected follow-up note';
+      html += `
+        <button type="button" id="btn-wl-create-linked" class="wl-item" style="border-top:1px solid var(--line); margin-top:2px;">
+          <div style="font-weight:600; font-size:12px; color:var(--primary);">+ Create &amp; [[Link]] "${escH(newTitle)}"</div>
+          <div style="font-size:11px; color:var(--muted);">Creates a linked note and connects both in the Brain Graph</div>
+        </button>
+      `;
+      list.innerHTML = html;
+
+      list.querySelectorAll('[data-wl-pick]').forEach(btn => {
+        btn.addEventListener('click', () => insertWikiLinkTarget(btn.dataset.wlPick));
+      });
+      const createBtn = document.getElementById('btn-wl-create-linked');
+      if (createBtn) {
+        createBtn.addEventListener('click', () => {
+          const cur = currentNote();
+          const id = 'n-' + Date.now();
+          const created = {
+            id, dateLabel: 'Just now', shortSub: 'Linked note',
+            topic: cur ? cur.topic : 'My Research', privateNote: true, failed: false,
+            kind: 'iv', file: '', title: newTitle, tags: [], body: '', pts: []
+          };
+          NOTES_DB.unshift(created);
+          insertWikiLinkTarget(id);
+        });
+      }
+    }
+
+    function openWikiLinkMenu(query = '', bracketPos = -1, focusSearch = true) {
+      const menu = document.getElementById('wikilink-menu');
+      const inp = document.getElementById('wl-search-input');
+      if (!menu || !inp) return;
+      app.wlBracketPos = bracketPos;
+      inp.value = query;
+      renderWikiLinkList(query);
+      menu.classList.remove('hidden');
+      if (focusSearch) setTimeout(() => inp.focus(), 10);
+    }
+
+    function insertWikiLinkTarget(targetId) {
+      const n = currentNote();
+      const target = NOTES_DB.find(x => x.id === targetId);
+      const bodyEl = document.getElementById('note-body');
+      const menu = document.getElementById('wikilink-menu');
+      if (!n || !target || !bodyEl) return;
+      if (!String(target.title || '').trim()) target.title = `${target.topic || 'Research'} note`;
+      const token = `[[${target.title.trim()}]]`;
+
+      const val = bodyEl.value;
+      if (app.wlBracketPos >= 0 && app.wlBracketPos <= bodyEl.selectionStart && val.slice(app.wlBracketPos, app.wlBracketPos + 2) === '[[') {
+        const before = val.slice(0, app.wlBracketPos);
+        const after = val.slice(bodyEl.selectionStart);
+        bodyEl.value = before + token + after;
+        const caret = (before + token).length;
+        bodyEl.focus();
+        bodyEl.setSelectionRange(caret, caret);
+      } else {
+        bodyEl.value = val.trim() ? `${val.replace(/\s+$/, '')}\nSee also: ${token}` : `See also: ${token}`;
+        bodyEl.focus();
+      }
+
+      app.wlBracketPos = -1;
+      if (menu) menu.classList.add('hidden');
+      saveCurrentNoteEdits();
+      renderSidebar();
+      renderNoteConnections();
+      if (app.activeBenchAgent) renderBenchAgentCard();
+      notify(`Linked ${token}${target.topic !== n.topic ? ' across projects (' + target.topic + ')' : ''} ✓`);
     }
 
     function saveCurrentNoteEdits() {
@@ -1771,6 +2200,7 @@
         n.shortSub = isNoteBlank(n) ? 'Blank note' : (n.shortSub === 'Blank note' ? 'Draft note' : n.shortSub);
       }
       updateBrainButtonLabel();
+      renderNoteConnections();
       renderDockChips();
     }
 
@@ -1799,6 +2229,7 @@
         document.getElementById('fig-file-name').textContent = n.file;
         updatePlot();
       }
+      renderNoteConnections();
       renderDockChips();
       renderBenchAgentCard();
     }
@@ -1936,8 +2367,8 @@
         ${dots}
         <text x="${padL - 6}" y="${padT + 10}" text-anchor="end" font-size="11.5" fill="var(--muted)">${fmtNum(maxY)}</text>
         <text x="${padL - 6}" y="${H - padB}" text-anchor="end" font-size="11.5" fill="var(--muted)">${fmtNum(minY)}</text>
-        <text x="14" y="${(padT + H - padB) / 2}" text-anchor="middle" font-size="12" fill="var(--muted)" transform="rotate(-90 14 ${(padT + H - padB) / 2})">${yName}</text>
-        <text x="${(padL + W - padR) / 2}" y="${H - 7}" text-anchor="middle" font-size="12" fill="var(--muted)">${xName}</text>
+        <text x="14" y="${(padT + H - padB) / 2}" text-anchor="middle" font-size="12" fill="var(--muted)" transform="rotate(-90 14 ${(padT + H - padB) / 2})">${escH(yName)}</text>
+        <text x="${(padL + W - padR) / 2}" y="${H - 7}" text-anchor="middle" font-size="12" fill="var(--muted)">${escH(xName)}</text>
       `;
 
       svg.querySelectorAll('circle[data-i]').forEach(c => {
@@ -1988,6 +2419,54 @@
       };
     }
 
+    function buildCrossBrainFooterHtml(mode, n, ctx) {
+      if (!ctx) return '';
+      if (ctx.activeBridgeProjs.length > 0) {
+        const partner = ctx.activeBridgeProjs[0];
+        if (mode === 'explain') {
+          const cn = ctx.crossNotes[0];
+          if (cn) {
+            const pairStr = (ctx.proj + ' ' + cn.topic).toLowerCase();
+            const insight = (/hfo2/.test(pairStr) && /polymer/.test(pairStr))
+              ? `Slow 2 °C/min thermal ordering that suppressed micro-cracks &amp; trap leakage in <em>HfO2 Films</em> parallels ordered vibronic packing (0.94) in <strong>${escH(cn.title || cn.topic)}</strong>.`
+              : `Connected across <strong>${escH(cn.topic)}</strong> (<em>${escH(cn.title || cn.file || cn.topic)}</em>${(cn.tags && cn.tags.length) ? ' · ' + escH(cn.tags.slice(0, 2).join(', ')) : ''}).`;
+            return `<div style="padding-top:5px; border-top:1px dashed var(--primary-border); font-size:12px;"><strong>🔗 Cross-Brain (${escH(ctx.proj)} ⇄ ${escH(cn.topic)}):</strong> ${insight} <button type="button" data-jump-note="${cn.id}" class="text-btn primary-link">Open note →</button></div>`;
+          }
+          const pBrain = getProjectBrain(partner);
+          return `<div style="padding-top:5px; border-top:1px dashed var(--primary-border); font-size:12px;"><strong>🔗 Connected Brain (${escH(partner)}):</strong> ${pBrain.goal ? escH(pBrain.goal) : 'Linked for cross-project synthesis in the Brain Graph.'} <button type="button" data-open-graph="1" class="text-btn primary-link">🕸️ Graph →</button></div>`;
+        }
+        if (mode === 'papers' && ctx.crossPapers.length > 0) {
+          return `<div style="padding-top:5px; border-top:1px dashed var(--primary-border); font-size:12px;"><strong>🔗 Connected Brain Papers (${escH(ctx.activeBridgeProjs.join(', '))}):</strong> Also cross-checking <em>${escH(ctx.crossPapers.slice(0, 2).map(x => x.paper).join(' · '))}</em>.</div>`;
+        }
+        return '';
+      }
+      if ((mode === 'explain' || mode === 'papers') && ctx.unlinkedProjs.length > 0) {
+        const cand = ctx.unlinkedProjs[0];
+        return `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-top:4px; border-top:1px dashed var(--primary-border); font-size:11.5px; color:var(--muted);"><span>Isolated to <strong>${escH(ctx.proj)}</strong></span><button type="button" data-quick-bridge="${escH(cand)}" class="text-btn primary-link">🔗 Connect ${escH(cand)} Brain</button><span>·</span><button type="button" data-open-graph="1" class="text-btn primary-link">🕸️ Brain Graph</button></div>`;
+      }
+      return '';
+    }
+
+    function wireCrossBrainCardActions(container, proj) {
+      if (!container) return;
+      container.querySelectorAll('[data-quick-bridge]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.quickBridge;
+          toggleBrainsLinked(proj, target);
+          syncTopicFilterOptions();
+          renderNoteConnections();
+          renderBenchAgentCard();
+          notify(`Connected "${proj}" ⇄ "${target}" Brains ✓`);
+        });
+      });
+      container.querySelectorAll('[data-jump-note]').forEach(btn => {
+        btn.addEventListener('click', () => jumpToNote(btn.dataset.jumpNote));
+      });
+      container.querySelectorAll('[data-open-graph]').forEach(btn => {
+        btn.addEventListener('click', () => switchMode('graph'));
+      });
+    }
+
     function renderBenchAgentCard() {
       const box = document.getElementById('bench-agent-card');
       const closeBtn = document.getElementById('btn-close-agent-card');
@@ -2011,18 +2490,24 @@
       if (!mode) { box.classList.add('hidden'); closeBtn.classList.add('hidden'); return; }
       box.classList.remove('hidden'); closeBtn.classList.remove('hidden');
 
-      const proj = (n && n.topic) || 'My Research';
-      const brain = getProjectBrain(proj);
+      const ctx = getConnectedContext(n);
+      const proj = ctx.proj;
+      const brain = ctx.brain;
 
       if (mode === 'brainstorm') {
         if (!app.brainstormGoal) {
           const goalChip = (brain.goal || '').trim()
-            ? `<button type="button" data-bsexample="${brain.goal.replace(/"/g, '&quot;')}" class="chip" style="border-color:var(--primary); color:var(--primary);">🎯 Project Goal: ${brain.goal.length > 42 ? brain.goal.slice(0, 41) + '…' : brain.goal}</button>`
+            ? `<button type="button" data-bsexample="${escH(brain.goal)}" class="chip" style="border-color:var(--primary); color:var(--primary);">🎯 Project Goal: ${escH(brain.goal.length > 42 ? brain.goal.slice(0, 41) + '…' : brain.goal)}</button>`
+            : '';
+          const crossPartner = ctx.activeBridgeProjs[0];
+          const crossChip = crossPartner
+            ? `<button type="button" data-bsexample="${escH(`Transfer slow 2 °C/min thermal ordering protocol across ${proj} and ${crossPartner}`)}" class="chip" style="border-color:var(--primary); color:var(--primary);">🔗 Cross-Brain: ${escH(proj)} ⇄ ${escH(crossPartner)}</button>`
             : '';
           box.innerHTML = `
-            <div><strong>💡 Day-0 Brainstorm (${proj} Brain):</strong> What idea, anomaly, or variable do you want to test? Type below — or tap a prompt:</div>
+            <div><strong>💡 Day-0 Brainstorm (${escH(proj)}${crossPartner ? ' + 🔗 ' + escH(crossPartner) : ''} Brain):</strong> What idea, anomaly, or variable do you want to test? Type below — or tap a prompt:</div>
             <div style="display:flex; flex-wrap:wrap; gap:6px;">
               ${goalChip}
+              ${crossChip}
               <button type="button" data-bsexample="Compare N2 vs O2 slow annealing on shallow trap leakage" class="chip">N₂ vs. O₂ annealing on trap leakage</button>
               <button type="button" data-bsexample="Spin-coating speed &amp; solvent effect on polymer vibronic ratio" class="chip">Solvent / spin-speed vs. vibronic ratio</button>
             </div>
@@ -2048,15 +2533,15 @@
         };
 
         box.innerHTML = `
-          <div><strong>Proposed 3-Step Plan (${plan.shortTitle}):</strong></div>
+          <div><strong>Proposed 3-Step Plan (${escH(plan.shortTitle)}):</strong></div>
           <div style="display:flex; flex-direction:column; gap:3px; color:var(--fg);">
-            <div>1. ${plan.steps[0]}</div>
-            <div>2. ${plan.steps[1]}</div>
-            <div>3. ${plan.steps[2]}</div>
+            <div>1. ${escH(plan.steps[0])}</div>
+            <div>2. ${escH(plan.steps[1])}</div>
+            <div>3. ${escH(plan.steps[2])}</div>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:6px; padding-top:2px;">
             <button id="btn-insert-plan-note" type="button" class="btn btn-primary">Insert Plan into Note</button>
-            <button id="btn-book-plan-cal" type="button" class="btn" style="background:var(--card);">+ Book Setups on Calendar (${plan.setup1} &amp; ${plan.setup2})</button>
+            <button id="btn-book-plan-cal" type="button" class="btn" style="background:var(--card);">+ Book Setups on Calendar (${escH(plan.setup1)} &amp; ${escH(plan.setup2)})</button>
           </div>
         `;
         document.getElementById('btn-insert-plan-note').addEventListener('click', () => {
@@ -2081,22 +2566,26 @@
       }
 
       markTry('r_fit');
+      const crossFooter = buildCrossBrainFooterHtml(mode, n, ctx);
 
       const renderProjectPaperCard = () => {
         if (brain.papers && brain.papers.length) {
           if (/polymer/i.test(proj)) {
-            box.innerHTML = `<div><strong>${proj} Brain (${brain.papers.length} Papers):</strong> Your vibronic ratio <strong>0.94</strong> sits squarely inside <em>${brain.papers[0]}</em> and aligns with <em>${brain.papers[1] || 'saved aggregate benchmarks'}</em>.</div>`;
+            box.innerHTML = `<div><strong>${escH(proj)} Brain (${brain.papers.length} Papers):</strong> Your vibronic ratio <strong>0.94</strong> sits squarely inside <em>${escH(brain.papers[0])}</em> and aligns with <em>${escH(brain.papers[1] || 'saved aggregate benchmarks')}</em>.</div>${crossFooter}`;
           } else if (/hfo2/i.test(proj) && !(n.customMeta && n.customMeta.isCustom)) {
-            box.innerHTML = `<div><strong>${proj} Brain (${brain.papers.length} Papers):</strong> Your <strong>k = 18.4</strong> and <strong>0.68 eV barrier</strong> match <em>${brain.papers[0]}</em> and <em>${brain.papers[1] || 'Park et al.'}</em>.</div>`;
+            box.innerHTML = `<div><strong>${escH(proj)} Brain (${brain.papers.length} Papers):</strong> Your <strong>k = 18.4</strong> and <strong>0.68 eV barrier</strong> match <em>${escH(brain.papers[0])}</em> and <em>${escH(brain.papers[1] || 'Park et al.')}</em>.</div>${crossFooter}`;
           } else {
-            box.innerHTML = `<div><strong>${proj} Brain (${brain.papers.length} Papers):</strong> Comparing <code>${n.file || n.title || proj}</code> against isolated project references: <em>${brain.papers.slice(0, 2).join(' · ')}</em>.</div>`;
+            box.innerHTML = `<div><strong>${escH(proj)} Brain (${brain.papers.length} Papers):</strong> Comparing <code>${escH(n.file || n.title || proj)}</code> against project references: <em>${escH(brain.papers.slice(0, 2).join(' · '))}</em>.</div>${crossFooter}`;
           }
+          wireCrossBrainCardActions(box, proj);
         } else {
           box.innerHTML = `
-            <div><strong>No Papers in "${proj}" Brain Yet:</strong> Add 1–3 benchmark papers (or auto-find from your 1-line project goal) so comparisons stay isolated to <strong>${proj}</strong>.</div>
-            <div><button id="btn-open-brain-inline" type="button" class="btn btn-primary">Open 🧠 ${proj} Brain</button></div>
+            <div><strong>No Papers in "${escH(proj)}" Brain Yet:</strong> Add 1–3 benchmark papers (or auto-find from your 1-line goal) — or connect another Project Brain.</div>
+            <div><button id="btn-open-brain-inline" type="button" class="btn btn-primary">Open 🧠 ${escH(proj)} Brain</button></div>
+            ${crossFooter}
           `;
           document.getElementById('btn-open-brain-inline').addEventListener('click', () => openProjectBrainModal('edit'));
+          wireCrossBrainCardActions(box, proj);
         }
       };
 
@@ -2111,7 +2600,7 @@
 
         if (mode === 'suggest') {
           box.innerHTML = `
-            <div><strong>Best Match on ${n.file}: ${best.name} (${(best.r2 * 100).toFixed(1)}% R² vs. ${(runner.r2 * 100).toFixed(1)}% ${runner.name}):</strong> Evaluated across ${n.pts.length} raw readings.</div>
+            <div><strong>Best Match on ${escH(n.file)}: ${best.name} (${(best.r2 * 100).toFixed(1)}% R² vs. ${(runner.r2 * 100).toFixed(1)}% ${runner.name}):</strong> Evaluated across ${n.pts.length} raw readings.</div>
             <div><button id="btn-apply-fit" type="button" class="btn btn-primary">Apply ${best.name}</button></div>
           `;
           document.getElementById('btn-apply-fit').addEventListener('click', () => {
@@ -2122,15 +2611,16 @@
           if (prev && prev.pts && prev.pts.length) {
             const maxNow = Math.max(...n.pts.map(p => Math.abs(p[1]))), maxPrev = Math.max(...prev.pts.map(p => Math.abs(p[1])));
             const ratio = maxPrev > 0 ? (maxNow / maxPrev).toFixed(2) + '×' : 'new scale';
-            box.innerHTML = `<div><strong>Vs. "${prev.title || prev.file}" (${proj}):</strong> Peak magnitude shifted by <strong>${ratio}</strong> (${fmtNum(maxPrev)} → ${fmtNum(maxNow)}) across ${n.pts.length} readings.</div>`;
+            box.innerHTML = `<div><strong>Vs. "${escH(prev.title || prev.file)}" (${escH(proj)}):</strong> Peak magnitude shifted by <strong>${ratio}</strong> (${fmtNum(maxPrev)} → ${fmtNum(maxNow)}) across ${n.pts.length} readings.</div>${crossFooter}`;
           } else {
-            box.innerHTML = `<div><strong>Baseline Run in "${proj}":</strong> ${n.pts.length} points spanning X = ${fmtNum(n.pts[0][0])} → ${fmtNum(n.pts[n.pts.length - 1][0])}. Click <strong>+ New Note → ↻ Repeat Last Run</strong> next to compare inside ${proj}.</div>`;
+            box.innerHTML = `<div><strong>Baseline Run in "${escH(proj)}":</strong> ${n.pts.length} points spanning X = ${fmtNum(n.pts[0][0])} → ${fmtNum(n.pts[n.pts.length - 1][0])}. Click <strong>+ New Note → ↻ Repeat Last Run</strong> next to compare inside ${escH(proj)}.</div>${crossFooter}`;
           }
+          wireCrossBrainCardActions(box, proj);
         } else if (mode === 'papers') {
           renderProjectPaperCard();
         } else if (mode === 'next') {
           box.innerHTML = `
-            <div><strong>Suggested Next Step (${proj}):</strong>${brain.goal ? ' Grounded in goal ("' + (brain.goal.length > 55 ? brain.goal.slice(0, 54) + '…' : brain.goal) + '"):' : ''} Run a confirmation repeat varying 1 control parameter (${(best.r2 * 100).toFixed(1)}% fit).</div>
+            <div><strong>Suggested Next Step (${escH(proj)}):</strong>${brain.goal ? ' Grounded in goal ("' + escH(brain.goal.length > 55 ? brain.goal.slice(0, 54) + '…' : brain.goal) + '"):' : ''} Run a confirmation repeat varying 1 control parameter (${(best.r2 * 100).toFixed(1)}% fit).</div>
             <div><button id="btn-add-next-cal" type="button" class="btn btn-primary">+ Schedule Repeat on Tuesday</button></div>
           `;
           document.getElementById('btn-add-next-cal').addEventListener('click', () => {
@@ -2147,13 +2637,14 @@
       if (!hasPts) {
         if (mode === 'explain') {
           const prev = findPreviousSourceNote(n ? n.id : '', proj);
-          box.innerHTML = prev
-            ? `<div><strong>Vs. "${prev.title || proj}" (Isolated to ${proj}):</strong> Carrying forward setup (${(prev.tags || []).join(', ') || proj}). Attach today's <code>.csv</code> / <code>.xy</code> file once measured to compare curves.</div>`
-            : `<div><strong>First Note in "${proj}":</strong> Other projects are kept separate. Write an observation or attach a raw file via <strong>+</strong> to build ${proj}'s baseline memory.</div>`;
+          box.innerHTML = (prev
+            ? `<div><strong>Vs. "${escH(prev.title || proj)}" (${escH(proj)}):</strong> Carrying forward setup (${escH((prev.tags || []).join(', ') || proj)}). Attach today's <code>.csv</code> / <code>.xy</code> file once measured to compare curves.</div>`
+            : `<div><strong>First Note in "${escH(proj)}":</strong> Write an observation, type <code>[[</code> to link another note, or attach a raw file via <strong>+</strong>.</div>`) + crossFooter;
+          wireCrossBrainCardActions(box, proj);
         } else if (mode === 'next') {
           const titleText = (n && n.title.trim()) || proj || 'Planned measurement';
           box.innerHTML = `
-            <div><strong>Schedule Bench Slot (${proj}):</strong> Book an open setup on Tuesday morning for <strong>${titleText}</strong>?</div>
+            <div><strong>Schedule Bench Slot (${escH(proj)}):</strong> Book an open setup on Tuesday morning for <strong>${escH(titleText)}</strong>?</div>
             <div><button id="btn-add-next-cal" type="button" class="btn btn-primary">+ Book Tuesday 10:00 Slot</button></div>
           `;
           document.getElementById('btn-add-next-cal').addEventListener('click', () => {
@@ -2170,12 +2661,13 @@
         if (mode === 'suggest') {
           box.innerHTML = `<div><strong>Vibronic Envelope Stability Fit (98.9% match):</strong> Ordered A₀-₀ / A₀-₁ ratio = <strong>0.94</strong> across PBTTT-C14 quartz film.</div>`;
         } else if (mode === 'explain') {
-          box.innerHTML = `<div><strong>Vs. Past "${proj}" Notes:</strong> Vibronic ratio 0.94 is consistent across spin-coated quartz substrates (0 cross-talk with HfO2 notes).</div>`;
+          box.innerHTML = `<div><strong>Vs. Past "${escH(proj)}" Notes:</strong> Vibronic ratio 0.94 is consistent across spin-coated quartz substrates.</div>${crossFooter}`;
+          wireCrossBrainCardActions(box, proj);
         } else if (mode === 'papers') {
           renderProjectPaperCard();
         } else if (mode === 'next') {
           box.innerHTML = `
-            <div><strong>Next Step (${proj}):</strong> Run 532 nm pump-probe fluence check in Optics Room Wednesday morning to measure polaron decay lifetime.</div>
+            <div><strong>Next Step (${escH(proj)}):</strong> Run 532 nm pump-probe fluence check in Optics Room Wednesday morning to measure polaron decay lifetime.</div>
             <div><button id="btn-add-next-cal" type="button" class="btn btn-primary">+ Add Pump-Probe to Calendar</button></div>
           `;
           document.getElementById('btn-add-next-cal').addEventListener('click', () => {
@@ -2198,14 +2690,15 @@
         });
       } else if (mode === 'explain') {
         const prev = findPreviousSourceNote(n.id, proj);
-        box.innerHTML = prev && /hfo2/i.test(proj)
-          ? `<div><strong>Vs. Past "${proj}" Notes:</strong> Leakage at +2V is <strong>38× lower</strong> than Friday's cracked 500 °C note — slow 2 °C/min heating prevented thermal-shock pinholes.</div>`
-          : `<div><strong>Baseline Run in "${proj}":</strong> Sample curve attached. Create a second note in <strong>${proj}</strong> to compare parameter shifts inside this project.</div>`;
+        box.innerHTML = (prev && /hfo2/i.test(proj)
+          ? `<div><strong>Vs. Past "${escH(proj)}" Notes:</strong> Leakage at +2V is <strong>38× lower</strong> than Friday's cracked 500 °C note — slow 2 °C/min heating prevented thermal-shock pinholes.</div>`
+          : `<div><strong>Baseline Run in "${escH(proj)}":</strong> Sample curve attached. Create a second note in <strong>${escH(proj)}</strong> to compare parameter shifts inside this project.</div>`) + crossFooter;
+        wireCrossBrainCardActions(box, proj);
       } else if (mode === 'papers') {
         renderProjectPaperCard();
       } else if (mode === 'next') {
         box.innerHTML = `
-          <div><strong>Next Step (${proj}):</strong> Run a 25–120 °C warm-stage sweep Tuesday morning to confirm barrier stability before Wednesday's XRD slot.</div>
+          <div><strong>Next Step (${escH(proj)}):</strong> Run a 25–120 °C warm-stage sweep Tuesday morning to confirm barrier stability before Wednesday's XRD slot.</div>
           <div><button id="btn-add-next-cal" type="button" class="btn btn-primary">+ Add to Tuesday Calendar</button></div>
         `;
         document.getElementById('btn-add-next-cal').addEventListener('click', () => {
@@ -2215,6 +2708,571 @@
           }
           switchMode('calendar');
           notify('Added Tuesday 10:00 run to Calendar.');
+        });
+      }
+    }
+
+    // =========================================================================
+    // VIEW 1B: OBSIDIAN-STYLE RESEARCH BRAIN GRAPH (NODES, BRIDGES & AGENT)
+    // =========================================================================
+    const PROJ_COLORS = ['var(--primary)', 'hsl(258, 58%, 55%)', 'var(--success)', 'var(--warning)'];
+
+    function detectSharedConcepts() {
+      const rules = [
+        { id: 'c:thermal', label: '#Thermal Ordering', re: /°c|degc|\banneal|ramp|heated|baked|liquid-crystalline|cooling/i },
+        { id: 'c:traps', label: '#Trap & Polaron States', re: /trap|leak|barrier|polaron|vibronic|exciton|pinhole|frenkel|spano/i },
+        { id: 'c:thinfilm', label: '#Thin-Film / Substrate', re: /film|\bnm\b|quartz|spin|sol-gel|pad|amorphous/i },
+        { id: 'c:elec', label: '#Keithley / LCR', re: /keithley|lcr|capacitance|k\s*=\s*18|dielectric|dark current/i },
+        { id: 'c:optics', label: '#UV-Vis / Pump-Probe', re: /uv-vis|uvvis|pump-probe|optics|532\s*nm|absorption/i },
+        { id: 'c:xrd', label: '#Shared XRD / Phase', re: /\bxrd\b|phase|crystal|grain|crack/i }
+      ];
+      const results = [];
+      rules.forEach(rule => {
+        const matchedNotes = [];
+        const matchedProjs = new Set();
+        NOTES_DB.forEach(n => {
+          if (isNoteBlank(n) && NOTES_DB.length > 1) return;
+          const brain = getProjectBrain(n.topic);
+          const blob = [n.title, n.body, n.file, ...(n.tags || []), brain.goal, ...(brain.papers || [])].join(' ');
+          if (rule.re.test(blob)) {
+            matchedNotes.push(n);
+            if (n.topic) matchedProjs.add(n.topic);
+          }
+        });
+        if (matchedNotes.length >= 2 || matchedProjs.size >= 2) {
+          results.push({
+            id: rule.id,
+            label: rule.label,
+            noteIds: matchedNotes.map(n => n.id),
+            projs: Array.from(matchedProjs),
+            isCrossBridge: matchedProjs.size >= 2
+          });
+        }
+      });
+      return results;
+    }
+
+    function buildBrainGraphData() {
+      const W = 840, H = 370;
+      const projects = getAllProjectNames();
+      const projColorMap = {};
+      projects.forEach((p, idx) => { projColorMap[p] = PROJ_COLORS[idx % PROJ_COLORS.length]; });
+
+      const nodes = [];
+      const edges = [];
+
+      // 1. Project Brain Hub Nodes
+      projects.forEach((p, idx) => {
+        const id = 'p:' + p;
+        const defX = projects.length === 1 ? W / 2 : (190 + (idx * ((W - 380) / Math.max(1, projects.length - 1))));
+        const defY = projects.length <= 2 ? 182 : (idx % 2 === 0 ? 162 : 208);
+        const pos = app.graphPos[id] || { x: defX, y: defY };
+        app.graphPos[id] = pos;
+        const brain = getProjectBrain(p);
+        nodes.push({
+          id, kind: 'project', label: p, proj: p,
+          color: projColorMap[p], r: 21, x: pos.x, y: pos.y,
+          sub: `${NOTES_DB.filter(n => n.topic === p).length} notes · ${(brain.papers || []).length} papers`
+        });
+      });
+
+      // Cross-Project Brain Bridge Edges
+      for (let i = 0; i < projects.length; i++) {
+        for (let j = i + 1; j < projects.length; j++) {
+          if (areBrainsLinked(projects[i], projects[j])) {
+            edges.push({ from: 'p:' + projects[i], to: 'p:' + projects[j], kind: 'brain-bridge' });
+          }
+        }
+      }
+
+      // 2. Note Nodes
+      projects.forEach((p, pIdx) => {
+        const hub = nodes.find(x => x.id === 'p:' + p);
+        const pNotes = NOTES_DB.filter(n => (n.topic || 'My Research') === p);
+        pNotes.forEach((n, nIdx) => {
+          const id = 'n:' + n.id;
+          const baseAngle = (projects.length === 1)
+            ? (-Math.PI / 2 + (nIdx * (2 * Math.PI / Math.max(1, pNotes.length))))
+            : (pIdx === 0 ? (Math.PI * 0.68 + nIdx * 0.56) : (-Math.PI * 0.32 + nIdx * 0.58));
+          const dist = 92 + (nIdx % 2) * 18;
+          const defX = Math.max(58, Math.min(W - 58, hub.x + Math.cos(baseAngle) * dist));
+          const defY = Math.max(44, Math.min(H - 42, hub.y + Math.sin(baseAngle) * dist));
+          const pos = app.graphPos[id] || { x: defX, y: defY };
+          app.graphPos[id] = pos;
+          const rawTitle = (n.title || 'Untitled Note').trim();
+          nodes.push({
+            id, kind: 'note', noteId: n.id, proj: p,
+            label: rawTitle.length > 25 ? rawTitle.slice(0, 24) + '…' : rawTitle,
+            fullTitle: rawTitle,
+            color: n.failed ? 'var(--warning)' : projColorMap[p],
+            isActive: n.id === app.activeNoteId,
+            r: 12, x: pos.x, y: pos.y,
+            sub: `${p} · ${n.shortSub || n.dateLabel}`
+          });
+          edges.push({ from: 'p:' + p, to: id, kind: 'belongs' });
+        });
+      });
+
+      // Note-to-Note [[Wiki-Link]] Edges
+      const wlSeen = new Set();
+      NOTES_DB.forEach(n => {
+        extractOutgoingNotes(n).forEach(target => {
+          const key = [n.id, target.id].sort().join('--');
+          if (wlSeen.has(key)) return;
+          wlSeen.add(key);
+          edges.push({
+            from: 'n:' + n.id, to: 'n:' + target.id,
+            kind: 'wikilink', isCross: n.topic !== target.topic
+          });
+        });
+      });
+
+      // 3. Shared Setups & Scientific Concept Bridge Nodes
+      if (app.graphFilter === 'all' || app.graphFilter === 'bridges') {
+        const concepts = detectSharedConcepts();
+        concepts.forEach((c, cIdx) => {
+          const defX = W / 2 + ((cIdx % 2 === 0 ? -1 : 1) * (c.isCrossBridge ? 22 : 70));
+          const defY = 58 + cIdx * Math.min(62, (H - 110) / Math.max(1, concepts.length));
+          const pos = app.graphPos[c.id] || { x: defX, y: Math.min(H - 40, defY) };
+          app.graphPos[c.id] = pos;
+          nodes.push({
+            id: c.id, kind: 'concept', label: c.label,
+            isCrossBridge: c.isCrossBridge,
+            projs: c.projs, noteIds: c.noteIds,
+            color: c.isCrossBridge ? 'var(--success)' : 'var(--muted)',
+            r: c.isCrossBridge ? 9.5 : 8, x: pos.x, y: pos.y,
+            sub: c.isCrossBridge ? `Cross-project bridge (${c.projs.join(' ⇄ ')})` : `Shared across ${c.noteIds.length} notes`
+          });
+          c.noteIds.forEach(nid => {
+            if (nodes.some(nd => nd.id === 'n:' + nid)) {
+              edges.push({ from: c.id, to: 'n:' + nid, kind: 'concept', isCross: c.isCrossBridge });
+            }
+          });
+        });
+      }
+
+      // 4. Project Brain Paper Nodes
+      if (app.graphFilter === 'all') {
+        projects.forEach((p, pIdx) => {
+          const hub = nodes.find(x => x.id === 'p:' + p);
+          const papers = (getProjectBrain(p).papers || []).slice(0, 3);
+          papers.forEach((paper, idx) => {
+            const id = `lit:${p}:${idx}`;
+            const shortCite = paper.split('—')[0].trim().slice(0, 20);
+            const ang = (pIdx === 0 ? -Math.PI * 0.78 : -Math.PI * 0.22) + (idx - 1) * 0.44;
+            const defX = Math.max(54, Math.min(W - 54, hub.x + Math.cos(ang) * 114));
+            const defY = Math.max(34, Math.min(H - 34, hub.y + Math.sin(ang) * 104));
+            const pos = app.graphPos[id] || { x: defX, y: defY };
+            app.graphPos[id] = pos;
+            nodes.push({
+              id, kind: 'paper', label: '📄 ' + shortCite, fullPaper: paper, proj: p,
+              color: projColorMap[p], r: 7.5, x: pos.x, y: pos.y,
+              sub: `${p} benchmark paper`
+            });
+            edges.push({ from: 'p:' + p, to: id, kind: 'paper' });
+          });
+        });
+      }
+
+      return { nodes, edges, projects };
+    }
+
+    function renderGraphBridgePills(projects) {
+      const bar = document.getElementById('graph-bridge-pills');
+      if (!bar) return;
+      if (projects.length < 2) {
+        bar.innerHTML = `<button type="button" id="btn-graph-new-proj" class="chip">+ Add 2nd Project to Connect</button>`;
+        const b = document.getElementById('btn-graph-new-proj');
+        if (b) b.addEventListener('click', () => openProjectBrainModal('new'));
+        return;
+      }
+      const pairs = [];
+      for (let i = 0; i < projects.length && pairs.length < 3; i++) {
+        for (let j = i + 1; j < projects.length && pairs.length < 3; j++) {
+          pairs.push([projects[i], projects[j]]);
+        }
+      }
+      bar.innerHTML = pairs.map(([a, b]) => {
+        const linked = areBrainsLinked(a, b);
+        return `<button type="button" data-bridge-a="${escH(a)}" data-bridge-b="${escH(b)}" aria-pressed="${linked ? 'true' : 'false'}" class="chip" title="Toggle cross-project Brain connection">${linked ? '🔗 Connected: ' : '+ Bridge: '}${escH(a)} ⇄ ${escH(b)}</button>`;
+      }).join('');
+      bar.querySelectorAll('[data-bridge-a]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const a = btn.dataset.bridgeA, b = btn.dataset.bridgeB;
+          const nowLinked = toggleBrainsLinked(a, b);
+          syncTopicFilterOptions();
+          renderBrainGraph();
+          notify(nowLinked ? `Connected "${a}" ⇄ "${b}" Project Brains ✓` : `Isolated "${a}" and "${b}" Brains.`);
+        });
+      });
+    }
+
+    function renderGraphInspector(node, graphData) {
+      const box = document.getElementById('graph-inspector');
+      if (!box) return;
+      if (!node) {
+        box.innerHTML = `<span style="color:var(--muted);">Drag any node to rearrange · Drag a <strong>Project Brain</strong> (or <strong>Note</strong>) onto another to connect across projects.</span>`;
+        return;
+      }
+
+      if (node.kind === 'note') {
+        const cur = currentNote();
+        const canLink = cur && cur.id !== node.noteId && !extractOutgoingNotes(cur).some(x => x.id === node.noteId);
+        box.innerHTML = `
+          <div><strong>Note:</strong> ${escH(node.fullTitle)} <span style="color:var(--muted);">(${escH(node.sub)})</span></div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            ${canLink ? `<button type="button" id="btn-gi-link-cur" class="btn">+ [[Link]] to "${escH((cur.title || cur.topic || 'Active Note').slice(0, 20))}"</button>` : ''}
+            <button type="button" id="btn-gi-open-note" class="btn btn-primary">Open Note →</button>
+          </div>
+        `;
+        document.getElementById('btn-gi-open-note').addEventListener('click', () => jumpToNote(node.noteId));
+        const linkBtn = document.getElementById('btn-gi-link-cur');
+        if (linkBtn) {
+          linkBtn.addEventListener('click', () => {
+            const target = NOTES_DB.find(x => x.id === node.noteId);
+            if (linkNoteToTarget(cur, target)) {
+              renderSidebar();
+              renderBrainGraph();
+              notify(`Linked [[${target.title}]] into "${cur.title || cur.topic}" ✓`);
+            }
+          });
+        }
+        return;
+      }
+
+      if (node.kind === 'project') {
+        const others = graphData.projects.filter(p => p !== node.proj);
+        const brain = getProjectBrain(node.proj);
+        box.innerHTML = `
+          <div><strong>🧠 ${escH(node.proj)} Brain:</strong> ${escH(brain.goal || node.sub)}</div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            ${others.map(o => `<button type="button" data-gi-bridge="${escH(o)}" class="btn">${areBrainsLinked(node.proj, o) ? '🔗 Unlink ' : '🔗 Connect '}${escH(o)}</button>`).join('')}
+            <button type="button" id="btn-gi-edit-brain" class="btn btn-primary">Edit 🧠 Brain</button>
+          </div>
+        `;
+        box.querySelectorAll('[data-gi-bridge]').forEach(b => {
+          b.addEventListener('click', () => {
+            const o = b.dataset.giBridge;
+            const on = toggleBrainsLinked(node.proj, o);
+            syncTopicFilterOptions();
+            renderBrainGraph();
+            notify(on ? `Connected "${node.proj}" ⇄ "${o}" ✓` : `Isolated "${node.proj}" from "${o}".`);
+          });
+        });
+        document.getElementById('btn-gi-edit-brain').addEventListener('click', () => {
+          const firstNote = NOTES_DB.find(x => x.topic === node.proj);
+          if (firstNote) app.activeNoteId = firstNote.id;
+          openProjectBrainModal('edit');
+        });
+        return;
+      }
+
+      if (node.kind === 'concept') {
+        const connectedNotes = (node.noteIds || []).map(id => NOTES_DB.find(x => x.id === id)).filter(Boolean);
+        const canLinkPair = connectedNotes.length >= 2 && !extractOutgoingNotes(connectedNotes[0]).some(x => x.id === connectedNotes[1].id);
+        box.innerHTML = `
+          <div><strong>${escH(node.label)}:</strong> ${escH(node.sub)} — ${connectedNotes.map(x => `<em>${escH((x.title || x.topic).slice(0, 26))}</em>`).join(' · ')}</div>
+          <div>${canLinkPair ? `<button type="button" id="btn-gi-link-concept" class="btn btn-primary">+ [[Link]] These Notes</button>` : ''}</div>
+        `;
+        const lb = document.getElementById('btn-gi-link-concept');
+        if (lb) {
+          lb.addEventListener('click', () => {
+            if (linkNoteToTarget(connectedNotes[0], connectedNotes[1])) {
+              if (connectedNotes[0].topic !== connectedNotes[1].topic) setBrainsLinked(connectedNotes[0].topic, connectedNotes[1].topic, true);
+              syncTopicFilterOptions();
+              renderSidebar();
+              renderBrainGraph();
+              notify(`Created cross-note [[wiki-link]] via ${node.label} ✓`);
+            }
+          });
+        }
+        return;
+      }
+
+      if (node.kind === 'paper') {
+        box.innerHTML = `
+          <div><strong>Paper (${escH(node.proj)} Brain):</strong> ${escH(node.fullPaper)}</div>
+          <div><button type="button" id="btn-gi-paper-note" class="btn btn-primary">Compare in Note →</button></div>
+        `;
+        document.getElementById('btn-gi-paper-note').addEventListener('click', () => {
+          const target = NOTES_DB.find(x => x.topic === node.proj) || currentNote();
+          if (target) app.activeNoteId = target.id;
+          app.activeBenchAgent = 'papers';
+          switchMode('notes');
+        });
+      }
+    }
+
+    function renderBrainGraph() {
+      const svg = document.getElementById('brain-graph-svg');
+      if (!svg) return;
+      const data = buildBrainGraphData();
+      const { nodes, edges, projects } = data;
+      const nodeMap = {};
+      nodes.forEach(n => { nodeMap[n.id] = n; });
+
+      document.querySelectorAll('#graph-filter-chips [data-gfilter]').forEach(b => {
+        b.setAttribute('aria-pressed', b.dataset.gfilter === app.graphFilter ? 'true' : 'false');
+      });
+      const crossCount = edges.filter(e => e.kind === 'brain-bridge' || e.isCross).length;
+      const statsEl = document.getElementById('graph-stats');
+      if (statsEl) {
+        statsEl.textContent = `${projects.length} Brain${projects.length > 1 ? 's' : ''} · ${NOTES_DB.length} Note${NOTES_DB.length > 1 ? 's' : ''} · ${crossCount} Cross-Link${crossCount === 1 ? '' : 's'}`;
+      }
+      renderGraphBridgePills(projects);
+
+      let edgesHtml = '';
+      edges.forEach((e, idx) => {
+        const a = nodeMap[e.from], b = nodeMap[e.to];
+        if (!a || !b) return;
+        let stroke = 'var(--border)', width = 1.4, dash = '';
+        if (e.kind === 'brain-bridge') { stroke = 'var(--primary)'; width = 3; }
+        else if (e.kind === 'wikilink') { stroke = e.isCross ? 'var(--success)' : 'var(--primary)'; width = 2.2; }
+        else if (e.kind === 'concept') { stroke = e.isCross ? 'var(--success)' : 'var(--muted)'; width = e.isCross ? 1.6 : 1.1; dash = '4 3'; }
+        else if (e.kind === 'paper') { stroke = 'var(--border)'; width = 1.1; dash = '2 3'; }
+        edgesHtml += `<line class="g-edge" data-eidx="${idx}" data-from="${escH(e.from)}" data-to="${escH(e.to)}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${stroke}" stroke-width="${width}" ${dash ? `stroke-dasharray="${dash}"` : ''} />`;
+      });
+
+      let nodesHtml = '';
+      nodes.forEach(n => {
+        const isSel = app.graphSelectedId === n.id;
+        const fill = n.kind === 'project' ? n.color : (n.kind === 'concept' ? (n.isCrossBridge ? 'var(--success-soft)' : 'var(--soft)') : 'var(--card)');
+        const stroke = n.color;
+        const strokeW = n.kind === 'project' ? 3 : (isSel || n.isActive ? 2.6 : 1.8);
+        const textY = n.r + 14;
+        const fontWeight = n.kind === 'project' ? 680 : (n.kind === 'note' ? 580 : 500);
+        const fontSize = n.kind === 'project' ? 12.5 : (n.kind === 'note' ? 11.5 : 10.8);
+        nodesHtml += `
+          <g class="g-node" data-gid="${escH(n.id)}" transform="translate(${n.x.toFixed(1)}, ${n.y.toFixed(1)})">
+            ${(n.kind === 'project' || isSel || n.isActive) ? `<circle r="${(n.r + 5).toFixed(1)}" fill="none" stroke="${stroke}" stroke-opacity="0.28" stroke-width="2"/>` : ''}
+            <circle r="${n.r}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"/>
+            ${n.kind === 'project' ? `<text y="4" text-anchor="middle" font-size="11.5" fill="#fff" font-weight="700">🧠</text>` : ''}
+            <text y="${textY}" text-anchor="middle" font-size="${fontSize}" font-weight="${fontWeight}" fill="var(--fg)">${escH(n.label)}</text>
+          </g>
+        `;
+      });
+
+      svg.innerHTML = `<g id="g-edges-layer">${edgesHtml}</g><g id="g-nodes-layer">${nodesHtml}</g>`;
+
+      const selNode = nodes.find(x => x.id === app.graphSelectedId) || null;
+      renderGraphInspector(selNode, data);
+
+      // Hover neighborhood highlight + Pointer drag & drop-to-connect
+      const nodeEls = Array.from(svg.querySelectorAll('.g-node'));
+      const edgeEls = Array.from(svg.querySelectorAll('.g-edge'));
+
+      function highlightHover(hoverId) {
+        if (!hoverId) {
+          nodeEls.forEach(el => el.classList.remove('g-dim'));
+          edgeEls.forEach(el => el.classList.remove('g-dim'));
+          return;
+        }
+        const neighbors = new Set([hoverId]);
+        edges.forEach(e => {
+          if (e.from === hoverId) neighbors.add(e.to);
+          if (e.to === hoverId) neighbors.add(e.from);
+        });
+        nodeEls.forEach(el => el.classList.toggle('g-dim', !neighbors.has(el.dataset.gid)));
+        edgeEls.forEach(el => el.classList.toggle('g-dim', el.dataset.from !== hoverId && el.dataset.to !== hoverId));
+      }
+
+      let dragState = null;
+      function clientToSvg(ev) {
+        const rect = svg.getBoundingClientRect();
+        return {
+          x: ((ev.clientX - rect.left) / (rect.width || 1)) * 840,
+          y: ((ev.clientY - rect.top) / (rect.height || 1)) * 370
+        };
+      }
+
+      nodeEls.forEach(el => {
+        const gid = el.dataset.gid;
+        const nd = nodeMap[gid];
+        el.addEventListener('mouseenter', () => { if (!dragState) highlightHover(gid); });
+        el.addEventListener('mouseleave', () => { if (!dragState) highlightHover(null); });
+        el.addEventListener('dblclick', () => {
+          if (nd && nd.kind === 'note') jumpToNote(nd.noteId);
+        });
+        el.addEventListener('pointerdown', ev => {
+          ev.preventDefault();
+          const pt = clientToSvg(ev);
+          dragState = { gid, nd, startX: pt.x, startY: pt.y, origX: nd.x, origY: nd.y, moved: false };
+          el.setPointerCapture(ev.pointerId);
+        });
+        el.addEventListener('pointermove', ev => {
+          if (!dragState || dragState.gid !== gid) return;
+          const pt = clientToSvg(ev);
+          const dx = pt.x - dragState.startX, dy = pt.y - dragState.startY;
+          if (Math.hypot(dx, dy) > 4) dragState.moved = true;
+          nd.x = Math.max(40, Math.min(800, dragState.origX + dx));
+          nd.y = Math.max(28, Math.min(340, dragState.origY + dy));
+          app.graphPos[gid] = { x: nd.x, y: nd.y };
+          el.setAttribute('transform', `translate(${nd.x.toFixed(1)}, ${nd.y.toFixed(1)})`);
+          edgeEls.forEach(ln => {
+            if (ln.dataset.from === gid) { ln.setAttribute('x1', nd.x.toFixed(1)); ln.setAttribute('y1', nd.y.toFixed(1)); }
+            if (ln.dataset.to === gid) { ln.setAttribute('x2', nd.x.toFixed(1)); ln.setAttribute('y2', nd.y.toFixed(1)); }
+          });
+        });
+        el.addEventListener('pointerup', ev => {
+          if (!dragState || dragState.gid !== gid) return;
+          try { el.releasePointerCapture(ev.pointerId); } catch (_) {}
+          const wasMoved = dragState.moved;
+          const origX = dragState.origX, origY = dragState.origY;
+          dragState = null;
+          highlightHover(null);
+
+          if (!wasMoved) {
+            app.graphSelectedId = gid;
+            renderBrainGraph();
+            return;
+          }
+
+          // Check if dropped onto another Project Brain or Note to connect them!
+          const dropTarget = nodes.find(other => other.id !== gid && other.kind === nd.kind && Math.hypot(other.x - nd.x, other.y - nd.y) < (nd.kind === 'project' ? 42 : 30));
+          if (dropTarget) {
+            nd.x = origX; nd.y = origY;
+            app.graphPos[gid] = { x: origX, y: origY };
+            if (nd.kind === 'project') {
+              const linked = toggleBrainsLinked(nd.proj, dropTarget.proj);
+              syncTopicFilterOptions();
+              renderBrainGraph();
+              notify(linked ? `Connected "${nd.proj}" ⇄ "${dropTarget.proj}" Brains ✓` : `Unlinked "${nd.proj}" and "${dropTarget.proj}".`);
+              return;
+            }
+            if (nd.kind === 'note') {
+              const srcN = NOTES_DB.find(x => x.id === nd.noteId);
+              const dstN = NOTES_DB.find(x => x.id === dropTarget.noteId);
+              if (linkNoteToTarget(srcN, dstN)) {
+                if (srcN.topic !== dstN.topic) setBrainsLinked(srcN.topic, dstN.topic, true);
+                syncTopicFilterOptions();
+                renderSidebar();
+                renderBrainGraph();
+                notify(`Linked [[${dstN.title}]] into "${srcN.title || srcN.topic}" ✓`);
+                return;
+              }
+            }
+          }
+        });
+      });
+    }
+
+    function setGraphAgent(mode, customPrompt = '') {
+      app.activeGraphAgent = mode;
+      const card = document.getElementById('graph-agent-card');
+      const close = document.getElementById('btn-close-graph-agent');
+      document.querySelectorAll('#graph-agent-btns .agent-chip').forEach(b => {
+        b.setAttribute('aria-pressed', b.dataset.graphagent === mode ? 'true' : 'false');
+      });
+      if (!mode) { card.classList.add('hidden'); close.classList.add('hidden'); return; }
+      card.classList.remove('hidden'); close.classList.remove('hidden');
+
+      const projects = getAllProjectNames();
+      const concepts = detectSharedConcepts();
+      const crossConcepts = concepts.filter(c => c.isCrossBridge);
+
+      if (mode === 'bridges') {
+        if (projects.length >= 2) {
+          const pA = projects[0], pB = projects[1];
+          const already = areBrainsLinked(pA, pB);
+          const bridgeLabels = crossConcepts.length ? crossConcepts.map(c => c.label).join(' & ') : 'shared thermal/structural disorder control';
+          card.innerHTML = `
+            <div><strong>🔗 Discovered Cross-Project Bridge (${escH(pA)} ⇄ ${escH(pB)}):</strong> Both projects connect via <strong>${escH(bridgeLabels)}</strong> — slow 2 °C/min cooling that eliminated micro-cracks in <em>${escH(pA)}</em> can be tested on <em>${escH(pB)}</em> thin films before pump-probe / XRD.</div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              ${!already ? `<button type="button" id="btn-ga-connect-both" class="btn btn-primary">🔗 Connect ${escH(pA)} ⇄ ${escH(pB)} Brains</button>` : `<span class="chip" style="border-color:var(--success); color:var(--success);">✓ Brains Connected</span>`}
+              <button type="button" id="btn-ga-crosslink-notes" class="btn">+ Insert Cross-Project [[Wiki-Link]]</button>
+            </div>
+          `;
+          const cb = document.getElementById('btn-ga-connect-both');
+          if (cb) {
+            cb.addEventListener('click', () => {
+              setBrainsLinked(pA, pB, true);
+              syncTopicFilterOptions();
+              renderBrainGraph();
+              setGraphAgent('bridges');
+              notify(`Connected "${pA}" ⇄ "${pB}" Brains ✓`);
+            });
+          }
+          document.getElementById('btn-ga-crosslink-notes').addEventListener('click', () => {
+            const nA = NOTES_DB.find(x => x.topic === pA);
+            const nB = NOTES_DB.find(x => x.topic === pB);
+            if (nA && nB) {
+              setBrainsLinked(pA, pB, true);
+              linkNoteToTarget(nA, nB);
+              syncTopicFilterOptions();
+              renderSidebar();
+              renderBrainGraph();
+              notify(`Linked [[${nB.title || pB}]] across ${pA} ⇄ ${pB} ✓`);
+            }
+          });
+        } else {
+          card.innerHTML = `
+            <div><strong>Single Project Brain ("${escH(projects[0])}"):</strong> Create a second project folder (or add more notes) to discover cross-project bridges like Obsidian.</div>
+            <div><button type="button" id="btn-ga-add-proj" class="btn btn-primary">+ Create 2nd Project</button></div>
+          `;
+          document.getElementById('btn-ga-add-proj').addEventListener('click', () => openProjectBrainModal('new'));
+        }
+        return;
+      }
+
+      if (mode === 'autolink') {
+        let pair = null;
+        for (let i = 0; i < NOTES_DB.length && !pair; i++) {
+          for (let j = i + 1; j < NOTES_DB.length && !pair; j++) {
+            const a = NOTES_DB[i], b = NOTES_DB[j];
+            if (!extractOutgoingNotes(a).some(x => x.id === b.id) && !extractOutgoingNotes(b).some(x => x.id === a.id)) {
+              pair = [a, b];
+            }
+          }
+        }
+        if (pair) {
+          const [a, b] = pair;
+          card.innerHTML = `
+            <div><strong>🕸️ Suggested Note Connection:</strong> Link <strong>"${escH(a.title || a.topic)}"</strong> (${escH(a.topic)}) → <strong>"[[${escH(b.title || b.topic)}]]"</strong> (${escH(b.topic)}) based on shared thin-film &amp; thermal parameters?</div>
+            <div><button type="button" id="btn-ga-apply-autolink" class="btn btn-primary">Insert [[Wiki-Link]] ✓</button></div>
+          `;
+          document.getElementById('btn-ga-apply-autolink').addEventListener('click', () => {
+            linkNoteToTarget(a, b);
+            if (a.topic !== b.topic) setBrainsLinked(a.topic, b.topic, true);
+            syncTopicFilterOptions();
+            renderSidebar();
+            renderBrainGraph();
+            setGraphAgent(null);
+            notify(`Linked [[${b.title || b.topic}]] ✓`);
+          });
+        } else {
+          card.innerHTML = `<div><strong>All Notes Connected ✓</strong> Every note in your workspace already has an Obsidian <code>[[wiki-link]]</code> path in the Graph.</div>`;
+        }
+        return;
+      }
+
+      if (mode === 'synthesize') {
+        const label = customPrompt || (projects.length >= 2 ? `${projects[0]} + ${projects[1]}` : projects[0]);
+        card.innerHTML = `
+          <div><strong>✨ Cross-Brain Hypothesis (${escH(label)}):</strong> Test whether controlled slow-cooling ramps (2 °C/min) simultaneously minimize morphological micro-cracks/traps and sharpen optical/structural order verified on Shared XRD.</div>
+          <div><button type="button" id="btn-ga-spawn-note" class="btn btn-primary">Create Connected Plan Note →</button></div>
+        `;
+        document.getElementById('btn-ga-spawn-note').addEventListener('click', () => {
+          const pA = projects[0];
+          const pB = projects[1] || projects[0];
+          if (pA !== pB) setBrainsLinked(pA, pB, true);
+          const refA = NOTES_DB.find(x => x.topic === pA);
+          const refB = projects.length >= 2 ? NOTES_DB.find(x => x.topic === pB) : null;
+          const linksLine = [refA, refB].filter(Boolean).map(r => `[[${(r.title || r.topic).trim()}]]`).join(' · ');
+          const id = 'n-' + Date.now();
+          NOTES_DB.unshift({
+            id, dateLabel: 'Just now', shortSub: 'Cross-Brain plan', topic: pA,
+            privateNote: true, failed: false, kind: 'iv', file: '',
+            title: `Cross-Brain Plan: Slow-cooling order (${label})`,
+            tags: ['Cross-Brain Plan', pA, ...(pB !== pA ? [pB] : [])],
+            body: `Cross-Brain Hypothesis: Combine slow 2 °C/min thermal ramp insights across ${label}.\nConnected notes: ${linksLine}\n\n1. Control baseline on reference substrate\n2. Slow 2 °C/min vs. fast quench comparison\n3. Structural & trap/vibronic check`,
+            pts: []
+          });
+          app.activeNoteId = id;
+          app.topicFilter = 'all';
+          syncTopicFilterOptions();
+          renderSidebar();
+          switchMode('notes');
+          notify('Created Cross-Brain experiment note with [[wiki-links]] ✓');
         });
       }
     }
@@ -2773,9 +3831,34 @@
         document.getElementById('note-title').focus();
       });
       document.getElementById('note-title').addEventListener('input', () => { saveCurrentNoteEdits(); renderSidebar(); });
-      document.getElementById('note-body').addEventListener('input', () => { saveCurrentNoteEdits(); renderSidebar(); });
+      document.getElementById('note-body').addEventListener('input', e => {
+        saveCurrentNoteEdits();
+        renderSidebar();
+        const el = e.target;
+        const before = el.value.slice(0, el.selectionStart || 0);
+        const m = before.match(/\[\[([^\[\]\n]{0,35})$/);
+        if (m) {
+          openWikiLinkMenu(m[1], before.length - m[0].length, false);
+        } else if (app.wlBracketPos >= 0) {
+          app.wlBracketPos = -1;
+          document.getElementById('wikilink-menu').classList.add('hidden');
+        }
+      });
       document.getElementById('page-topic-pill').addEventListener('change', () => { saveCurrentNoteEdits(); syncTopicFilterOptions(); renderSidebar(); });
       document.getElementById('btn-save-starter').addEventListener('click', saveCurrentAsStarter);
+
+      // Obsidian [[Wiki-Link]] Popover
+      document.getElementById('btn-insert-wikilink').addEventListener('click', e => {
+        e.stopPropagation();
+        const menu = document.getElementById('wikilink-menu');
+        if (menu.classList.contains('hidden')) openWikiLinkMenu('', -1, true);
+        else menu.classList.add('hidden');
+      });
+      document.getElementById('wl-search-input').addEventListener('input', e => renderWikiLinkList(e.target.value));
+      document.getElementById('btn-wl-open-graph').addEventListener('click', () => {
+        document.getElementById('wikilink-menu').classList.add('hidden');
+        switchMode('graph');
+      });
 
       const paper = document.getElementById('note-paper');
       paper.addEventListener('dragover', e => { e.preventDefault(); paper.classList.add('page-drop-active'); });
@@ -2789,6 +3872,10 @@
         const n = currentNote(); n.privateNote = !n.privateNote; renderSidebar(); renderActiveNote();
       });
       document.getElementById('btn-open-brain').addEventListener('click', () => openProjectBrainModal('edit'));
+      document.getElementById('btn-pb-open-graph').addEventListener('click', () => {
+        document.getElementById('modal-project-brain').classList.add('hidden');
+        switchMode('graph');
+      });
       document.getElementById('btn-close-pb').addEventListener('click', () => document.getElementById('modal-project-brain').classList.add('hidden'));
       document.getElementById('btn-pb-autofind').addEventListener('click', () => {
         const nm = document.getElementById('pb-name').value.trim() || currentNote()?.topic || 'My Research';
@@ -2820,6 +3907,8 @@
       document.addEventListener('click', e => {
         const m = document.getElementById('plus-attach-menu');
         if (!m.classList.contains('hidden') && !m.contains(e.target) && e.target.id !== 'btn-plus-attach' && !e.target.closest('[data-open-attach]')) m.classList.add('hidden');
+        const wl = document.getElementById('wikilink-menu');
+        if (wl && !wl.classList.contains('hidden') && !wl.contains(e.target) && e.target.id !== 'btn-insert-wikilink') wl.classList.add('hidden');
       });
       document.getElementById('btn-menu-qr').addEventListener('click', () => {
         document.getElementById('plus-attach-menu').classList.add('hidden');
@@ -2835,7 +3924,10 @@
         inp.value = '';
         const hasCurve = !!(currentNote()?.pts && currentNote().pts.length);
 
-        if (app.activeBenchAgent === 'brainstorm' || q.includes('brainstorm') || q.includes('plan') || q.includes('idea') || q.includes('hypothesis') || q.includes('test ') || !hasCurve) {
+        if (q.includes('graph') || q.includes('obsidian') || q.includes('bridge')) {
+          switchMode('graph');
+          setGraphAgent('bridges');
+        } else if (app.activeBenchAgent === 'brainstorm' || q.includes('brainstorm') || q.includes('plan') || q.includes('idea') || q.includes('hypothesis') || q.includes('test ') || !hasCurve) {
           app.brainstormGoal = raw.replace(/^(?:brainstorm|plan(?:\s+an?\s+experiment)?(?:\s+on|\s+for)?)\s*:?\s*/i, '').trim() || raw;
           app.activeBenchAgent = 'brainstorm';
           renderBenchAgentCard();
@@ -2843,11 +3935,35 @@
         else if (q.includes('calendar') || q.includes('pivot') || q.includes('fail')) { switchMode('calendar'); document.getElementById('cal-pivot-drawer').classList.remove('hidden'); }
         else if (q.includes('paper') || q.includes('compare')) { app.activeBenchAgent = 'papers'; renderBenchAgentCard(); }
         else if (q.includes('next')) { app.activeBenchAgent = 'next'; renderBenchAgentCard(); }
-        else if (q.includes('past') || q.includes('explain')) { app.activeBenchAgent = 'explain'; renderBenchAgentCard(); }
+        else if (q.includes('past') || q.includes('explain') || q.includes('connect')) { app.activeBenchAgent = 'explain'; renderBenchAgentCard(); }
         else { app.activeBenchAgent = 'suggest'; renderBenchAgentCard(); }
       }
       document.getElementById('btn-chat-send').addEventListener('click', handleNoteAsk);
       document.getElementById('chat-bar-input').addEventListener('keydown', e => { if (e.key === 'Enter') handleNoteAsk(); });
+
+      // Dock 1B: Obsidian Brain Graph Filters & Brain Agent
+      document.querySelectorAll('#graph-filter-chips [data-gfilter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          app.graphFilter = btn.dataset.gfilter;
+          renderBrainGraph();
+        });
+      });
+      document.querySelectorAll('#graph-agent-btns .agent-chip').forEach(b => {
+        b.addEventListener('click', () => setGraphAgent(app.activeGraphAgent === b.dataset.graphagent ? null : b.dataset.graphagent));
+      });
+      document.getElementById('btn-close-graph-agent').addEventListener('click', () => setGraphAgent(null));
+      function handleGraphAsk() {
+        const inp = document.getElementById('graph-agent-input');
+        const raw = inp.value.trim();
+        if (!raw) { setGraphAgent('bridges'); return; }
+        const low = raw.toLowerCase();
+        inp.value = '';
+        if (low.includes('link') || low.includes('[[') || low.includes('note')) setGraphAgent('autolink');
+        else if (low.includes('connect') || low.includes('bridge') || low.includes('across') || low.includes('what ')) setGraphAgent('bridges');
+        else setGraphAgent('synthesize', raw);
+      }
+      document.getElementById('btn-graph-ask').addEventListener('click', handleGraphAsk);
+      document.getElementById('graph-agent-input').addEventListener('keydown', e => { if (e.key === 'Enter') handleGraphAsk(); });
 
       // Dock 2: Calendar Planning Agent
       let activeCalAgent = null;
@@ -3127,10 +4243,10 @@
       document.addEventListener('keydown', e => {
         if (e.key !== 'Escape') return;
         if (!document.getElementById('modal-welcome').classList.contains('hidden')) closeWelcome();
-        ['modal-feedback', 'modal-project-brain', 'modal-report', 'modal-pi-ask', 'simple-modal'].forEach(id => document.getElementById(id).classList.add('hidden'));
+        ['modal-feedback', 'modal-project-brain', 'modal-report', 'modal-pi-ask', 'simple-modal', 'wikilink-menu', 'plus-attach-menu'].forEach(id => document.getElementById(id).classList.add('hidden'));
       });
 
-      // Boot: load saved custom starters, respect ?empty=1 / ?role=, or show 5-second Role Picker once
+      // Boot: load saved custom starters, respect ?empty=1 / ?role= / ?view=graph, or show 5-second Role Picker once
       try {
         const rawSt = sessionStorage.getItem('labnote_starters');
         if (rawSt) {
@@ -3143,19 +4259,21 @@
       renderSidebar();
       renderActiveNote();
 
-      let urlRole = null, urlEmpty = false;
+      let urlRole = null, urlEmpty = false, urlView = null;
       try {
         const sp = new URLSearchParams(window.location.search);
         urlRole = sp.get('role');
         urlEmpty = sp.get('empty') === '1' || sp.get('empty') === 'true';
+        urlView = sp.get('view');
       } catch (_) {}
 
       if (urlEmpty) setEmptyWorkspace(true);
+      if (urlView === 'graph' || urlView === 'calendar') switchMode(urlView);
 
       const validRoles = ['researcher', 'pi', 'manager', 'guest'];
       if (urlRole && validRoles.includes(urlRole.toLowerCase())) {
         switchRole(urlRole.toLowerCase(), false);
-      } else if (!urlEmpty) {
+      } else if (!urlEmpty && !urlView) {
         let seen = false;
         try { seen = sessionStorage.getItem('labnote_onboarded') === '1'; } catch (_) {}
         if (!seen) document.getElementById('modal-welcome').classList.remove('hidden');
