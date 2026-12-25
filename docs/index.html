@@ -173,25 +173,29 @@
     .soft-success { background: var(--success-soft); border: 1px solid var(--success-border); }
     .soft-warning { background: var(--warning-soft); border: 1px solid var(--warning-border); }
 
-    /* First-Time Onboarding Strip & Modals */
-    .try-bar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 8px; padding: 7px 12px; margin-bottom: 10px;
-      border-radius: 12px; background: var(--card); border: 1px solid var(--border);
-      font-size: 12px;
+    /* Workspace Template Switch (Sample Lab vs. Start Empty) & Modals */
+    .ws-switch {
+      display: inline-flex; align-items: center; padding: 2px;
+      border-radius: 8px; border: 1px solid var(--border); background: var(--soft);
     }
-    .try-bar-left { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .try-label { font-weight: 620; color: var(--muted); margin-right: 2px; }
-    .try-chip {
-      border: 1px solid var(--border); background: var(--soft);
-      border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 500;
-      cursor: pointer; transition: background 0.12s ease, border-color 0.12s ease;
+    .ws-btn {
+      border: 0; background: transparent; padding: 3px 9px;
+      border-radius: 6px; font-size: 11.5px; font-weight: 550;
+      color: var(--muted); cursor: pointer; white-space: nowrap;
     }
-    .try-chip:hover { background: var(--hover); border-color: var(--primary); }
-    .try-chip.done {
-      background: var(--success-soft); border-color: var(--success-border);
-      color: var(--success); font-weight: 560;
+    .ws-btn:hover { color: var(--fg); }
+    .ws-btn[aria-selected="true"] {
+      background: var(--card); color: var(--fg); font-weight: 630;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
     }
+    .icon-help-btn {
+      width: 28px; height: 28px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--bg);
+      font-size: 12px; font-weight: 650; color: var(--muted);
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer;
+    }
+    .icon-help-btn:hover { background: var(--hover); color: var(--fg); }
     .welcome-grid {
       display: grid; grid-template-columns: 1fr; gap: 8px;
     }
@@ -264,7 +268,7 @@
     .note-tags-line { font-size: 12px; color: var(--muted); margin-top: 3px; }
     .note-textarea {
       width: 100%; border: 0; background: transparent; padding: 0;
-      font-size: 13.5px; line-height: 1.55; outline: none; resize: vertical;
+      font-size: 13.5px; line-height: 1.55; outline: none; resize: none; flex: 1;
     }
     .topic-inline-input {
       border: 0; border-bottom: 1px dashed transparent; background: transparent;
@@ -273,19 +277,6 @@
     }
     .topic-inline-input:hover, .topic-inline-input:focus {
       border-bottom-color: var(--primary);
-    }
-    .starter-strip {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-    }
-    .sidebar-foot {
-      margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line);
-      font-size: 11.5px; color: var(--muted);
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    }
-
-    .empty-drop {
-      border: 1px dashed var(--border); border-radius: 12px;
-      padding: 16px; text-align: center; background: var(--soft);
     }
 
     /* Clean Inline Figure */
@@ -437,11 +428,15 @@
         <span class="brand-title">Lab Notebook</span>
         <label for="role-select" class="sr-only">Preview user home screen</label>
         <select id="role-select" class="select" title="Preview each user's dedicated home screen">
-          <option value="researcher">Home: Researcher</option>
-          <option value="pi">Home: PI (Leader)</option>
-          <option value="manager">Home: Lab Manager</option>
-          <option value="guest">Home: Outside Guest</option>
+          <option value="researcher">Researcher</option>
+          <option value="pi">PI (Leader)</option>
+          <option value="manager">Lab Manager</option>
+          <option value="guest">Outside Guest</option>
         </select>
+        <div id="workspace-switch" class="ws-switch" role="group" aria-label="Workspace template or empty mode">
+          <button type="button" data-wsmode="sample" aria-selected="true" class="ws-btn" title="Pre-filled example lab template">Sample Lab</button>
+          <button type="button" data-wsmode="empty" aria-selected="false" class="ws-btn" title="Clean blank workspace for your own data">Start Empty</button>
+        </div>
       </div>
 
       <nav id="nav-researcher" aria-label="Researcher views" class="seg-group">
@@ -469,8 +464,8 @@
         <button id="top-act-manager" type="button" class="btn hidden">Export Hours (.csv)</button>
         <span id="top-act-guest" class="btn pill soft-box hidden" style="cursor:default;">Guest Pass</span>
 
-        <button id="btn-open-welcome" type="button" class="text-btn" style="padding:0 2px;" title="Pick a role or view guide">Guide</button>
-        <button id="btn-open-feedback" type="button" class="text-btn" style="padding:0 2px;" title="Share 10-second feedback">Feedback</button>
+        <button id="btn-open-feedback" type="button" class="text-btn" style="padding:0 3px;" title="Share 10-second feedback">Feedback</button>
+        <button id="btn-open-welcome" type="button" class="icon-help-btn" aria-label="Welcome &amp; role picker" title="Pick a role or workspace mode">?</button>
         <button id="btn-theme" type="button" class="btn" aria-label="Toggle dark mode">Dark</button>
       </div>
 
@@ -478,15 +473,6 @@
   </header>
 
   <main class="wrap">
-
-    <!-- Slim Dismissible Role Onboarding Strip (Try 3 Things) -->
-    <div id="try-bar" class="try-bar no-print">
-      <div id="try-bar-items" class="try-bar-left"></div>
-      <div style="display:flex; align-items:center; gap:10px;">
-        <button id="btn-try-share-link" type="button" class="text-btn" title="Copy direct link to this role view">Copy role link</button>
-        <button id="btn-dismiss-try" type="button" class="text-btn" aria-label="Hide guide strip">✕</button>
-      </div>
-    </div>
 
     <!-- =================================================================== -->
     <!-- HOME SCREEN 1: RESEARCHER (APPLE NOTES + CALENDAR + AGENT DOCK)     -->
@@ -507,10 +493,6 @@
             </select>
           </div>
           <div id="notes-sidebar-list" class="note-list"></div>
-          <div class="sidebar-foot">
-            <span id="workspace-mode-label">Sample lab</span>
-            <button id="btn-toggle-empty-lab" type="button" class="text-btn primary-link">Start empty →</button>
-          </div>
         </aside>
 
         <div id="note-paper" class="paper">
@@ -535,25 +517,9 @@
               <div id="friendly-tags" class="note-tags-line"></div>
             </div>
 
-            <div>
+            <div style="display:flex; flex-direction:column; flex:1;">
               <label for="note-body" class="sr-only">Notes</label>
-              <textarea id="note-body" rows="3" class="note-textarea" placeholder="Write observations, or drag any .csv / .xy / photo onto this page..."></textarea>
-            </div>
-
-            <!-- Quiet Researcher Starters (shown ONLY while note is empty; vanishes on typing or file drop) -->
-            <div id="note-starter-strip" class="starter-strip no-print hidden"></div>
-
-            <div id="empty-figure-drop" class="empty-drop no-print hidden">
-              <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Drop a <code>.csv</code> / <code>.txt</code> / <code>.xy</code> file first (auto-fills title, setup &amp; plot) — or try a sample:</div>
-              <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px;">
-                <label for="page-file-input" class="btn btn-primary pill">
-                  <input id="page-file-input" type="file" accept=".csv,.txt,.dat,.tsv,.xy" class="hidden" />
-                  Choose file
-                </label>
-                <button type="button" data-demo="iv" class="chip demo-btn">Voltage–Current</button>
-                <button type="button" data-demo="lcr" class="chip demo-btn">Capacitance</button>
-                <button type="button" data-demo="photo" class="chip demo-btn">Screen Photo</button>
-              </div>
+              <textarea id="note-body" rows="3" class="note-textarea" placeholder="Write observations, or drag &amp; drop any .csv / .txt / .xy file anywhere on this page..."></textarea>
             </div>
 
             <div id="inline-figure-card" class="figure-box">
@@ -589,7 +555,7 @@
             </div>
           </div>
 
-          <!-- Unified Bottom Co-Researcher Dock -->
+          <!-- Unified Bottom Co-Researcher Dock (Adapts chips to blank vs. data note) -->
           <div class="dock no-print">
             <div id="bench-agent-card" class="agent-answer soft-primary hidden"></div>
 
@@ -600,18 +566,13 @@
               </label>
               <button id="btn-menu-qr" type="button" class="menu-item">📷 Scan Setup QR / Screen Photo</button>
               <div style="border-top:1px solid var(--line); margin:3px 0;"></div>
-              <button type="button" data-demo="iv" class="menu-item demo-btn" style="color:var(--muted);">Sample: I–V sweep</button>
-              <button type="button" data-demo="lcr" class="menu-item demo-btn" style="color:var(--muted);">Sample: LCR capacitance</button>
-              <button type="button" data-demo="photo" class="menu-item demo-btn" style="color:var(--muted);">Sample: Phone LCD photo</button>
+              <button type="button" data-demo="iv" class="menu-item demo-btn" style="color:var(--muted);">Sample curve: I–V sweep</button>
+              <button type="button" data-demo="lcr" class="menu-item demo-btn" style="color:var(--muted);">Sample curve: Capacitance</button>
+              <button type="button" data-demo="photo" class="menu-item demo-btn" style="color:var(--muted);">Sample curve: Phone LCD photo</button>
             </div>
 
             <div class="row-between">
-              <div id="bench-agent-btns" class="chips-strip">
-                <button type="button" data-agent="suggest" aria-pressed="false" class="chip agent-chip">Suggest Fit</button>
-                <button type="button" data-agent="explain" aria-pressed="false" class="chip agent-chip">Compare Past Notes</button>
-                <button type="button" data-agent="papers" aria-pressed="false" class="chip agent-chip">Compare Papers</button>
-                <button type="button" data-agent="next" aria-pressed="false" class="chip agent-chip">Next Step</button>
-              </div>
+              <div id="bench-agent-btns" class="chips-strip"></div>
               <button id="btn-close-agent-card" type="button" class="text-btn hidden">✕</button>
             </div>
 
@@ -936,14 +897,14 @@
           <div class="logo">L</div>
           <div>
             <h3 id="welcome-title" style="font-size:15px; font-weight:680;">Lab Notebook</h3>
-            <div style="font-size:11.5px; color:var(--muted);">Interactive prototype · Sample data pre-loaded</div>
+            <div style="font-size:11.5px; color:var(--muted);">Toggle <strong>Sample Lab</strong> (template) or <strong>Start Empty</strong> anytime in the top bar</div>
           </div>
         </div>
         <button id="btn-close-welcome" type="button" class="text-btn" aria-label="Skip welcome">✕</button>
       </div>
 
       <p style="font-size:13px; line-height:1.5; color:var(--fg);">
-        As calm as <strong>Apple Notes</strong> &amp; <strong>Google Calendar</strong>, with a built-in AI co-researcher for experimental labs. Each person gets their own uncluttered Home Screen — <strong>pick a role to try it:</strong>
+        As calm as <strong>Apple Notes</strong> &amp; <strong>Google Calendar</strong>, with a built-in AI co-researcher. Pick a role to explore the <strong>Sample Lab template</strong> — or start with a blank workspace:
       </p>
 
       <div class="welcome-grid">
@@ -965,9 +926,9 @@
         </button>
       </div>
 
-      <div class="row-between" style="padding-top:9px; border-top:1px solid var(--line); font-size:12px;">
-        <button id="btn-welcome-blank" type="button" class="text-btn primary-link">Or start empty workspace (drop your own .csv / .xy) →</button>
-        <span style="color:var(--muted);">Switch roles anytime top-left</span>
+      <div class="row-between" style="padding-top:10px; border-top:1px solid var(--line); font-size:12px;">
+        <button id="btn-welcome-blank" type="button" class="btn">Start Empty (My Own Data) →</button>
+        <span style="color:var(--muted);">Switch roles &amp; template top-left</span>
       </div>
     </div>
   </div>
@@ -1138,29 +1099,6 @@
       guest: 'Outside Guest'
     };
 
-    const ROLE_STEPS = {
-      researcher: [
-        { id: 'r_fit', label: '1. Click "Suggest Fit"' },
-        { id: 'r_file', label: '2. Attach / try a file (+)' },
-        { id: 'r_update', label: '3. Open "Send Update"' }
-      ],
-      pi: [
-        { id: 'p_ask', label: '1. Click "Ask Update"' },
-        { id: 'p_map', label: '2. Wire 2 cards in Team Map' },
-        { id: 'p_brief', label: '3. Run "Meeting Brief"' }
-      ],
-      manager: [
-        { id: 'm_maint', label: '1. Toggle Maintenance' },
-        { id: 'm_qr', label: '2. Preview Bench QR' },
-        { id: 'm_hours', label: '3. Grant Hours Table' }
-      ],
-      guest: [
-        { id: 'g_slot', label: '1. Reserve an XRD slot' },
-        { id: 'g_agent', label: '2. Ask "Earliest Slot"' },
-        { id: 'g_privacy', label: '3. Check PI access wire' }
-      ]
-    };
-
     let toastT = null;
     function notify(msg) {
       const el = document.getElementById('toast');
@@ -1191,86 +1129,12 @@
     }
 
     function markTry(stepId) {
-      if (!stepId || app.tryDone.has(stepId)) return;
-      app.tryDone.add(stepId);
-      renderTryBar();
-    }
-
-    function runTryStep(stepId) {
-      if (stepId === 'r_fit') {
-        switchMode('notes');
-        app.activeBenchAgent = 'suggest';
-        renderBenchAgentCard();
-        markTry('r_fit');
-      } else if (stepId === 'r_file') {
-        switchMode('notes');
-        document.getElementById('plus-attach-menu').classList.remove('hidden');
-        notify('Drop a real .csv/.txt file anywhere on the note — or pick a sample below.');
-      } else if (stepId === 'r_update') {
-        document.getElementById('top-act-researcher').click();
-      } else if (stepId === 'p_ask') {
-        document.getElementById('top-act-pi').click();
-      } else if (stepId === 'p_map') {
-        switchPiMode('access');
-        notify('Click any person on the left, then click a topic or instrument to toggle a live wire.');
-      } else if (stepId === 'p_brief') {
-        switchPiMode('updates');
-        document.querySelector('#pi-agent-btns [data-piagent="meeting"]')?.click();
-      } else if (stepId === 'm_maint') {
-        document.querySelector('[data-toggle-inst="i-xrd"]')?.click();
-      } else if (stepId === 'm_qr') {
-        document.querySelector('[data-qr-inst]')?.click();
-      } else if (stepId === 'm_hours') {
-        document.querySelector('#mgr-agent-btns [data-mgragent="usage"]')?.click();
-      } else if (stepId === 'g_slot') {
-        document.querySelector('.guest-slot-btn')?.click();
-      } else if (stepId === 'g_agent') {
-        document.querySelector('#guest-agent-btns [data-guestagent="earliest"]')?.click();
-      } else if (stepId === 'g_privacy') {
-        markTry('g_privacy');
-        switchRole('pi');
-        switchPiMode('access');
-        app.selectedPersonId = 'p-kalina';
-        renderLabMap();
-        requestAnimationFrame(drawMapWires);
-        notify('Notice Dr. Kalina is ONLY wired to Shared XRD — 0 access to topics or notes.');
-      }
-    }
-
-    function renderTryBar() {
-      const bar = document.getElementById('try-bar');
-      const items = document.getElementById('try-bar-items');
-      if (!bar || !items) return;
-      if (app.tryHidden) { bar.classList.add('hidden'); return; }
-      bar.classList.remove('hidden');
-
-      const steps = ROLE_STEPS[app.role] || [];
-      const allDone = steps.length > 0 && steps.every(s => app.tryDone.has(s.id));
-
-      if (allDone) {
-        items.innerHTML = `
-          <span class="try-label" style="color:var(--success);">✓ Nice! You tried this Home Screen.</span>
-          <button type="button" id="btn-try-next-role" class="try-chip">Try another role ↗</button>
-          <button type="button" id="btn-try-give-fb" class="try-chip" style="border-color:var(--primary); color:var(--primary);">Share 10s Feedback</button>
-        `;
-        document.getElementById('btn-try-next-role').addEventListener('click', () => document.getElementById('modal-welcome').classList.remove('hidden'));
-        document.getElementById('btn-try-give-fb').addEventListener('click', () => openFeedbackModal());
-        return;
-      }
-
-      items.innerHTML = `<span class="try-label">Try:</span>` + steps.map(s => {
-        const done = app.tryDone.has(s.id);
-        return `<button type="button" data-trystep="${s.id}" class="try-chip ${done ? 'done' : ''}">${done ? '✓ ' + s.label.replace(/^\d+\.\s*/, '') : s.label}</button>`;
-      }).join('');
-
-      items.querySelectorAll('[data-trystep]').forEach(btn => {
-        btn.addEventListener('click', () => runTryStep(btn.dataset.trystep));
-      });
+      if (stepId) app.tryDone.add(stepId);
     }
 
     function openFeedbackModal() {
       const roleName = ROLE_LABELS[app.role] || app.role;
-      document.getElementById('fb-role-meta').textContent = `Testing as ${roleName} · ${app.tryDone.size} actions tried`;
+      document.getElementById('fb-role-meta').textContent = `Testing as ${roleName} · ${app.emptyWorkspace ? 'Start Empty mode' : 'Sample Lab template'}`;
       document.getElementById('modal-feedback').classList.remove('hidden');
     }
 
@@ -1306,7 +1170,6 @@
       } else if (role === 'guest') {
         renderGuestScreen();
       }
-      renderTryBar();
     }
 
     // =========================================================================
@@ -1338,6 +1201,8 @@
       const sel = document.getElementById('topic-filter');
       if (!sel) return;
       const topics = Array.from(new Set(NOTES_DB.map(n => (n.topic || 'My Research').trim()).filter(Boolean)));
+      // Hide filter dropdown when only 1 topic exists so + New Note spans cleanly across sidebar
+      sel.classList.toggle('hidden', topics.length <= 1);
       const prev = app.topicFilter;
       sel.innerHTML = `<option value="all">All</option>` + topics.map(t => `<option value="${t.replace(/"/g, '&quot;')}">${t.length > 14 ? t.slice(0, 13) + '…' : t}</option>`).join('');
       if (prev !== 'all' && topics.includes(prev)) sel.value = prev;
@@ -1346,68 +1211,124 @@
 
     function setEmptyWorkspace(enable) {
       saveCurrentNoteEdits();
+      if (enable && !app.emptyWorkspace) {
+        app.demoBackup = {
+          notes: JSON.parse(JSON.stringify(NOTES_DB)),
+          calDays: JSON.parse(JSON.stringify(app.calDays)),
+          history: JSON.parse(JSON.stringify(app.history)),
+          piFeed: JSON.parse(JSON.stringify(app.piFeed)),
+          pendingRequests: JSON.parse(JSON.stringify(app.pendingRequests))
+        };
+      }
+
       if (enable) {
-        if (!app.demoBackup) app.demoBackup = JSON.parse(JSON.stringify(NOTES_DB));
         NOTES_DB.length = 0;
         NOTES_DB.push({
           id: 'n-own-' + Date.now(), dateLabel: 'Today', shortSub: 'Blank note',
           topic: 'My Research', privateNote: true, failed: false, kind: 'iv',
           file: '', title: '', tags: [], body: '', pts: []
         });
+        app.calDays.forEach(d => { d.events = []; });
+        app.history = [];
+        app.piFeed = [];
+        app.pendingRequests = [];
         app.emptyWorkspace = true;
         app.topicFilter = 'all';
         app.activeNoteId = NOTES_DB[0].id;
         app.activeBenchAgent = null;
+        app.brainstormGoal = '';
       } else {
-        const src = app.demoBackup || [];
-        if (src.length) {
+        const bk = app.demoBackup;
+        if (bk) {
           NOTES_DB.length = 0;
-          JSON.parse(JSON.stringify(src)).forEach(x => NOTES_DB.push(x));
+          JSON.parse(JSON.stringify(bk.notes)).forEach(x => NOTES_DB.push(x));
+          app.calDays = JSON.parse(JSON.stringify(bk.calDays));
+          app.history = JSON.parse(JSON.stringify(bk.history));
+          app.piFeed = JSON.parse(JSON.stringify(bk.piFeed));
+          app.pendingRequests = JSON.parse(JSON.stringify(bk.pendingRequests));
         }
         app.emptyWorkspace = false;
         app.topicFilter = 'all';
         app.activeNoteId = NOTES_DB[0].id;
         app.activeBenchAgent = null;
       }
-      document.getElementById('workspace-mode-label').textContent = app.emptyWorkspace ? 'Empty workspace' : 'Sample lab';
-      document.getElementById('btn-toggle-empty-lab').textContent = app.emptyWorkspace ? 'Restore sample lab' : 'Start empty →';
+
+      document.querySelectorAll('#workspace-switch .ws-btn').forEach(b => {
+        b.setAttribute('aria-selected', (b.dataset.wsmode === (app.emptyWorkspace ? 'empty' : 'sample')) ? 'true' : 'false');
+      });
+      document.getElementById('pi-ping-dot').classList.toggle('hidden', app.emptyWorkspace || !app.pendingRequests.length);
+      document.getElementById('cal-issue-dot').classList.toggle('hidden', app.emptyWorkspace || !!app.chosenPlan);
+      document.getElementById('btn-open-papers').classList.toggle('hidden', app.emptyWorkspace);
+
       syncTopicFilterOptions();
       renderSidebar();
-      renderActiveNote();
+      if (app.role === 'researcher') {
+        if (app.mode === 'notes') renderActiveNote();
+        else renderCalendar();
+      } else if (app.role === 'pi') {
+        switchPiMode(app.piMode);
+      } else if (app.role === 'manager') {
+        renderManagerScreen();
+      } else if (app.role === 'guest') {
+        renderGuestScreen();
+      }
     }
 
-    function renderStarterStrip() {
-      const strip = document.getElementById('note-starter-strip');
+    function renderDockChips() {
+      const box = document.getElementById('bench-agent-btns');
       const saveBtn = document.getElementById('btn-save-starter');
       const n = currentNote();
       const blank = isNoteBlank(n);
+      const hasPts = !!(n && n.pts && n.pts.length > 0);
       if (saveBtn) saveBtn.classList.toggle('hidden', blank);
-      if (!strip) return;
-      if (!blank) {
-        strip.classList.add('hidden');
-        return;
-      }
-      strip.classList.remove('hidden');
-      const prev = findPreviousSourceNote(n.id);
-      let html = `<span style="font-size:11.5px; color:var(--muted); margin-right:2px;">Quick start:</span>`;
-      html += `<button type="button" data-starter="brainstorm" class="chip" style="border-color:var(--primary-border); background:var(--primary-soft); color:var(--primary); font-weight:560;">💡 Brainstorm &amp; Plan</button>`;
-      if (prev) {
-        html += `<button type="button" data-starter="repeat" class="chip">↻ Repeat Last Run</button>`;
-      }
-      html += `
-        <button type="button" data-starter="prep" class="chip">🧪 Sample Prep</button>
-        <button type="button" data-starter="calib" class="chip">🔧 Setup Check</button>
-      `;
-      app.savedStarters.forEach((st, idx) => {
-        html += `<button type="button" data-custom-starter="${idx}" class="chip">⭐ ${st.name}</button>`;
-      });
-      strip.innerHTML = html;
+      if (!box) return;
 
-      strip.querySelectorAll('[data-starter]').forEach(btn => {
+      if (hasPts) {
+        box.innerHTML = `
+          <button type="button" data-agent="suggest" aria-pressed="${app.activeBenchAgent === 'suggest' ? 'true' : 'false'}" class="chip agent-chip">Suggest Fit</button>
+          <button type="button" data-agent="explain" aria-pressed="${app.activeBenchAgent === 'explain' ? 'true' : 'false'}" class="chip agent-chip">Compare Past Notes</button>
+          <button type="button" data-agent="papers" aria-pressed="${app.activeBenchAgent === 'papers' ? 'true' : 'false'}" class="chip agent-chip">Compare Papers</button>
+          <button type="button" data-agent="next" aria-pressed="${app.activeBenchAgent === 'next' ? 'true' : 'false'}" class="chip agent-chip">Next Step</button>
+        `;
+      } else if (blank) {
+        const prev = findPreviousSourceNote(n.id);
+        let html = `<button type="button" data-starter="brainstorm" aria-pressed="${app.activeBenchAgent === 'brainstorm' ? 'true' : 'false'}" class="chip">💡 Brainstorm &amp; Plan</button>`;
+        if (prev) html += `<button type="button" data-starter="repeat" class="chip">↻ Repeat Last Run</button>`;
+        html += `
+          <button type="button" data-starter="prep" class="chip">🧪 Sample Prep</button>
+          <button type="button" data-starter="calib" class="chip">🔧 Setup Check</button>
+        `;
+        app.savedStarters.forEach((st, idx) => {
+          html += `<button type="button" data-custom-starter="${idx}" class="chip">⭐ ${st.name}</button>`;
+        });
+        html += `<button type="button" data-open-attach="1" class="chip">📄 Add File / Sample</button>`;
+        box.innerHTML = html;
+      } else {
+        box.innerHTML = `
+          <button type="button" data-starter="brainstorm" aria-pressed="${app.activeBenchAgent === 'brainstorm' ? 'true' : 'false'}" class="chip">💡 Brainstorm &amp; Plan</button>
+          <button type="button" data-open-attach="1" class="chip">📄 Add .csv / Sample</button>
+          <button type="button" data-agent="explain" aria-pressed="${app.activeBenchAgent === 'explain' ? 'true' : 'false'}" class="chip agent-chip">Compare Past Notes</button>
+          <button type="button" data-agent="next" aria-pressed="${app.activeBenchAgent === 'next' ? 'true' : 'false'}" class="chip agent-chip">Next Step</button>
+        `;
+      }
+
+      box.querySelectorAll('.agent-chip').forEach(b => {
+        b.addEventListener('click', () => {
+          app.activeBenchAgent = app.activeBenchAgent === b.dataset.agent ? null : b.dataset.agent;
+          renderBenchAgentCard();
+        });
+      });
+      box.querySelectorAll('[data-starter]').forEach(btn => {
         btn.addEventListener('click', () => applyStarter(btn.dataset.starter));
       });
-      strip.querySelectorAll('[data-custom-starter]').forEach(btn => {
+      box.querySelectorAll('[data-custom-starter]').forEach(btn => {
         btn.addEventListener('click', () => applyStarter('custom', Number(btn.dataset.customStarter)));
+      });
+      box.querySelectorAll('[data-open-attach]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          document.getElementById('plus-attach-menu').classList.toggle('hidden');
+        });
       });
     }
 
@@ -1417,17 +1338,21 @@
       const bodyEl = document.getElementById('note-body');
 
       if (kind === 'brainstorm') {
-        n.tags = ['Experiment Plan', n.topic];
-        n.shortSub = 'Experiment plan';
-        const prefix = 'Question / Hypothesis: ';
-        n.body = prefix + '\nControl vs. Variable to test: \nPlanned runs: ';
-        app.brainstormGoal = '';
-        app.activeBenchAgent = 'brainstorm';
+        if (isNoteBlank(n)) {
+          n.tags = ['Experiment Plan', n.topic];
+          n.shortSub = 'Experiment plan';
+          n.body = 'Question / Hypothesis: \nControl vs. Variable to test: \nPlanned runs: ';
+          app.brainstormGoal = '';
+          app.activeBenchAgent = 'brainstorm';
+        } else {
+          app.activeBenchAgent = app.activeBenchAgent === 'brainstorm' ? null : 'brainstorm';
+        }
         renderSidebar();
         renderActiveNote();
-        const chatInp = document.getElementById('chat-bar-input');
-        if (chatInp) chatInp.focus();
-        notify('Tell Co-Researcher below what idea you want to test — or tap an example.');
+        if (app.activeBenchAgent === 'brainstorm') {
+          const chatInp = document.getElementById('chat-bar-input');
+          if (chatInp) chatInp.focus();
+        }
         return;
       }
 
@@ -1508,7 +1433,7 @@
       if (existingIdx >= 0) app.savedStarters[existingIdx] = entry;
       else app.savedStarters.push(entry);
       try { sessionStorage.setItem('labnote_starters', JSON.stringify(app.savedStarters)); } catch (_) {}
-      notify(`Saved "⭐ ${name}" — ready on every + New Note.`);
+      notify(`Saved "⭐ ${name}" — ready in the bottom dock on every + New Note.`);
     }
 
     function switchMode(mode) {
@@ -1556,7 +1481,7 @@
       if (!(n.pts && n.pts.length)) {
         n.shortSub = isNoteBlank(n) ? 'Blank note' : (n.shortSub === 'Blank note' ? 'Draft note' : n.shortSub);
       }
-      renderStarterStrip();
+      renderDockChips();
     }
 
     function renderActiveNote() {
@@ -1564,12 +1489,13 @@
       document.getElementById('page-date-label').textContent = n.dateLabel;
       document.getElementById('page-topic-pill').value = n.topic || 'My Research';
       document.getElementById('btn-privacy').textContent = n.privateNote ? '🔒 Private' : '👥 Shared';
+      document.getElementById('btn-open-papers').classList.toggle('hidden', app.emptyWorkspace);
       document.getElementById('note-title').value = n.title;
       document.getElementById('note-body').value = n.body;
       document.getElementById('friendly-tags').textContent = (n.tags || []).join('  ·  ');
 
-      const hasPts = n.pts && n.pts.length > 0;
-      document.getElementById('empty-figure-drop').classList.toggle('hidden', hasPts);
+      const hasPts = !!(n.pts && n.pts.length > 0);
+      document.getElementById('note-body').rows = hasPts ? 3 : 10;
       document.getElementById('inline-figure-card').classList.toggle('hidden', !hasPts);
       document.getElementById('failed-run-callout').classList.toggle('hidden', !n.failed);
 
@@ -1583,7 +1509,7 @@
         document.getElementById('fig-file-name').textContent = n.file;
         updatePlot();
       }
-      renderStarterStrip();
+      renderDockChips();
       renderBenchAgentCard();
     }
 
@@ -1782,6 +1708,9 @@
       document.querySelectorAll('#bench-agent-btns .agent-chip').forEach(b => {
         b.setAttribute('aria-pressed', b.dataset.agent === mode ? 'true' : 'false');
       });
+      document.querySelectorAll('#bench-agent-btns [data-starter="brainstorm"]').forEach(b => {
+        b.setAttribute('aria-pressed', mode === 'brainstorm' ? 'true' : 'false');
+      });
 
       if (chatInp) {
         chatInp.placeholder = mode === 'brainstorm'
@@ -1899,6 +1828,29 @@
         return;
       }
 
+      const hasPts = !!(n && n.pts && n.pts.length > 0);
+      if (!hasPts) {
+        if (mode === 'explain') {
+          const prev = findPreviousSourceNote(n ? n.id : '');
+          box.innerHTML = prev
+            ? `<div><strong>Vs. "${prev.title || prev.topic}":</strong> Carrying forward setup (${(prev.tags || []).join(', ') || prev.topic}). Attach today's <code>.csv</code> / <code>.xy</code> file once measured to compare curves automatically.</div>`
+            : `<div><strong>First Note in Series:</strong> Write your observation or attach a raw file via <strong>+</strong> to unlock automatic curve comparison across runs.</div>`;
+        } else if (mode === 'next') {
+          const titleText = (n && n.title.trim()) || (n && n.topic) || 'Planned measurement';
+          box.innerHTML = `
+            <div><strong>Schedule Bench Slot:</strong> Book an open setup on Tuesday morning for <strong>${titleText}</strong>?</div>
+            <div><button id="btn-add-next-cal" type="button" class="btn btn-primary">+ Book Tuesday 10:00 Slot</button></div>
+          `;
+          document.getElementById('btn-add-next-cal').addEventListener('click', () => {
+            const tue = app.calDays.find(d => d.key === 'tue');
+            if (tue) tue.events.unshift({ time: '10:00', title: titleText, equip: 'Lab Setup', status: 'Planned ✓', tone: 'soft-primary' });
+            switchMode('calendar');
+            notify('Added Tuesday 10:00 slot to Calendar.');
+          });
+        }
+        return;
+      }
+
       if (mode === 'suggest') {
         box.innerHTML = `
           <div><strong>Trap-Assisted Conduction (99.9% match vs. 88.2% linear):</strong> Current scales with √Voltage via shallow oxygen-vacancy traps.</div>
@@ -1993,6 +1945,11 @@
         });
       });
 
+      const logBtn = document.getElementById('btn-toggle-cal-log');
+      if (logBtn) {
+        logBtn.textContent = `Pivot log (${app.history.length}) ▾`;
+        logBtn.classList.toggle('hidden', app.history.length === 0);
+      }
       document.getElementById('cal-history-list').innerHTML = app.history.map(h => `<li>• ${h}</li>`).join('');
     }
 
@@ -2453,6 +2410,14 @@
       });
 
       document.getElementById('role-select').addEventListener('change', e => switchRole(e.target.value));
+      document.querySelectorAll('#workspace-switch .ws-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const wantEmpty = btn.dataset.wsmode === 'empty';
+          if (wantEmpty === app.emptyWorkspace) return;
+          setEmptyWorkspace(wantEmpty);
+          notify(wantEmpty ? 'Start Empty: clean workspace ready for your own topic & files.' : 'Loaded Sample Lab template.');
+        });
+      });
       document.querySelectorAll('#nav-researcher .seg-btn').forEach(b => b.addEventListener('click', () => switchMode(b.dataset.mode)));
       document.querySelectorAll('#nav-pi .seg-btn').forEach(b => b.addEventListener('click', () => switchPiMode(b.dataset.pimode)));
 
@@ -2472,21 +2437,14 @@
       document.getElementById('note-body').addEventListener('input', () => { saveCurrentNoteEdits(); renderSidebar(); });
       document.getElementById('page-topic-pill').addEventListener('change', () => { saveCurrentNoteEdits(); syncTopicFilterOptions(); renderSidebar(); });
       document.getElementById('btn-save-starter').addEventListener('click', saveCurrentAsStarter);
-      document.getElementById('btn-toggle-empty-lab').addEventListener('click', () => {
-        const nextEmpty = !app.emptyWorkspace;
-        setEmptyWorkspace(nextEmpty);
-        notify(nextEmpty ? 'Clean empty workspace ready — rename topic, use a starter, or drop your own .csv/.xy!' : 'Restored sample lab notes.');
-      });
 
       const paper = document.getElementById('note-paper');
       paper.addEventListener('dragover', e => { e.preventDefault(); paper.classList.add('page-drop-active'); });
       paper.addEventListener('dragleave', () => paper.classList.remove('page-drop-active'));
       paper.addEventListener('drop', e => { e.preventDefault(); paper.classList.remove('page-drop-active'); const f = e.dataTransfer?.files?.[0]; if (f) readDroppedFile(f); });
 
-      ['page-file-input', 'bottom-file-upload'].forEach(id => {
-        document.getElementById(id).addEventListener('change', e => { const f = e.target.files?.[0]; if (f) readDroppedFile(f); });
-      });
-      document.querySelectorAll('.demo-btn').forEach(b => b.addEventListener('click', () => { attachDataToCurrentNote(b.dataset.demo); notify('Embedded curve in note.'); }));
+      document.getElementById('bottom-file-upload').addEventListener('change', e => { const f = e.target.files?.[0]; if (f) readDroppedFile(f); });
+      document.querySelectorAll('.demo-btn').forEach(b => b.addEventListener('click', () => { attachDataToCurrentNote(b.dataset.demo); notify('Embedded sample curve in note.'); }));
 
       document.getElementById('btn-privacy').addEventListener('click', () => {
         const n = currentNote(); n.privateNote = !n.privateNote; renderSidebar(); renderActiveNote();
@@ -2499,14 +2457,11 @@
       document.getElementById('btn-jump-pivot').addEventListener('click', () => { switchMode('calendar'); document.getElementById('cal-pivot-drawer').classList.remove('hidden'); });
 
       // Dock 1: Notes Co-Researcher
-      document.querySelectorAll('#bench-agent-btns .agent-chip').forEach(b => {
-        b.addEventListener('click', () => { app.activeBenchAgent = app.activeBenchAgent === b.dataset.agent ? null : b.dataset.agent; renderBenchAgentCard(); });
-      });
       document.getElementById('btn-close-agent-card').addEventListener('click', () => { app.activeBenchAgent = null; renderBenchAgentCard(); });
       document.getElementById('btn-plus-attach').addEventListener('click', e => { e.stopPropagation(); document.getElementById('plus-attach-menu').classList.toggle('hidden'); });
       document.addEventListener('click', e => {
         const m = document.getElementById('plus-attach-menu');
-        if (!m.classList.contains('hidden') && !m.contains(e.target) && e.target.id !== 'btn-plus-attach') m.classList.add('hidden');
+        if (!m.classList.contains('hidden') && !m.contains(e.target) && e.target.id !== 'btn-plus-attach' && !e.target.closest('[data-open-attach]')) m.classList.add('hidden');
       });
       document.getElementById('btn-menu-qr').addEventListener('click', () => {
         document.getElementById('plus-attach-menu').classList.add('hidden');
@@ -2751,22 +2706,21 @@
       document.getElementById('btn-guest-ask').addEventListener('click', handleGuestAsk);
       document.getElementById('guest-agent-input').addEventListener('keydown', e => { if (e.key === 'Enter') handleGuestAsk(); });
 
-      // Onboarding Welcome Modal, Try Bar & 10-Second Feedback
+      // Onboarding Welcome Modal & 10-Second Feedback
       function closeWelcome() {
         document.getElementById('modal-welcome').classList.add('hidden');
         try { sessionStorage.setItem('labnote_onboarded', '1'); } catch (_) {}
       }
       document.getElementById('btn-open-welcome').addEventListener('click', () => {
-        app.tryHidden = false;
-        renderTryBar();
         document.getElementById('modal-welcome').classList.remove('hidden');
       });
       document.getElementById('btn-close-welcome').addEventListener('click', closeWelcome);
       document.querySelectorAll('[data-pick-role]').forEach(btn => {
         btn.addEventListener('click', () => {
           closeWelcome();
+          if (app.emptyWorkspace) setEmptyWorkspace(false);
           switchRole(btn.dataset.pickRole, true);
-          notify(`Opened ${ROLE_LABELS[btn.dataset.pickRole]} Home Screen.`);
+          notify(`Opened ${ROLE_LABELS[btn.dataset.pickRole]} (Sample Lab template).`);
         });
       });
       document.getElementById('btn-welcome-blank').addEventListener('click', () => {
@@ -2775,13 +2729,7 @@
         switchMode('notes');
         setEmptyWorkspace(true);
         document.getElementById('note-title').focus();
-        notify('Empty workspace ready — rename topic, use a starter, or drop your own .csv / .xy!');
-      });
-
-      document.getElementById('btn-try-share-link').addEventListener('click', () => copyRoleLink(app.role));
-      document.getElementById('btn-dismiss-try').addEventListener('click', () => {
-        app.tryHidden = true;
-        renderTryBar();
+        notify('Start Empty: write freely, pick a starter below, or drop any .csv / .xy file.');
       });
 
       document.getElementById('btn-open-feedback').addEventListener('click', openFeedbackModal);
@@ -2796,7 +2744,7 @@
       document.getElementById('btn-fb-copy').addEventListener('click', async () => {
         const note = document.getElementById('fb-text').value.trim();
         const roleName = ROLE_LABELS[app.role] || app.role;
-        const summary = `Lab Notebook feedback (${roleName}):\n• Fit for our lab: ${app.fbRating}\n• Notes: ${note || '(no extra comment)'}`;
+        const summary = `Lab Notebook feedback (${roleName}, ${app.emptyWorkspace ? 'Start Empty' : 'Sample Lab'}):\n• Fit for our lab: ${app.fbRating}\n• Notes: ${note || '(no extra comment)'}`;
         try {
           await navigator.clipboard.writeText(summary);
           notify('Feedback copied! Paste into WhatsApp or LinkedIn.');
@@ -2849,10 +2797,7 @@
       const validRoles = ['researcher', 'pi', 'manager', 'guest'];
       if (urlRole && validRoles.includes(urlRole.toLowerCase())) {
         switchRole(urlRole.toLowerCase(), false);
-      } else if (urlEmpty) {
-        renderTryBar();
-      } else {
-        renderTryBar();
+      } else if (!urlEmpty) {
         let seen = false;
         try { seen = sessionStorage.getItem('labnote_onboarded') === '1'; } catch (_) {}
         if (!seen) document.getElementById('modal-welcome').classList.remove('hidden');
