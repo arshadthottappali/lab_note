@@ -154,10 +154,22 @@ export default function LabNotebookApp() {
           : await fetch('/api/workspace', { cache: 'no-store' });
         const data = await res.json();
         if (!cancelled && data?.workspace) {
+          let chosen = data.workspace;
+          if (!wantEmpty) {
+            try {
+              const cachedRaw = localStorage.getItem('ln_ws_cache_v1');
+              if (cachedRaw) {
+                const cached = JSON.parse(cachedRaw);
+                if (cached?.updatedAt && (!chosen.updatedAt || cached.updatedAt > chosen.updatedAt)) {
+                  chosen = cached;
+                }
+              }
+            } catch (_) {}
+          }
           skipNextSaveRef.current = true;
-          setWs(data.workspace);
-          if (data.workspace.notes?.[0]?.id) {
-            setActiveNoteId(data.workspace.notes[0].id);
+          setWs(chosen);
+          if (chosen.notes?.[0]?.id) {
+            setActiveNoteId(chosen.notes[0].id);
           }
           setSyncState('Saved ✓');
         }
@@ -182,8 +194,11 @@ export default function LabNotebookApp() {
       const data = await res.json();
       if (data?.workspace) {
         setWs(prev => {
-          if (data.workspace.updatedAt && data.workspace.updatedAt !== prev.updatedAt) {
+          if (data.workspace.updatedAt && (!prev.updatedAt || data.workspace.updatedAt > prev.updatedAt)) {
             skipNextSaveRef.current = true;
+            try {
+              localStorage.setItem('ln_ws_cache_v1', JSON.stringify(data.workspace));
+            } catch (_) {}
             if (manual) showToast('Synced latest lab workspace ✓');
             return data.workspace;
           }
@@ -201,7 +216,7 @@ export default function LabNotebookApp() {
     return () => window.removeEventListener('focus', onFocus);
   }, [refreshFromServer]);
 
-  // Debounced persistent save to PUT /api/workspace
+  // Debounced persistent save to PUT /api/workspace (+ browser cache mirror for serverless cold-starts)
   useEffect(() => {
     if (!loaded) return;
     if (skipNextSaveRef.current) {
@@ -219,11 +234,18 @@ export default function LabNotebookApp() {
           body: JSON.stringify({ workspace: ws })
         });
         if (res.ok) {
+          const saved = await res.json();
+          try {
+            localStorage.setItem('ln_ws_cache_v1', JSON.stringify(saved?.workspace || ws));
+          } catch (_) {}
           setSyncState('Saved ✓');
         } else {
           setSyncState('Save retry');
         }
       } catch (_) {
+        try {
+          localStorage.setItem('ln_ws_cache_v1', JSON.stringify({ ...ws, updatedAt: new Date().toISOString() }));
+        } catch (_) {}
         setSyncState('Offline cache');
       }
     }, 550);
@@ -344,6 +366,9 @@ export default function LabNotebookApp() {
       const data = await res.json();
       if (data?.workspace) {
         skipNextSaveRef.current = true;
+        try {
+          localStorage.setItem('ln_ws_cache_v1', JSON.stringify(data.workspace));
+        } catch (_) {}
         setWs(data.workspace);
         setProjectFilter('ALL');
         setAgentCard(null);
