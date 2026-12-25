@@ -1127,7 +1127,8 @@
       fbRating: 'Promising, needs tweaks',
       emptyWorkspace: false,
       demoBackup: null,
-      savedStarters: []
+      savedStarters: [],
+      brainstormGoal: ''
     };
 
     const ROLE_LABELS = {
@@ -1389,8 +1390,9 @@
       strip.classList.remove('hidden');
       const prev = findPreviousSourceNote(n.id);
       let html = `<span style="font-size:11.5px; color:var(--muted); margin-right:2px;">Quick start:</span>`;
+      html += `<button type="button" data-starter="brainstorm" class="chip" style="border-color:var(--primary-border); background:var(--primary-soft); color:var(--primary); font-weight:560;">💡 Brainstorm &amp; Plan</button>`;
       if (prev) {
-        html += `<button type="button" data-starter="repeat" class="chip" style="border-color:var(--primary-border); background:var(--primary-soft); color:var(--primary); font-weight:560;">↻ Repeat Last Run</button>`;
+        html += `<button type="button" data-starter="repeat" class="chip">↻ Repeat Last Run</button>`;
       }
       html += `
         <button type="button" data-starter="prep" class="chip">🧪 Sample Prep</button>
@@ -1413,6 +1415,21 @@
       const n = currentNote();
       if (!n) return;
       const bodyEl = document.getElementById('note-body');
+
+      if (kind === 'brainstorm') {
+        n.tags = ['Experiment Plan', n.topic];
+        n.shortSub = 'Experiment plan';
+        const prefix = 'Question / Hypothesis: ';
+        n.body = prefix + '\nControl vs. Variable to test: \nPlanned runs: ';
+        app.brainstormGoal = '';
+        app.activeBenchAgent = 'brainstorm';
+        renderSidebar();
+        renderActiveNote();
+        const chatInp = document.getElementById('chat-bar-input');
+        if (chatInp) chatInp.focus();
+        notify('Tell Co-Researcher below what idea you want to test — or tap an example.');
+        return;
+      }
 
       if (kind === 'repeat') {
         const prev = findPreviousSourceNote(n.id);
@@ -1717,9 +1734,48 @@
       });
     }
 
+    function buildBrainstormPlan(goal, topic) {
+      const cleanGoal = (goal || '').trim() || `Isolate key variable on ${topic || 'My Research'}`;
+      const low = (cleanGoal + ' ' + (topic || '')).toLowerCase();
+      const shortTitle = cleanGoal.length > 46 ? cleanGoal.slice(0, 45) + '…' : cleanGoal;
+
+      if (/polymer|uv|pump|probe|laser|fluence|vibronic|ta\b|pl\b|optic|solvent|spin/.test(low)) {
+        return {
+          goal: cleanGoal, shortTitle,
+          setup1: 'UV-Vis / Pump-Probe', setup2: 'Shared XRD',
+          steps: [
+            'Control baseline: Reference quartz substrate + steady-state UV-Vis vibronic ratio before pump exposure.',
+            `3-point variable sweep (${cleanGoal}): Vary 1 parameter (low / mid / high) at fixed film thickness.`,
+            'Orthogonal check: Post-run UV-Vis + Shared XRD to separate packing order from photo-bleaching.'
+          ]
+        };
+      }
+      if (/hfo2|oxide|dielectric|anneal|n2|o2|leak|trap|iv\b|cap|lcr|voltage/.test(low)) {
+        return {
+          goal: cleanGoal, shortTitle,
+          setup1: 'Keithley Sourcemeter', setup2: 'Keysight LCR',
+          steps: [
+            'Control pad: Measure un-annealed / baseline reference at 25 °C (dark I–V + 1 kHz–1 MHz C–f).',
+            `Controlled matrix (${cleanGoal}): Test 3 matched pads at fixed 2 °C/min ramp to avoid thermal-shock cracks.`,
+            'Mechanism check: Compare trap-conduction slope (√V) & loss tangent (tan δ) across conditions.'
+          ]
+        };
+      }
+      return {
+        goal: cleanGoal, shortTitle,
+        setup1: 'Keithley Sourcemeter', setup2: 'Shared XRD',
+        steps: [
+          'Control & blank: Run baseline reference first to lock instrument noise floor and repeatability.',
+          `Single-variable 3-point series (${cleanGoal}): Change only 1 factor (low / mid / high) with fixed sample prep.`,
+          'Verification check: Repeat best condition + confirm structural stability on Shared XRD.'
+        ]
+      };
+    }
+
     function renderBenchAgentCard() {
       const box = document.getElementById('bench-agent-card');
       const closeBtn = document.getElementById('btn-close-agent-card');
+      const chatInp = document.getElementById('chat-bar-input');
       const mode = app.activeBenchAgent;
       const n = currentNote();
 
@@ -1727,8 +1783,77 @@
         b.setAttribute('aria-pressed', b.dataset.agent === mode ? 'true' : 'false');
       });
 
+      if (chatInp) {
+        chatInp.placeholder = mode === 'brainstorm'
+          ? 'Type the idea or hypothesis you want to test, then press Enter...'
+          : 'Ask Co-Researcher about this note, papers, or next step...';
+      }
+
       if (!mode) { box.classList.add('hidden'); closeBtn.classList.add('hidden'); return; }
       box.classList.remove('hidden'); closeBtn.classList.remove('hidden');
+
+      if (mode === 'brainstorm') {
+        if (!app.brainstormGoal) {
+          box.innerHTML = `
+            <div><strong>💡 Day-0 Brainstorm &amp; Experiment Planner:</strong> What idea, anomaly, or variable do you want to test? Type in the box below — or tap an example:</div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button type="button" data-bsexample="Compare N2 vs O2 slow annealing on shallow trap leakage" class="chip">N₂ vs. O₂ annealing on trap leakage</button>
+              <button type="button" data-bsexample="Spin-coating speed &amp; solvent effect on polymer vibronic ratio" class="chip">Solvent / spin-speed vs. vibronic ratio</button>
+            </div>
+          `;
+          box.querySelectorAll('[data-bsexample]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              app.brainstormGoal = btn.dataset.bsexample;
+              renderBenchAgentCard();
+            });
+          });
+          return;
+        }
+
+        const plan = buildBrainstormPlan(app.brainstormGoal, n ? n.topic : 'My Research');
+        const writePlanToNote = () => {
+          if (!n) return;
+          if (!n.title.trim()) n.title = 'Plan: ' + plan.shortTitle;
+          n.tags = ['Experiment Plan', plan.setup1, plan.setup2];
+          n.shortSub = '3-step plan';
+          n.body = `Question / Hypothesis: ${plan.goal}\nControl vs. Variable: Hold baseline prep fixed; vary 1 factor across 3 runs.\n\nPlanned Experimental Matrix:\n1. ${plan.steps[0]}\n2. ${plan.steps[1]}\n3. ${plan.steps[2]}\n\nSetups needed: ${plan.setup1} → ${plan.setup2}`;
+          renderSidebar();
+          renderActiveNote();
+        };
+
+        box.innerHTML = `
+          <div><strong>Proposed 3-Step Plan (${plan.shortTitle}):</strong></div>
+          <div style="display:flex; flex-direction:column; gap:3px; color:var(--fg);">
+            <div>1. ${plan.steps[0]}</div>
+            <div>2. ${plan.steps[1]}</div>
+            <div>3. ${plan.steps[2]}</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; padding-top:2px;">
+            <button id="btn-insert-plan-note" type="button" class="btn btn-primary">Insert Plan into Note</button>
+            <button id="btn-book-plan-cal" type="button" class="btn" style="background:var(--card);">+ Book Setups on Calendar (${plan.setup1} &amp; ${plan.setup2})</button>
+          </div>
+        `;
+        document.getElementById('btn-insert-plan-note').addEventListener('click', () => {
+          writePlanToNote();
+          notify('Inserted 3-step experimental matrix into this note ✓');
+        });
+        document.getElementById('btn-book-plan-cal').addEventListener('click', () => {
+          if (n && (!n.title.trim() || n.body.includes('Planned runs: '))) writePlanToNote();
+          const tue = app.calDays.find(d => d.key === 'tue');
+          const wed = app.calDays.find(d => d.key === 'wed');
+          if (tue && !tue.events.some(e => e.title === plan.shortTitle)) {
+            tue.events.unshift({ time: '10:00', title: plan.shortTitle, equip: plan.setup1, status: 'Planned ✓', tone: 'soft-primary' });
+          }
+          if (wed && !wed.events.some(e => e.title === 'Check: ' + plan.shortTitle)) {
+            wed.events.push({ time: '14:00', title: 'Check: ' + plan.shortTitle, equip: plan.setup2, status: 'Planned ✓', tone: 'soft-primary' });
+          }
+          app.history.push(`Planned "${plan.shortTitle}" (${plan.setup1} + ${plan.setup2}).`);
+          switchMode('calendar');
+          notify(`Scheduled ${plan.setup1} (Tue) & ${plan.setup2} (Wed) on Calendar ✓`);
+        });
+        return;
+      }
+
       markTry('r_fit');
 
       const isCustom = !!(n && n.customMeta && n.customMeta.isCustom && n.pts && n.pts.length >= 2);
@@ -2391,10 +2516,17 @@
 
       function handleNoteAsk() {
         const inp = document.getElementById('chat-bar-input');
-        const q = inp.value.trim().toLowerCase();
+        const raw = inp.value.trim();
+        const q = raw.toLowerCase();
         if (!q) return;
         inp.value = '';
-        if (q.includes('update') || q.includes('report')) { document.getElementById('modal-report').classList.remove('hidden'); renderSummary(); }
+        const hasCurve = !!(currentNote()?.pts && currentNote().pts.length);
+
+        if (app.activeBenchAgent === 'brainstorm' || q.includes('brainstorm') || q.includes('plan') || q.includes('idea') || q.includes('hypothesis') || q.includes('test ') || !hasCurve) {
+          app.brainstormGoal = raw.replace(/^(?:brainstorm|plan(?:\s+an?\s+experiment)?(?:\s+on|\s+for)?)\s*:?\s*/i, '').trim() || raw;
+          app.activeBenchAgent = 'brainstorm';
+          renderBenchAgentCard();
+        } else if (q.includes('update') || q.includes('report')) { document.getElementById('modal-report').classList.remove('hidden'); renderSummary(); }
         else if (q.includes('calendar') || q.includes('pivot') || q.includes('fail')) { switchMode('calendar'); document.getElementById('cal-pivot-drawer').classList.remove('hidden'); }
         else if (q.includes('paper') || q.includes('compare')) { app.activeBenchAgent = 'papers'; renderBenchAgentCard(); }
         else if (q.includes('next')) { app.activeBenchAgent = 'next'; renderBenchAgentCard(); }
