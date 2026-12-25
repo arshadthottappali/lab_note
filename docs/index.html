@@ -173,6 +173,50 @@
     .soft-success { background: var(--success-soft); border: 1px solid var(--success-border); }
     .soft-warning { background: var(--warning-soft); border: 1px solid var(--warning-border); }
 
+    /* First-Time Onboarding Strip & Modals */
+    .try-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 7px 12px; margin-bottom: 10px;
+      border-radius: 12px; background: var(--card); border: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .try-bar-left { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .try-label { font-weight: 620; color: var(--muted); margin-right: 2px; }
+    .try-chip {
+      border: 1px solid var(--border); background: var(--soft);
+      border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 500;
+      cursor: pointer; transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .try-chip:hover { background: var(--hover); border-color: var(--primary); }
+    .try-chip.done {
+      background: var(--success-soft); border-color: var(--success-border);
+      color: var(--success); font-weight: 560;
+    }
+    .welcome-grid {
+      display: grid; grid-template-columns: 1fr; gap: 8px;
+    }
+    @media (min-width: 520px) {
+      .welcome-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .role-card {
+      text-align: left; padding: 12px 13px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--soft);
+      cursor: pointer; display: flex; flex-direction: column; gap: 3px;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .role-card:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .role-card-title { font-size: 13px; font-weight: 650; display: flex; justify-content: space-between; align-items: center; }
+    .role-card-sub { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+    .fb-pill {
+      border: 1px solid var(--border); background: var(--soft);
+      border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 550;
+      cursor: pointer;
+    }
+    .fb-pill:hover { background: var(--hover); }
+    .fb-pill[aria-pressed="true"] {
+      background: var(--primary); border-color: var(--primary); color: var(--primary-fg);
+    }
+
     /* Apple-Notes Two-Pane Layout */
     .notes-grid {
       display: grid; grid-template-columns: 1fr;
@@ -409,6 +453,8 @@
         <button id="top-act-manager" type="button" class="btn hidden">Export Hours (.csv)</button>
         <span id="top-act-guest" class="btn pill soft-box hidden" style="cursor:default;">Guest Pass</span>
 
+        <button id="btn-open-welcome" type="button" class="text-btn" style="padding:0 2px;" title="Pick a role or view guide">Guide</button>
+        <button id="btn-open-feedback" type="button" class="text-btn" style="padding:0 2px;" title="Share 10-second feedback">Feedback</button>
         <button id="btn-theme" type="button" class="btn" aria-label="Toggle dark mode">Dark</button>
       </div>
 
@@ -416,6 +462,15 @@
   </header>
 
   <main class="wrap">
+
+    <!-- Slim Dismissible Role Onboarding Strip (Try 3 Things) -->
+    <div id="try-bar" class="try-bar no-print">
+      <div id="try-bar-items" class="try-bar-left"></div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button id="btn-try-share-link" type="button" class="text-btn" title="Copy direct link to this role view">Copy role link</button>
+        <button id="btn-dismiss-try" type="button" class="text-btn" aria-label="Hide guide strip">✕</button>
+      </div>
+    </div>
 
     <!-- =================================================================== -->
     <!-- HOME SCREEN 1: RESEARCHER (APPLE NOTES + CALENDAR + AGENT DOCK)     -->
@@ -848,6 +903,82 @@
     </div>
   </div>
 
+  <!-- 5-Second Welcome / Role Picker Modal -->
+  <div id="modal-welcome" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+    <div class="modal-box" style="max-width:520px; gap:13px;">
+      <div class="row-between">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div class="logo">L</div>
+          <div>
+            <h3 id="welcome-title" style="font-size:15px; font-weight:680;">Lab Notebook</h3>
+            <div style="font-size:11.5px; color:var(--muted);">Interactive prototype · Sample data pre-loaded</div>
+          </div>
+        </div>
+        <button id="btn-close-welcome" type="button" class="text-btn" aria-label="Skip welcome">✕</button>
+      </div>
+
+      <p style="font-size:13px; line-height:1.5; color:var(--fg);">
+        As calm as <strong>Apple Notes</strong> &amp; <strong>Google Calendar</strong>, with a built-in AI co-researcher for experimental labs. Each person gets their own uncluttered Home Screen — <strong>pick a role to try it:</strong>
+      </p>
+
+      <div class="welcome-grid">
+        <button type="button" data-pick-role="researcher" class="role-card">
+          <div class="role-card-title"><span>Researcher (PhD / Postdoc)</span><span style="color:var(--primary);">→</span></div>
+          <div class="role-card-sub">Daily notes, raw file plots, curve fits, paper checks &amp; opt-in updates.</div>
+        </button>
+        <button type="button" data-pick-role="pi" class="role-card">
+          <div class="role-card-title"><span>PI / Group Leader</span><span style="color:var(--primary);">→</span></div>
+          <div class="role-card-sub">Approved updates, targeted 1-person asks &amp; drag-and-connect Team Map.</div>
+        </button>
+        <button type="button" data-pick-role="manager" class="role-card">
+          <div class="role-card-title"><span>Lab Manager / Tech</span><span style="color:var(--primary);">→</span></div>
+          <div class="role-card-sub">Setup status, bench QR stickers &amp; grant hours (private notes hidden).</div>
+        </button>
+        <button type="button" data-pick-role="guest" class="role-card">
+          <div class="role-card-title"><span>Outside Guest</span><span style="color:var(--primary);">→</span></div>
+          <div class="role-card-sub">Book only the shared setup wired to you — zero internal lab clutter.</div>
+        </button>
+      </div>
+
+      <div class="row-between" style="padding-top:9px; border-top:1px solid var(--line); font-size:12px;">
+        <button id="btn-welcome-blank" type="button" class="text-btn primary-link">Or start with a blank note &amp; drop your own .csv →</button>
+        <span style="color:var(--muted);">Switch roles anytime top-left</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10-Second Quick Feedback Modal -->
+  <div id="modal-feedback" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="feedback-title">
+    <div class="modal-box" style="max-width:440px; gap:12px;">
+      <div class="row-between" style="padding-bottom:8px; border-bottom:1px solid var(--line);">
+        <div>
+          <h3 id="feedback-title" style="font-size:14.5px; font-weight:660;">10-Second Feedback</h3>
+          <div id="fb-role-meta" style="font-size:11.5px; color:var(--muted);">Helps shape the real v1 for experimental labs</div>
+        </div>
+        <button id="btn-close-feedback" type="button" class="text-btn">✕</button>
+      </div>
+
+      <div>
+        <div style="font-size:12px; font-weight:600; margin-bottom:6px;">1. Would you use this in your lab?</div>
+        <div id="fb-rating-row" style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button type="button" data-fbrate="Yes, daily" aria-pressed="false" class="fb-pill">Yes, daily</button>
+          <button type="button" data-fbrate="Promising, needs tweaks" aria-pressed="true" class="fb-pill">Promising, needs tweaks</button>
+          <button type="button" data-fbrate="Still feels complex" aria-pressed="false" class="fb-pill">Still feels complex</button>
+        </div>
+      </div>
+
+      <div>
+        <label for="fb-text" style="display:block; font-size:12px; font-weight:600; margin-bottom:5px;">2. What felt confusing in the first 15 seconds — or what's missing?</label>
+        <textarea id="fb-text" rows="3" class="textarea" style="width:100%;" placeholder="e.g., I wanted to upload my XRD .xy file, or the PI Team Map could also show..."></textarea>
+      </div>
+
+      <div class="row-between" style="padding-top:8px; border-top:1px solid var(--line);">
+        <button id="btn-fb-copy-link" type="button" class="text-btn">Copy direct role link</button>
+        <button id="btn-fb-copy" type="button" class="btn btn-primary">Copy for WhatsApp / LinkedIn</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" role="status" aria-live="polite" class="toast hidden"></div>
 
   <script>
@@ -965,7 +1096,40 @@
         { from: 'p-petr', to: 'i-uvvis', kind: 'manage' },
         { from: 'p-kalina', to: 'i-xrd', kind: 'use' }
       ],
-      guestBookedSlot: null
+      guestBookedSlot: null,
+      tryDone: new Set(),
+      tryHidden: false,
+      fbRating: 'Promising, needs tweaks'
+    };
+
+    const ROLE_LABELS = {
+      researcher: 'Researcher (PhD / Postdoc)',
+      pi: 'PI / Group Leader',
+      manager: 'Lab Manager / Tech',
+      guest: 'Outside Guest'
+    };
+
+    const ROLE_STEPS = {
+      researcher: [
+        { id: 'r_fit', label: '1. Click "Suggest Fit"' },
+        { id: 'r_file', label: '2. Attach / try a file (+)' },
+        { id: 'r_update', label: '3. Open "Send Update"' }
+      ],
+      pi: [
+        { id: 'p_ask', label: '1. Click "Ask Update"' },
+        { id: 'p_map', label: '2. Wire 2 cards in Team Map' },
+        { id: 'p_brief', label: '3. Run "Meeting Brief"' }
+      ],
+      manager: [
+        { id: 'm_maint', label: '1. Toggle Maintenance' },
+        { id: 'm_qr', label: '2. Preview Bench QR' },
+        { id: 'm_hours', label: '3. Grant Hours Table' }
+      ],
+      guest: [
+        { id: 'g_slot', label: '1. Reserve an XRD slot' },
+        { id: 'g_agent', label: '2. Ask "Earliest Slot"' },
+        { id: 'g_privacy', label: '3. Check PI access wire' }
+      ]
     };
 
     let toastT = null;
@@ -977,8 +1141,124 @@
       toastT = setTimeout(() => el.classList.add('hidden'), 3100);
     }
 
-    function switchRole(role) {
+    function getRoleShareUrl(role = app.role) {
+      try {
+        const u = new URL(window.location.href);
+        u.searchParams.set('role', role);
+        return u.toString();
+      } catch (_) {
+        return `https://arshadthottappali.github.io/lab_note/?role=${role}`;
+      }
+    }
+
+    async function copyRoleLink(role = app.role) {
+      const url = getRoleShareUrl(role);
+      try {
+        await navigator.clipboard.writeText(url);
+        notify(`Copied direct link for ${ROLE_LABELS[role] || role}.`);
+      } catch (_) {
+        notify(url);
+      }
+    }
+
+    function markTry(stepId) {
+      if (!stepId || app.tryDone.has(stepId)) return;
+      app.tryDone.add(stepId);
+      renderTryBar();
+    }
+
+    function runTryStep(stepId) {
+      if (stepId === 'r_fit') {
+        switchMode('notes');
+        app.activeBenchAgent = 'suggest';
+        renderBenchAgentCard();
+        markTry('r_fit');
+      } else if (stepId === 'r_file') {
+        switchMode('notes');
+        document.getElementById('plus-attach-menu').classList.remove('hidden');
+        notify('Drop a real .csv/.txt file anywhere on the note — or pick a sample below.');
+      } else if (stepId === 'r_update') {
+        document.getElementById('top-act-researcher').click();
+      } else if (stepId === 'p_ask') {
+        document.getElementById('top-act-pi').click();
+      } else if (stepId === 'p_map') {
+        switchPiMode('access');
+        notify('Click any person on the left, then click a topic or instrument to toggle a live wire.');
+      } else if (stepId === 'p_brief') {
+        switchPiMode('updates');
+        document.querySelector('#pi-agent-btns [data-piagent="meeting"]')?.click();
+      } else if (stepId === 'm_maint') {
+        document.querySelector('[data-toggle-inst="i-xrd"]')?.click();
+      } else if (stepId === 'm_qr') {
+        document.querySelector('[data-qr-inst]')?.click();
+      } else if (stepId === 'm_hours') {
+        document.querySelector('#mgr-agent-btns [data-mgragent="usage"]')?.click();
+      } else if (stepId === 'g_slot') {
+        document.querySelector('.guest-slot-btn')?.click();
+      } else if (stepId === 'g_agent') {
+        document.querySelector('#guest-agent-btns [data-guestagent="earliest"]')?.click();
+      } else if (stepId === 'g_privacy') {
+        markTry('g_privacy');
+        switchRole('pi');
+        switchPiMode('access');
+        app.selectedPersonId = 'p-kalina';
+        renderLabMap();
+        requestAnimationFrame(drawMapWires);
+        notify('Notice Dr. Kalina is ONLY wired to Shared XRD — 0 access to topics or notes.');
+      }
+    }
+
+    function renderTryBar() {
+      const bar = document.getElementById('try-bar');
+      const items = document.getElementById('try-bar-items');
+      if (!bar || !items) return;
+      if (app.tryHidden) { bar.classList.add('hidden'); return; }
+      bar.classList.remove('hidden');
+
+      const steps = ROLE_STEPS[app.role] || [];
+      const allDone = steps.length > 0 && steps.every(s => app.tryDone.has(s.id));
+
+      if (allDone) {
+        items.innerHTML = `
+          <span class="try-label" style="color:var(--success);">✓ Nice! You tried this Home Screen.</span>
+          <button type="button" id="btn-try-next-role" class="try-chip">Try another role ↗</button>
+          <button type="button" id="btn-try-give-fb" class="try-chip" style="border-color:var(--primary); color:var(--primary);">Share 10s Feedback</button>
+        `;
+        document.getElementById('btn-try-next-role').addEventListener('click', () => document.getElementById('modal-welcome').classList.remove('hidden'));
+        document.getElementById('btn-try-give-fb').addEventListener('click', () => openFeedbackModal());
+        return;
+      }
+
+      items.innerHTML = `<span class="try-label">Try:</span>` + steps.map(s => {
+        const done = app.tryDone.has(s.id);
+        return `<button type="button" data-trystep="${s.id}" class="try-chip ${done ? 'done' : ''}">${done ? '✓ ' + s.label.replace(/^\d+\.\s*/, '') : s.label}</button>`;
+      }).join('');
+
+      items.querySelectorAll('[data-trystep]').forEach(btn => {
+        btn.addEventListener('click', () => runTryStep(btn.dataset.trystep));
+      });
+    }
+
+    function openFeedbackModal() {
+      const roleName = ROLE_LABELS[app.role] || app.role;
+      document.getElementById('fb-role-meta').textContent = `Testing as ${roleName} · ${app.tryDone.size} actions tried`;
+      document.getElementById('modal-feedback').classList.remove('hidden');
+    }
+
+    function switchRole(role, syncUrl = true) {
+      if (!['researcher', 'pi', 'manager', 'guest'].includes(role)) role = 'researcher';
       app.role = role;
+      const sel = document.getElementById('role-select');
+      if (sel && sel.value !== role) sel.value = role;
+
+      if (syncUrl && window.history && window.history.replaceState) {
+        try {
+          const u = new URL(window.location.href);
+          u.searchParams.set('role', role);
+          window.history.replaceState({}, '', u.toString());
+        } catch (_) {}
+      }
+
       ['researcher', 'pi', 'manager', 'guest'].forEach(r => {
         document.getElementById('role-' + r).classList.toggle('hidden', r !== role);
         document.getElementById('top-act-' + r).classList.toggle('hidden', r !== role);
@@ -997,6 +1277,7 @@
       } else if (role === 'guest') {
         renderGuestScreen();
       }
+      renderTryBar();
     }
 
     // =========================================================================
@@ -1084,6 +1365,7 @@
       document.getElementById('plus-attach-menu').classList.add('hidden');
       renderSidebar();
       renderActiveNote();
+      markTry('r_file');
     }
 
     function fitLine(xs, ys) {
@@ -1184,6 +1466,7 @@
 
       if (!mode) { box.classList.add('hidden'); closeBtn.classList.add('hidden'); return; }
       box.classList.remove('hidden'); closeBtn.classList.remove('hidden');
+      markTry('r_fit');
 
       if (mode === 'suggest') {
         box.innerHTML = `
@@ -1333,6 +1616,7 @@
     }
 
     function openPiAskModal(preselectedIds = null, defaultNote = '') {
+      markTry('p_ask');
       const researchers = getLabResearchers();
       const selectedSet = new Set(preselectedIds && preselectedIds.length ? preselectedIds : (researchers[0] ? [researchers[0].id] : []));
 
@@ -1412,6 +1696,7 @@
       else app.links.push({ from: personId, to: targetId, kind: isTech ? 'manage' : 'use' });
       renderLabMap();
       requestAnimationFrame(drawMapWires);
+      markTry('p_map');
     }
 
     function renderLabMap() {
@@ -1531,6 +1816,7 @@
       renderLabMap(); requestAnimationFrame(drawMapWires);
       document.getElementById('agent-proposal-text').innerHTML = `Wired <strong>${person.name} (${person.badge})</strong> → <strong>${matched.join(', ')}</strong>`;
       document.getElementById('agent-proposal-bar').classList.remove('hidden');
+      markTry('p_map');
     }
 
     // =========================================================================
@@ -1558,12 +1844,16 @@
           const inst = app.instruments.find(x => x.id === btn.dataset.toggleInst);
           if (!inst) return;
           inst.online = !inst.online; renderManagerScreen();
+          markTry('m_maint');
           notify(`${inst.name} → ${inst.online ? 'Online' : 'Maintenance'}`);
         });
       });
       grid.querySelectorAll('[data-qr-inst]').forEach(btn => {
-        btn.addEventListener('click', () => openInfoModal('Bench QR · ' + btn.dataset.qrInst,
-          `<div style="padding:12px; border-radius:10px; border:1px dashed var(--border); text-align:center;"><strong>${btn.dataset.qrInst}</strong><div style="color:var(--muted); margin-top:4px;">Scan with phone camera to attach screen photo to your note</div></div>`));
+        btn.addEventListener('click', () => {
+          markTry('m_qr');
+          openInfoModal('Bench QR · ' + btn.dataset.qrInst,
+            `<div style="padding:12px; border-radius:10px; border:1px dashed var(--border); text-align:center;"><strong>${btn.dataset.qrInst}</strong><div style="color:var(--muted); margin-top:4px;">Scan with phone camera to attach screen photo to your note</div></div>`);
+        });
       });
     }
 
@@ -1594,7 +1884,7 @@
       `).join('');
 
       box.querySelectorAll('.guest-slot-btn').forEach(b => {
-        b.addEventListener('click', () => { app.guestBookedSlot = b.dataset.gslot; renderGuestScreen(); notify('Slot reserved.'); });
+        b.addEventListener('click', () => { app.guestBookedSlot = b.dataset.gslot; renderGuestScreen(); markTry('g_slot'); notify('Slot reserved.'); });
       });
     }
 
@@ -1800,7 +2090,7 @@
       document.getElementById('cal-quick-input').addEventListener('keydown', e => { if (e.key === 'Enter') handleCalAsk(); });
 
       // Send Update Modal
-      document.getElementById('top-act-researcher').addEventListener('click', () => { document.getElementById('modal-report').classList.remove('hidden'); renderSummary(); });
+      document.getElementById('top-act-researcher').addEventListener('click', () => { markTry('r_update'); document.getElementById('modal-report').classList.remove('hidden'); renderSummary(); });
       document.getElementById('btn-close-report').addEventListener('click', () => document.getElementById('modal-report').classList.add('hidden'));
       document.getElementById('btn-toggle-cherry').addEventListener('click', () => document.getElementById('cherry-drawer').classList.toggle('hidden'));
       document.querySelectorAll('.period-btn').forEach(b => b.addEventListener('click', () => {
@@ -1843,6 +2133,7 @@
         document.querySelectorAll('#pi-agent-btns .agent-chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.piagent === mode ? 'true' : 'false'));
         if (!mode) { card.classList.add('hidden'); close.classList.add('hidden'); return; }
         card.classList.remove('hidden'); close.classList.remove('hidden');
+        markTry('p_brief');
 
         if (mode === 'meeting') {
           card.innerHTML = `<div><strong>Friday Brief:</strong> (1) <em>HfO2:</em> 2 °C/min 450 °C ramp cut leakage 38× (k = 18.4). (2) <em>Polymers:</em> PBTTT ratio 0.94 ready for Wed pump-probe. (3) <em>Facility:</em> Shared XRD at 74 h/mo.</div>`;
@@ -1896,10 +2187,11 @@
         document.querySelectorAll('#mgr-agent-btns .agent-chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.mgragent === mode ? 'true' : 'false'));
         if (!mode) { card.classList.add('hidden'); close.classList.add('hidden'); return; }
         card.classList.remove('hidden'); close.classList.remove('hidden');
+        markTry('m_hours');
 
         if (mode === 'maint') {
           card.innerHTML = `<div><strong>Maintenance Check:</strong> Shared XRD has 1 Wed 10:00 booking. Block setup &amp; flag Researcher calendar?</div><div><button id="btn-exec-maint" type="button" class="btn btn-primary">Block &amp; Notify</button></div>`;
-          document.getElementById('btn-exec-maint').addEventListener('click', () => { const x = app.instruments.find(i => i.id === 'i-xrd'); if (x) x.online = false; renderManagerScreen(); notify('Shared XRD marked In Maintenance.'); });
+          document.getElementById('btn-exec-maint').addEventListener('click', () => { const x = app.instruments.find(i => i.id === 'i-xrd'); if (x) x.online = false; renderManagerScreen(); markTry('m_maint'); notify('Shared XRD marked In Maintenance.'); });
         } else if (mode === 'usage') {
           card.innerHTML = `<div><strong>Grant Usage:</strong> ${app.instruments.map(i => `${i.name}: <strong>${i.hours}</strong>`).join(' · ')} (Shared XRD: 18% external).</div>`;
         } else if (mode === 'conflict') {
@@ -1919,7 +2211,7 @@
       }
       document.getElementById('btn-mgr-ask').addEventListener('click', handleMgrAsk);
       document.getElementById('mgr-agent-input').addEventListener('keydown', e => { if (e.key === 'Enter') handleMgrAsk(); });
-      document.getElementById('top-act-manager').addEventListener('click', () => notify('Exported monthly usage hours (.csv).'));
+      document.getElementById('top-act-manager').addEventListener('click', () => { markTry('m_hours'); notify('Exported monthly usage hours (.csv).'); });
       document.getElementById('btn-approve-guest').addEventListener('click', () => {
         document.getElementById('guest-approval-card').innerHTML = `<span>✓ Approved Dr. Kalina · Shared XRD (Thu, Dec 11 · 10 AM)</span>`;
         notify('Approved guest slot.');
@@ -1933,10 +2225,11 @@
         document.querySelectorAll('#guest-agent-btns .agent-chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.guestagent === mode ? 'true' : 'false'));
         if (!mode) { card.classList.add('hidden'); close.classList.add('hidden'); return; }
         card.classList.remove('hidden'); close.classList.remove('hidden');
+        markTry('g_agent');
 
         if (mode === 'earliest') {
           card.innerHTML = `<div><strong>Earliest Open:</strong> Thu 11 · 10:00 on Shared XRD.</div><div><button id="btn-guest-fast-book" type="button" class="btn btn-primary">Reserve ✓</button></div>`;
-          document.getElementById('btn-guest-fast-book').addEventListener('click', () => { app.guestBookedSlot = 'i-xrd|Thu 11 · 10:00'; renderGuestScreen(); notify('Reserved Thu 11 · 10:00.'); });
+          document.getElementById('btn-guest-fast-book').addEventListener('click', () => { app.guestBookedSlot = 'i-xrd|Thu 11 · 10:00'; renderGuestScreen(); markTry('g_slot'); notify('Reserved Thu 11 · 10:00.'); });
         } else if (mode === 'specs') {
           card.innerHTML = `<div><strong>Stage Specs:</strong> 10×10 mm to 25 mm flat substrates or powder holder (Cu Kα). Export <code>.xy</code> / <code>.csv</code> via guest QR.</div>`;
         } else if (mode === 'cancel') {
@@ -1955,10 +2248,93 @@
       document.getElementById('btn-guest-ask').addEventListener('click', handleGuestAsk);
       document.getElementById('guest-agent-input').addEventListener('keydown', e => { if (e.key === 'Enter') handleGuestAsk(); });
 
+      // Onboarding Welcome Modal, Try Bar & 10-Second Feedback
+      function closeWelcome() {
+        document.getElementById('modal-welcome').classList.add('hidden');
+        try { sessionStorage.setItem('labnote_onboarded', '1'); } catch (_) {}
+      }
+      document.getElementById('btn-open-welcome').addEventListener('click', () => {
+        app.tryHidden = false;
+        renderTryBar();
+        document.getElementById('modal-welcome').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-welcome').addEventListener('click', closeWelcome);
+      document.querySelectorAll('[data-pick-role]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          closeWelcome();
+          switchRole(btn.dataset.pickRole, true);
+          notify(`Opened ${ROLE_LABELS[btn.dataset.pickRole]} Home Screen.`);
+        });
+      });
+      document.getElementById('btn-welcome-blank').addEventListener('click', () => {
+        closeWelcome();
+        switchRole('researcher', true);
+        switchMode('notes');
+        document.getElementById('btn-new-note').click();
+        notify('Blank note ready — drop any .csv/.txt file from your lab!');
+      });
+
+      document.getElementById('btn-try-share-link').addEventListener('click', () => copyRoleLink(app.role));
+      document.getElementById('btn-dismiss-try').addEventListener('click', () => {
+        app.tryHidden = true;
+        renderTryBar();
+      });
+
+      document.getElementById('btn-open-feedback').addEventListener('click', openFeedbackModal);
+      document.getElementById('btn-close-feedback').addEventListener('click', () => document.getElementById('modal-feedback').classList.add('hidden'));
+      document.querySelectorAll('[data-fbrate]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          app.fbRating = btn.dataset.fbrate;
+          document.querySelectorAll('[data-fbrate]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fbrate === app.fbRating ? 'true' : 'false'));
+        });
+      });
+      document.getElementById('btn-fb-copy-link').addEventListener('click', () => copyRoleLink(app.role));
+      document.getElementById('btn-fb-copy').addEventListener('click', async () => {
+        const note = document.getElementById('fb-text').value.trim();
+        const roleName = ROLE_LABELS[app.role] || app.role;
+        const summary = `Lab Notebook feedback (${roleName}):\n• Fit for our lab: ${app.fbRating}\n• Notes: ${note || '(no extra comment)'}`;
+        try {
+          await navigator.clipboard.writeText(summary);
+          notify('Feedback copied! Paste into WhatsApp or LinkedIn.');
+        } catch (_) {
+          notify('Select & copy your note to share.');
+        }
+        document.getElementById('modal-feedback').classList.add('hidden');
+      });
+
       document.getElementById('btn-close-modal').addEventListener('click', () => document.getElementById('simple-modal').classList.add('hidden'));
 
+      // Close modals on backdrop click or Escape
+      ['modal-welcome', 'modal-feedback', 'modal-report', 'modal-pi-ask', 'simple-modal'].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener('click', e => {
+          if (e.target === el) {
+            if (id === 'modal-welcome') closeWelcome();
+            else el.classList.add('hidden');
+          }
+        });
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        if (!document.getElementById('modal-welcome').classList.contains('hidden')) closeWelcome();
+        ['modal-feedback', 'modal-report', 'modal-pi-ask', 'simple-modal'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      });
+
+      // Boot: respect ?role= deep link or show 5-second Role Picker once per session
       renderSidebar();
       renderActiveNote();
+
+      let urlRole = null;
+      try { urlRole = new URLSearchParams(window.location.search).get('role'); } catch (_) {}
+      const validRoles = ['researcher', 'pi', 'manager', 'guest'];
+      if (urlRole && validRoles.includes(urlRole.toLowerCase())) {
+        switchRole(urlRole.toLowerCase(), false);
+      } else {
+        renderTryBar();
+        let seen = false;
+        try { seen = sessionStorage.getItem('labnote_onboarded') === '1'; } catch (_) {}
+        if (!seen) document.getElementById('modal-welcome').classList.remove('hidden');
+      }
     });
   </script>
 </body>
