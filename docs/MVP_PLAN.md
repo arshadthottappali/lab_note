@@ -26,6 +26,7 @@ An electronic lab notebook (ELN) built for **small experimental labs** (2–20 r
 | **Offline Instrument Capture** | `+` button in the Note dock (or printable bench **QR sticker** on a phone): USB raw file drop (`.csv`, `.txt`, `.dat`, `.xlsx`), LCD screen photo OCR, or short voice/text note |
 | **Analysis & Literature** | On-click deterministic Python/SciPy curve fitting + comparison against your own past runs **and** verified published papers (OpenAlex / Semantic Scholar / CrossRef / arXiv DOIs + saved lab PDFs) |
 | **Adaptive Calendar & Pivots** | Plain-English weekly brainstorm → 5-day setup booking grid + **3 Backup Pivot Plans** directly inside the calendar when a run fails (saving *"Why we changed plans"*) |
+| **Project Brains + Obsidian Graph** | Each sidebar project folder (`+ Project`) gets its own **`🧠 Project Brain`** (1-line goal + benchmark papers + auto-learned setups), isolated by default so two projects don't mix noise—with opt-in **`[[wiki-links]]`**, **two-way backlinks**, and an interactive **Obsidian-style `Graph` view** to connect notes, setups, and Project Brains across projects |
 | **Opt-In & Targeted Updates** | Researcher controls **Send Update** (`Today + Tomorrow`, `Yesterday`, `Last Week`, `Custom Dates` with a **Cherry-Pick Checklist** and **Not Today** privacy option). PI **Ask Update** targets **1 specific researcher or 1 specific topic**—never spamming technicians, guests, or the whole lab |
 | **AI Privacy** | User-triggered AI with zero training on lab data; working notes stay private to the experimenter until explicitly shared |
 
@@ -33,11 +34,11 @@ An electronic lab notebook (ELN) built for **small experimental labs** (2–20 r
 
 ## 2. Four Role-Tailored Home Screens ( & What the Agent Does on Each )
 
-In production, signing in opens **only** the home screen matching that person's role (previewable anytime in the live prototype via the top-left `Home: Role ▾` switcher):
+In production, signing in opens **only** the home screen matching that person's role (previewable anytime in the live prototype via the top-left `Role` switcher, plus a visible `Sample Lab | Start Empty` switch):
 
 | User Role | Default Home Screen | Top Bar Controls | Unified Bottom Agent Dock Tasks |
 |---|---|---|---|
-| **1. Researcher** *(PhD / Postdoc)* | **Today's Note** *(Apple-Notes list + clean page with inline plots)* | `Notes \| Calendar` toggle · **`Send Update`** *(cherry-picked opt-in summary or `Not Today`)* | **Notes tab:** `+` *(Drop raw file / Phone QR photo / Link sample)* · `Suggest Fit` · `Compare Past Notes` · `Compare Papers` · `Next Step`<br>**Calendar tab:** `Brainstorm Week` · `Find Open Slot` · `3 Backup Plans` · `Shift +1 Day` |
+| **1. Researcher** *(PhD / Postdoc)* | **Today's Note** *(Apple-Notes folders + clean page + Obsidian `[[links]]`)* | `Notes \| Graph \| Calendar` toggle · **`Send Update`** *(cherry-picked opt-in summary or `Not Today`)* | **Notes tab:** *Blank note:* `💡 Brainstorm & Plan` · `↻ Repeat Last Run` · `🧪 Sample Prep` · `🔧 Setup Check` · `📄 Add File` / *With data:* `Suggest Fit` · `Compare Past Notes` · `Compare Papers` · `Next Step`<br>**Graph tab:** `Find Cross-Project Bridges` · `Link Related Notes` · `Cross-Brain Hypothesis`<br>**Calendar tab:** `Brainstorm Week` · `Find Open Slot` · `3 Backup Plans` · `Shift +1 Day` |
 | **2. PI** *(Group Leader)* | **Group Updates Feed** *(approved member updates + pending requests)* | `Updates \| Team Map` toggle · **`Ask Update`** *(targeted to **1 person** or **1 topic**)* | **Updates tab:** `Meeting Brief` · `Grant Paragraph` · `Bottlenecks` *(+ plain-English `"Ask Yadu..."` routing)*<br>**Team Map tab:** `+ Add PhD` · `+ Add Technician` · `+ Add Guest` · `Audit Privacy` *(+ plain-English `"Wire..."` input)* |
 | **3. Lab Manager / Technician** | **Instruments & Bench QR Console** *(private research notes hidden)* | `Online / Maintenance` toggles · `QR` sticker print · External guest approval · `Export Hours (.csv)` | `Plan Maintenance` · `Grant Hours Table` · `Check Conflicts` · `QR Sticker Sheet` |
 | **4. Outside Guest** *(External Collaborator)* | **Scoped 1-Setup Slot Picker** *(shows **only** setups wired to that guest on the PI's Team Map)* | 1-click slot request on permitted shared setup(s) only | `Earliest Slot` · `Stage Specs` · `Release Slot` *(strictly isolated from internal lab notes, people, and non-wired setups)* |
@@ -46,15 +47,16 @@ In production, signing in opens **only** the home screen matching that person's 
 
 ## 3. Core Workflows in Detail
 
-### 3.1 Researcher Home: `Notes` & `Calendar`
-- **Clean Note Sheet with Inline Embedded Figures:** Write plain notes like Apple Notes (stored cleanly as portable Markdown + `[[links]]` behind the scenes, with `.md` import/export). Raw instrument files and fitted plots sit inline inside the page where the experiment happened—no dashboard maze.
+### 3.1 Researcher Home: `Notes`, `Graph` & `Calendar`
+- **Clean Note Sheet + Per-Project `🧠 Brain` + Obsidian `[[Links]]`:** Write plain notes like Apple Notes (stored as portable Markdown + `[[wiki-links]]`, with automatic outgoing `↗` & backlink `↙` pills). Each project folder (`+ Project`) has its own isolated **`🧠 Project Brain`** (optional 1-line goal, benchmark papers with `✨ Auto-find 3 papers`, and auto-learned setup tags) that can be connected (`🔗`) to other Project Brains whenever cross-project insights are wanted.
+- **Interactive Obsidian-Style `Graph` View:** Visualizes **Project Brains**, **Notes**, **Shared Setups / Scientific Concepts** (`#Thermal Ordering`, `#Trap & Polaron States`, `#Shared XRD`), and **Papers**. Drag any node, drag one Project Brain (or Note) onto another to connect them across projects, or ask the Brain Agent to surface hidden cross-project bridges.
 - **Zero-Config Offline Capture (`+` Menu & Bench QR):**
-  - Drop a raw USB sweep file (`.csv`, `.txt`, `.dat`, `.xlsx`) or scan the setup's **QR sticker** on a phone to snap an LCD screen photo + quick note.
+  - Drop a raw USB sweep file (`.csv`, `.txt`, `.dat`, `.xy`, `.tsv`) or scan the setup's **QR sticker** on a phone to snap an LCD screen photo + quick note.
   - Under the hood, the Ingestion Agent strips messy vendor headers, tags experimental conditions (`450 °C`, `2 °C/min`, `Keithley`), matches the active calendar booking (`Data pending → Logged`), locks an immutable raw backup copy (checksum-verified), and plots the data inline.
-- **4 Co-Researcher Agent Actions in the Note Dock:**
-  1. **`Suggest Fit`:** Recommends and runs the right deterministic Python/SciPy physical model (linear, multi-exponential TA decay, Gaussian/Lorentzian peak, Arrhenius, Poole-Frenkel/Schottky I-V, RC/LCR) with plain-English interpretation + expandable *"Verify exact equation & raw backup"*.
-  2. **`Compare Past Notes`:** Flags anomalies, baseline drift, and parameter trends across earlier runs on the same sample series or setup.
-  3. **`Compare Papers`:** Benchmarks your fitted numbers side-by-side against saved group PDFs and verified DOIs from **OpenAlex / Semantic Scholar / CrossRef / arXiv**.
+- **Context-Smart Co-Researcher Agent Actions in the Note Dock:**
+  1. **`💡 Brainstorm & Plan` / Starters (on blank notes):** Turns a Day-0 idea or project goal into a 3-step control-vs-variable experimental matrix and books required setups onto `Calendar` in 1 click—or carries over yesterday's setup via `↻ Repeat Last Run`.
+  2. **`Suggest Fit`:** Recommends and runs deterministic physical curve fits (linear, semi-log/Poole-Frenkel trap, power-law, multi-exponential TA decay, Arrhenius, RC/LCR) with plain-English interpretation + expandable *"Show equation & raw backup"*.
+  3. **`Compare Past Notes` & `Compare Papers`:** Compares strictly within the active Project Brain by default—and adds **`🔗 Cross-Brain`** comparisons across linked Project Brains and `[[wiki-linked]]` notes when connected.
   4. **`Next Step`:** Proposes the concrete confirmatory experiment and books it onto your `Calendar` in 1 click.
 - **Google-Calendar-Style 5-Day Week Grid + In-Calendar Pivots:**
   - Click any open cell to book a connected setup (with conflict & maintenance checks), or click a failed/surprising run block (or `3 Backup Plans` in the dock) to swap in a concrete backup pivot while preserving a **"Why we changed plans"** trail for papers and theses.
