@@ -236,6 +236,20 @@
       .sidebar { border-bottom: 0; border-right: 1px solid var(--line); }
     }
     .sidebar-top { display: flex; gap: 6px; }
+    .proj-pills { display: flex; flex-wrap: wrap; gap: 4px; padding-bottom: 2px; }
+    .proj-pill {
+      border: 1px solid var(--border); background: var(--card);
+      border-radius: 999px; padding: 2px 9px; font-size: 11.5px; font-weight: 530;
+      color: var(--muted); cursor: pointer; white-space: nowrap;
+    }
+    .proj-pill:hover { color: var(--fg); background: var(--hover); }
+    .proj-pill[aria-pressed="true"] {
+      background: var(--primary-soft); border-color: var(--primary-border);
+      color: var(--primary); font-weight: 620;
+    }
+    .proj-pill-add {
+      border-style: dashed; color: var(--primary); background: transparent;
+    }
     .note-list { display: flex; flex-direction: column; gap: 3px; }
     .note-item {
       width: 100%; text-align: left; border: 0; background: transparent;
@@ -485,13 +499,8 @@
         <aside class="sidebar no-print">
           <div class="sidebar-top">
             <button id="btn-new-note" type="button" class="btn btn-primary" style="flex:1;">+ New Note</button>
-            <label for="topic-filter" class="sr-only">Filter notes</label>
-            <select id="topic-filter" class="select" style="background:var(--card);">
-              <option value="all">All</option>
-              <option value="HfO2 Films">HfO2</option>
-              <option value="Polymers">Polymers</option>
-            </select>
           </div>
+          <div id="project-pills-bar" class="proj-pills" role="group" aria-label="Projects"></div>
           <div id="notes-sidebar-list" class="note-list"></div>
         </aside>
 
@@ -500,12 +509,12 @@
             <div style="display:flex; align-items:center; gap:5px;">
               <span id="page-date-label">Today · 2:45 PM</span>
               <span>·</span>
-              <label for="page-topic-pill" class="sr-only">Research topic</label>
-              <input id="page-topic-pill" type="text" class="topic-inline-input" value="HfO2 Films" title="Click to rename research topic" />
+              <label for="page-topic-pill" class="sr-only">Project name</label>
+              <input id="page-topic-pill" type="text" class="topic-inline-input" value="HfO2 Films" title="Project folder (click to rename or move note)" />
             </div>
             <div class="no-print" style="display:flex; align-items:center; gap:12px;">
               <button id="btn-save-starter" type="button" class="text-btn" title="Save this note's layout as a 1-click starter">Save as starter</button>
-              <button id="btn-open-papers" type="button" class="text-btn">3 Papers</button>
+              <button id="btn-open-brain" type="button" class="text-btn" title="Project Brain: isolated goal, papers &amp; setup memory">🧠 Brain (3)</button>
               <button id="btn-privacy" type="button" class="text-btn" style="font-weight:550;">🔒 Private</button>
             </div>
           </div>
@@ -889,6 +898,53 @@
     </div>
   </div>
 
+  <!-- Project Brain & + New Project Modal -->
+  <div id="modal-project-brain" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pb-modal-title">
+    <div class="modal-box" style="max-width:480px; gap:12px;">
+      <div class="row-between" style="padding-bottom:8px; border-bottom:1px solid var(--line);">
+        <div>
+          <h3 id="pb-modal-title" style="font-size:14.5px; font-weight:670;">🧠 Project Brain</h3>
+          <div style="font-size:11.5px; color:var(--muted);">Isolated memory — never mixes with your other projects</div>
+        </div>
+        <button id="btn-close-pb" type="button" class="text-btn" aria-label="Close Project Brain">✕</button>
+      </div>
+
+      <div>
+        <label for="pb-name" style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Project Folder Name</label>
+        <input id="pb-name" type="text" class="input" style="width:100%;" placeholder="e.g. Polymer TA, Perovskite PL, Oxide Dielectrics..." />
+      </div>
+
+      <div>
+        <label for="pb-goal" style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">1-Line Goal / Hypothesis <span style="font-weight:400; color:var(--muted);">(optional)</span></label>
+        <textarea id="pb-goal" rows="2" class="textarea" style="width:100%;" placeholder="e.g. Test how annealing speed &amp; atmosphere control shallow trap density..."></textarea>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <div class="row-between">
+          <span style="font-size:12px; font-weight:600;">Key Papers / Benchmarks <span style="font-weight:400; color:var(--muted);">(optional)</span></span>
+          <button id="btn-pb-autofind" type="button" class="text-btn primary-link">✨ Auto-find 3 papers from goal</button>
+        </div>
+        <div id="pb-papers-list" style="display:flex; flex-direction:column; gap:4px; font-size:12px;"></div>
+        <div style="display:flex; gap:6px;">
+          <label for="pb-paper-input" class="sr-only">Add paper or DOI</label>
+          <input id="pb-paper-input" type="text" class="input" style="flex:1;" placeholder="Add paper author/title or DOI..." />
+          <button id="btn-pb-add-paper" type="button" class="btn">Add</button>
+        </div>
+      </div>
+
+      <div id="pb-auto-box" class="soft-box" style="padding:9px 11px; border-radius:10px; border:1px solid var(--line); font-size:11.5px; color:var(--muted);">
+        <strong style="color:var(--fg);">Auto-learned from notes in this project:</strong>
+        <div id="pb-auto-text" style="margin-top:2px;"></div>
+      </div>
+
+      <div class="row-between" style="padding-top:8px; border-top:1px solid var(--line); font-size:12px;">
+        <button id="btn-pb-skip" type="button" class="text-btn hidden">Skip setup — just create folder</button>
+        <span id="pb-iso-hint" style="color:var(--muted);">Synced with PI Team Map</span>
+        <button id="btn-pb-save" type="button" class="btn btn-primary">Save Brain ✓</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 5-Second Welcome / Role Picker Modal -->
   <div id="modal-welcome" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
     <div class="modal-box" style="max-width:520px; gap:13px;">
@@ -1089,7 +1145,27 @@
       emptyWorkspace: false,
       demoBackup: null,
       savedStarters: [],
-      brainstormGoal: ''
+      brainstormGoal: '',
+      pbMode: 'edit',
+      pbOrigName: '',
+      pbDraftPapers: [],
+      projectBrains: {
+        'HfO2 Films': {
+          goal: 'Suppress shallow oxygen-vacancy trap leakage in sol-gel HfO2 below 450 °C while keeping dielectric constant k > 18.',
+          papers: [
+            'Wilk et al. — High-k gate dielectrics (J. Appl. Phys., k = 16–22)',
+            'Park et al. — Sol-gel HfO2 annealing & 0.65–0.78 eV trap barrier (Thin Solid Films)',
+            'Frenkel — Poole–Frenkel oxide trap conduction model (Phys. Rev.)'
+          ]
+        },
+        'Polymers': {
+          goal: 'Maximize ordered vibronic packing (A0-0/A0-1 > 0.90) and polaron lifetime in PBTTT-C14 thin films.',
+          papers: [
+            'McCulloch et al. — Liquid-crystalline semiconducting PBTTT polymers (Nature Mater., ratio 0.88–0.96)',
+            'Spano — Excitonic-vibronic coupling in conjugated polymer films (Acc. Chem. Res.)'
+          ]
+        }
+      }
     };
 
     const ROLE_LABELS = {
@@ -1193,20 +1269,211 @@
       return !String(n.title || '').trim() && !String(n.body || '').trim() && !(n.pts && n.pts.length > 0);
     }
 
-    function findPreviousSourceNote(excludeId) {
+    function getProjectBrain(projName) {
+      const key = (projName || 'My Research').trim() || 'My Research';
+      if (!app.projectBrains[key]) app.projectBrains[key] = { goal: '', papers: [] };
+      return app.projectBrains[key];
+    }
+
+    function findPreviousSourceNote(excludeId, projectTopic = null) {
+      if (projectTopic) {
+        return NOTES_DB.find(x => x.id !== excludeId && !isNoteBlank(x) && x.topic === projectTopic) || null;
+      }
       return NOTES_DB.find(x => x.id !== excludeId && !isNoteBlank(x)) || null;
     }
 
+    function getAllProjectNames() {
+      const set = new Set();
+      NOTES_DB.forEach(n => { if (n.topic && n.topic.trim()) set.add(n.topic.trim()); });
+      Object.keys(app.projectBrains || {}).forEach(k => { if (k.trim()) set.add(k.trim()); });
+      if (!set.size) set.add('My Research');
+      return Array.from(set);
+    }
+
     function syncTopicFilterOptions() {
-      const sel = document.getElementById('topic-filter');
-      if (!sel) return;
-      const topics = Array.from(new Set(NOTES_DB.map(n => (n.topic || 'My Research').trim()).filter(Boolean)));
-      // Hide filter dropdown when only 1 topic exists so + New Note spans cleanly across sidebar
-      sel.classList.toggle('hidden', topics.length <= 1);
-      const prev = app.topicFilter;
-      sel.innerHTML = `<option value="all">All</option>` + topics.map(t => `<option value="${t.replace(/"/g, '&quot;')}">${t.length > 14 ? t.slice(0, 13) + '…' : t}</option>`).join('');
-      if (prev !== 'all' && topics.includes(prev)) sel.value = prev;
-      else { app.topicFilter = 'all'; sel.value = 'all'; }
+      const bar = document.getElementById('project-pills-bar');
+      if (!bar) return;
+      const projects = getAllProjectNames();
+      if (app.topicFilter !== 'all' && !projects.includes(app.topicFilter)) app.topicFilter = 'all';
+
+      let html = '';
+      if (projects.length > 1) {
+        html += `<button type="button" data-proj="all" aria-pressed="${app.topicFilter === 'all' ? 'true' : 'false'}" class="proj-pill">All</button>`;
+      }
+      projects.forEach(p => {
+        const active = projects.length === 1 ? true : app.topicFilter === p;
+        const shortP = p.length > 15 ? p.slice(0, 14) + '…' : p;
+        html += `<button type="button" data-proj="${p.replace(/"/g, '&quot;')}" aria-pressed="${active ? 'true' : 'false'}" class="proj-pill" title="${p.replace(/"/g, '&quot;')}">${shortP}</button>`;
+      });
+      html += `<button type="button" id="btn-add-project" class="proj-pill proj-pill-add" title="Create another project folder">+ Project</button>`;
+      bar.innerHTML = html;
+
+      bar.querySelectorAll('[data-proj]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          saveCurrentNoteEdits();
+          const picked = btn.dataset.proj;
+          app.topicFilter = picked;
+          if (picked !== 'all' && currentNote()?.topic !== picked) {
+            let target = NOTES_DB.find(n => n.topic === picked);
+            if (!target) {
+              target = { id: 'n-' + Date.now(), dateLabel: 'Just now', shortSub: 'Blank note', topic: picked, privateNote: true, failed: false, kind: 'iv', file: '', title: '', tags: [], body: '', pts: [] };
+              NOTES_DB.unshift(target);
+            }
+            app.activeNoteId = target.id;
+            app.activeBenchAgent = null;
+          }
+          syncTopicFilterOptions();
+          renderSidebar();
+          renderActiveNote();
+        });
+      });
+
+      const addBtn = document.getElementById('btn-add-project');
+      if (addBtn) addBtn.addEventListener('click', () => openProjectBrainModal('new'));
+    }
+
+    function autoSuggestPapers(name, goal) {
+      const low = ((name || '') + ' ' + (goal || '')).toLowerCase();
+      if (/polymer|pbttt|p3ht|vibronic|ta\b|pump|polaron|pl\b|exciton/.test(low)) {
+        return [
+          'McCulloch et al. — Liquid-crystalline semiconducting polymers (Nature Mater., vibronic ratio 0.88–0.96)',
+          'Spano — Excitonic-vibronic coupling in conjugated polymer aggregates (Acc. Chem. Res.)',
+          'banerji / Reid et al. — Ultrafast polaron dynamics in ordered polymer films (J. Am. Chem. Soc.)'
+        ];
+      }
+      if (/perovskite|halide|mapbi3|csfama|solar|photovolt/.test(low)) {
+        return [
+          'Hoke et al. — Reversible photo-induced trap & halide segregation in perovskites (Chem. Sci.)',
+          'Stranks et al. — Electron-hole diffusion & PL lifetime benchmarks in halide perovskites (Science)',
+          'Saliba et al. — Triple-cation perovskite stability & XRD phase purity (Energy Environ. Sci.)'
+        ];
+      }
+      if (/hfo2|oxide|dielectric|leak|trap|iv\b|cap|lcr|anneal/.test(low)) {
+        return [
+          'Wilk et al. — High-k gate dielectrics properties & benchmarks (J. Appl. Phys., k = 16–22)',
+          'Park et al. — Sol-gel HfO2 annealing & 0.65–0.78 eV trap barrier (Thin Solid Films)',
+          'Frenkel — Poole–Frenkel oxide trap conduction model (Phys. Rev.)'
+        ];
+      }
+      if (/xrd|crystal|phase|powder|diffract|lattice/.test(low)) {
+        return [
+          'Cullity & Stock — Elements of X-Ray Diffraction: Scherrer grain size & peak shift benchmarks',
+          ' Langford & Wilson — Scherrer crystallite size accuracy & FWHM broadening (J. Appl. Cryst.)',
+          'Toby — Rietveld & thin-film grazing-incidence XRD standards (Powder Diffr.)'
+        ];
+      }
+      const topicLabel = (name || 'Experimental Series').trim();
+      return [
+        `Reference Benchmark 1 — Standard baseline parameters & repeatability for ${topicLabel} (OpenAlex DOI)`,
+        `Reference Benchmark 2 — Control vs. single-variable rate/temperature scaling in ${topicLabel} (Semantic Scholar)`,
+        `Reference Benchmark 3 — Orthogonal structural & drift verification protocol for ${topicLabel} (CrossRef)`
+      ];
+    }
+
+    function renderDraftBrainPapers() {
+      const box = document.getElementById('pb-papers-list');
+      if (!box) return;
+      if (!app.pbDraftPapers.length) {
+        box.innerHTML = `<div style="color:var(--muted); font-size:11.5px; padding:4px 2px;">No papers added yet — click "✨ Auto-find 3 papers" or add a DOI below.</div>`;
+        return;
+      }
+      box.innerHTML = app.pbDraftPapers.map((p, idx) => `
+        <div class="soft-box row-between" style="padding:6px 9px; border-radius:8px; border:1px solid var(--line); gap:8px;">
+          <span style="line-height:1.35;">• ${p}</span>
+          <button type="button" data-rm-paper="${idx}" class="text-btn" aria-label="Remove paper">✕</button>
+        </div>
+      `).join('');
+      box.querySelectorAll('[data-rm-paper]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          app.pbDraftPapers.splice(Number(btn.dataset.rmPaper), 1);
+          renderDraftBrainPapers();
+        });
+      });
+    }
+
+    function openProjectBrainModal(mode = 'edit') {
+      saveCurrentNoteEdits();
+      app.pbMode = mode;
+      const curProj = (currentNote()?.topic || 'My Research').trim();
+
+      if (mode === 'new') {
+        app.pbOrigName = '';
+        app.pbDraftPapers = [];
+        document.getElementById('pb-modal-title').textContent = 'New Project (& Optional Brain)';
+        document.getElementById('pb-name').value = '';
+        document.getElementById('pb-goal').value = '';
+        document.getElementById('pb-paper-input').value = '';
+        document.getElementById('pb-auto-box').classList.add('hidden');
+        document.getElementById('btn-pb-skip').classList.remove('hidden');
+        document.getElementById('pb-iso-hint').classList.add('hidden');
+        document.getElementById('btn-pb-save').textContent = 'Create Project →';
+      } else {
+        const brain = getProjectBrain(curProj);
+        app.pbOrigName = curProj;
+        app.pbDraftPapers = [...(brain.papers || [])];
+        document.getElementById('pb-modal-title').textContent = `🧠 Project Brain · ${curProj}`;
+        document.getElementById('pb-name').value = curProj;
+        document.getElementById('pb-goal').value = brain.goal || '';
+        document.getElementById('pb-paper-input').value = '';
+
+        const projNotes = NOTES_DB.filter(n => n.topic === curProj && !isNoteBlank(n));
+        const learnedTags = Array.from(new Set(projNotes.flatMap(n => n.tags || []))).slice(0, 6);
+        document.getElementById('pb-auto-text').textContent = projNotes.length
+          ? `${projNotes.length} note${projNotes.length > 1 ? 's' : ''} in this project` + (learnedTags.length ? ` · Setups & conditions: ${learnedTags.join(', ')}` : '')
+          : '0 notes yet — setups, units & baseline numbers will be learned automatically as you write or drop files.';
+        document.getElementById('pb-auto-box').classList.remove('hidden');
+        document.getElementById('btn-pb-skip').classList.add('hidden');
+        document.getElementById('pb-iso-hint').classList.remove('hidden');
+        document.getElementById('btn-pb-save').textContent = 'Save Brain ✓';
+      }
+
+      renderDraftBrainPapers();
+      document.getElementById('modal-project-brain').classList.remove('hidden');
+      setTimeout(() => document.getElementById(mode === 'new' ? 'pb-name' : 'pb-goal').focus(), 20);
+    }
+
+    function syncProjectToPiMap(projName) {
+      if (!projName) return;
+      const exists = app.topics.some(t => t.name.toLowerCase() === projName.toLowerCase() || projName.toLowerCase().includes(t.name.split(' ')[0].toLowerCase()));
+      if (!exists) {
+        const tid = 't-' + projName.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12) + '-' + (app.topics.length + 1);
+        app.topics.push({ id: tid, name: projName, sub: '1 note' });
+        if (app.people[0]) app.links.push({ from: app.people[0].id, to: tid, kind: 'use' });
+      }
+    }
+
+    function saveProjectBrainModal(skipBrain = false) {
+      const rawName = document.getElementById('pb-name').value.trim();
+      const name = rawName || (app.pbMode === 'new' ? `Project ${getAllProjectNames().length + 1}` : (app.pbOrigName || 'My Research'));
+      const pendingPaper = document.getElementById('pb-paper-input').value.trim();
+      if (!skipBrain && pendingPaper) app.pbDraftPapers.push(pendingPaper);
+
+      const goal = skipBrain ? '' : document.getElementById('pb-goal').value.trim();
+      const papers = skipBrain ? [] : [...app.pbDraftPapers];
+
+      if (app.pbMode === 'edit' && app.pbOrigName && app.pbOrigName !== name) {
+        NOTES_DB.forEach(n => { if (n.topic === app.pbOrigName) n.topic = name; });
+        delete app.projectBrains[app.pbOrigName];
+        if (app.topicFilter === app.pbOrigName) app.topicFilter = name;
+      }
+
+      app.projectBrains[name] = { goal, papers };
+      syncProjectToPiMap(name);
+
+      if (app.pbMode === 'new') {
+        const id = 'n-' + Date.now();
+        NOTES_DB.unshift({ id, dateLabel: 'Just now', shortSub: 'Blank note', topic: name, privateNote: true, failed: false, kind: 'iv', file: '', title: '', tags: [], body: '', pts: [] });
+        app.activeNoteId = id;
+        app.topicFilter = name;
+        app.activeBenchAgent = null;
+        app.brainstormGoal = '';
+      }
+
+      document.getElementById('modal-project-brain').classList.add('hidden');
+      syncTopicFilterOptions();
+      renderSidebar();
+      renderActiveNote();
+      notify(app.pbMode === 'new' ? `Created project "${name}" with isolated Brain ✓` : `Updated "${name}" Project Brain ✓`);
     }
 
     function setEmptyWorkspace(enable) {
@@ -1217,7 +1484,10 @@
           calDays: JSON.parse(JSON.stringify(app.calDays)),
           history: JSON.parse(JSON.stringify(app.history)),
           piFeed: JSON.parse(JSON.stringify(app.piFeed)),
-          pendingRequests: JSON.parse(JSON.stringify(app.pendingRequests))
+          pendingRequests: JSON.parse(JSON.stringify(app.pendingRequests)),
+          projectBrains: JSON.parse(JSON.stringify(app.projectBrains)),
+          topics: JSON.parse(JSON.stringify(app.topics)),
+          links: JSON.parse(JSON.stringify(app.links))
         };
       }
 
@@ -1228,6 +1498,7 @@
           topic: 'My Research', privateNote: true, failed: false, kind: 'iv',
           file: '', title: '', tags: [], body: '', pts: []
         });
+        app.projectBrains = { 'My Research': { goal: '', papers: [] } };
         app.calDays.forEach(d => { d.events = []; });
         app.history = [];
         app.piFeed = [];
@@ -1246,6 +1517,9 @@
           app.history = JSON.parse(JSON.stringify(bk.history));
           app.piFeed = JSON.parse(JSON.stringify(bk.piFeed));
           app.pendingRequests = JSON.parse(JSON.stringify(bk.pendingRequests));
+          app.projectBrains = JSON.parse(JSON.stringify(bk.projectBrains));
+          app.topics = JSON.parse(JSON.stringify(bk.topics));
+          app.links = JSON.parse(JSON.stringify(bk.links));
         }
         app.emptyWorkspace = false;
         app.topicFilter = 'all';
@@ -1258,7 +1532,6 @@
       });
       document.getElementById('pi-ping-dot').classList.toggle('hidden', app.emptyWorkspace || !app.pendingRequests.length);
       document.getElementById('cal-issue-dot').classList.toggle('hidden', app.emptyWorkspace || !!app.chosenPlan);
-      document.getElementById('btn-open-papers').classList.toggle('hidden', app.emptyWorkspace);
 
       syncTopicFilterOptions();
       renderSidebar();
@@ -1291,14 +1564,14 @@
           <button type="button" data-agent="next" aria-pressed="${app.activeBenchAgent === 'next' ? 'true' : 'false'}" class="chip agent-chip">Next Step</button>
         `;
       } else if (blank) {
-        const prev = findPreviousSourceNote(n.id);
+        const prev = findPreviousSourceNote(n.id, n.topic);
         let html = `<button type="button" data-starter="brainstorm" aria-pressed="${app.activeBenchAgent === 'brainstorm' ? 'true' : 'false'}" class="chip">💡 Brainstorm &amp; Plan</button>`;
         if (prev) html += `<button type="button" data-starter="repeat" class="chip">↻ Repeat Last Run</button>`;
         html += `
           <button type="button" data-starter="prep" class="chip">🧪 Sample Prep</button>
           <button type="button" data-starter="calib" class="chip">🔧 Setup Check</button>
         `;
-        app.savedStarters.forEach((st, idx) => {
+        app.savedStarters.filter(st => !st.topic || st.topic === n.topic).forEach((st, idx) => {
           html += `<button type="button" data-custom-starter="${idx}" class="chip">⭐ ${st.name}</button>`;
         });
         html += `<button type="button" data-open-attach="1" class="chip">📄 Add File / Sample</button>`;
@@ -1338,11 +1611,12 @@
       const bodyEl = document.getElementById('note-body');
 
       if (kind === 'brainstorm') {
+        const brain = getProjectBrain(n.topic);
         if (isNoteBlank(n)) {
           n.tags = ['Experiment Plan', n.topic];
           n.shortSub = 'Experiment plan';
-          n.body = 'Question / Hypothesis: \nControl vs. Variable to test: \nPlanned runs: ';
-          app.brainstormGoal = '';
+          n.body = `Question / Hypothesis: ${brain.goal || ''}\nControl vs. Variable to test: \nPlanned runs: `;
+          app.brainstormGoal = brain.goal || '';
           app.activeBenchAgent = 'brainstorm';
         } else {
           app.activeBenchAgent = app.activeBenchAgent === 'brainstorm' ? null : 'brainstorm';
@@ -1357,14 +1631,14 @@
       }
 
       if (kind === 'repeat') {
-        const prev = findPreviousSourceNote(n.id);
+        const prev = findPreviousSourceNote(n.id, n.topic);
         if (!prev) return;
         n.topic = prev.topic || n.topic;
         n.tags = (prev.tags || []).filter(t => !/readings|pts|Pinholes/i.test(t));
         const baseTitle = (prev.title || 'Experiment').replace(/\s*\(next run\)$/i, '');
         n.title = baseTitle + ' (next run)';
         const setupLine = n.tags.length ? n.tags.join(', ') : n.topic;
-        const prefix = `Same setup as previous run (${setupLine}).\nChanged today: `;
+        const prefix = `Same setup as previous ${n.topic} run (${setupLine}).\nChanged today: `;
         n.body = prefix + `\nObservation: `;
         n.shortSub = 'Repeated setup';
         syncTopicFilterOptions();
@@ -1372,7 +1646,7 @@
         renderActiveNote();
         bodyEl.focus();
         bodyEl.setSelectionRange(prefix.length, prefix.length);
-        notify('Carried over last run\'s setup & tags — just type what changed today.');
+        notify(`Carried over last "${n.topic}" setup — just type what changed today.`);
         return;
       }
 
@@ -1400,8 +1674,9 @@
         return;
       }
 
-      if (kind === 'custom' && app.savedStarters[customIdx]) {
-        const st = app.savedStarters[customIdx];
+      const projectStarters = app.savedStarters.filter(st => !st.topic || st.topic === n.topic);
+      if (kind === 'custom' && projectStarters[customIdx]) {
+        const st = projectStarters[customIdx];
         n.topic = st.topic || n.topic;
         n.tags = [...(st.tags || [])];
         n.title = st.titlePrefix ? st.titlePrefix + ' (new)' : '';
@@ -1433,7 +1708,7 @@
       if (existingIdx >= 0) app.savedStarters[existingIdx] = entry;
       else app.savedStarters.push(entry);
       try { sessionStorage.setItem('labnote_starters', JSON.stringify(app.savedStarters)); } catch (_) {}
-      notify(`Saved "⭐ ${name}" — ready in the bottom dock on every + New Note.`);
+      notify(`Saved "⭐ ${name}" inside ${n.topic}.`);
     }
 
     function switchMode(mode) {
@@ -1454,7 +1729,7 @@
         <button type="button" data-nid="${n.id}" aria-current="${n.id === app.activeNoteId ? 'true' : 'false'}" class="note-item">
           <div class="note-item-title">${n.title || 'Untitled Note'}</div>
           <div class="note-item-sub">
-            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${n.dateLabel.split('·')[0].trim()} · ${n.shortSub}</span>
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${app.topicFilter === 'all' ? (n.topic + ' · ') : ''}${n.shortSub}</span>
             <span>${n.privateNote ? '🔒' : ''}</span>
           </div>
         </button>
@@ -1471,16 +1746,31 @@
       });
     }
 
+    function updateBrainButtonLabel() {
+      const btn = document.getElementById('btn-open-brain');
+      if (!btn) return;
+      const n = currentNote();
+      const brain = getProjectBrain(n ? n.topic : 'My Research');
+      const pCount = (brain.papers || []).length;
+      if (pCount > 0) btn.textContent = `🧠 Brain (${pCount})`;
+      else if ((brain.goal || '').trim()) btn.textContent = '🧠 Brain ✓';
+      else btn.textContent = '🧠 Set Brain';
+    }
+
     function saveCurrentNoteEdits() {
       const n = NOTES_DB.find(x => x.id === app.activeNoteId);
       if (!n) return;
       n.title = document.getElementById('note-title').value;
       n.body = document.getElementById('note-body').value;
       const topVal = document.getElementById('page-topic-pill').value.trim();
-      if (topVal) n.topic = topVal;
+      if (topVal && topVal !== n.topic) {
+        n.topic = topVal;
+        getProjectBrain(topVal);
+      }
       if (!(n.pts && n.pts.length)) {
         n.shortSub = isNoteBlank(n) ? 'Blank note' : (n.shortSub === 'Blank note' ? 'Draft note' : n.shortSub);
       }
+      updateBrainButtonLabel();
       renderDockChips();
     }
 
@@ -1489,7 +1779,7 @@
       document.getElementById('page-date-label').textContent = n.dateLabel;
       document.getElementById('page-topic-pill').value = n.topic || 'My Research';
       document.getElementById('btn-privacy').textContent = n.privateNote ? '🔒 Private' : '👥 Shared';
-      document.getElementById('btn-open-papers').classList.toggle('hidden', app.emptyWorkspace);
+      updateBrainButtonLabel();
       document.getElementById('note-title').value = n.title;
       document.getElementById('note-body').value = n.body;
       document.getElementById('friendly-tags').textContent = (n.tags || []).join('  ·  ');
@@ -1721,11 +2011,18 @@
       if (!mode) { box.classList.add('hidden'); closeBtn.classList.add('hidden'); return; }
       box.classList.remove('hidden'); closeBtn.classList.remove('hidden');
 
+      const proj = (n && n.topic) || 'My Research';
+      const brain = getProjectBrain(proj);
+
       if (mode === 'brainstorm') {
         if (!app.brainstormGoal) {
+          const goalChip = (brain.goal || '').trim()
+            ? `<button type="button" data-bsexample="${brain.goal.replace(/"/g, '&quot;')}" class="chip" style="border-color:var(--primary); color:var(--primary);">🎯 Project Goal: ${brain.goal.length > 42 ? brain.goal.slice(0, 41) + '…' : brain.goal}</button>`
+            : '';
           box.innerHTML = `
-            <div><strong>💡 Day-0 Brainstorm &amp; Experiment Planner:</strong> What idea, anomaly, or variable do you want to test? Type in the box below — or tap an example:</div>
+            <div><strong>💡 Day-0 Brainstorm (${proj} Brain):</strong> What idea, anomaly, or variable do you want to test? Type below — or tap a prompt:</div>
             <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              ${goalChip}
               <button type="button" data-bsexample="Compare N2 vs O2 slow annealing on shallow trap leakage" class="chip">N₂ vs. O₂ annealing on trap leakage</button>
               <button type="button" data-bsexample="Spin-coating speed &amp; solvent effect on polymer vibronic ratio" class="chip">Solvent / spin-speed vs. vibronic ratio</button>
             </div>
@@ -1739,7 +2036,7 @@
           return;
         }
 
-        const plan = buildBrainstormPlan(app.brainstormGoal, n ? n.topic : 'My Research');
+        const plan = buildBrainstormPlan(app.brainstormGoal, proj);
         const writePlanToNote = () => {
           if (!n) return;
           if (!n.title.trim()) n.title = 'Plan: ' + plan.shortTitle;
@@ -1785,6 +2082,24 @@
 
       markTry('r_fit');
 
+      const renderProjectPaperCard = () => {
+        if (brain.papers && brain.papers.length) {
+          if (/polymer/i.test(proj)) {
+            box.innerHTML = `<div><strong>${proj} Brain (${brain.papers.length} Papers):</strong> Your vibronic ratio <strong>0.94</strong> sits squarely inside <em>${brain.papers[0]}</em> and aligns with <em>${brain.papers[1] || 'saved aggregate benchmarks'}</em>.</div>`;
+          } else if (/hfo2/i.test(proj) && !(n.customMeta && n.customMeta.isCustom)) {
+            box.innerHTML = `<div><strong>${proj} Brain (${brain.papers.length} Papers):</strong> Your <strong>k = 18.4</strong> and <strong>0.68 eV barrier</strong> match <em>${brain.papers[0]}</em> and <em>${brain.papers[1] || 'Park et al.'}</em>.</div>`;
+          } else {
+            box.innerHTML = `<div><strong>${proj} Brain (${brain.papers.length} Papers):</strong> Comparing <code>${n.file || n.title || proj}</code> against isolated project references: <em>${brain.papers.slice(0, 2).join(' · ')}</em>.</div>`;
+          }
+        } else {
+          box.innerHTML = `
+            <div><strong>No Papers in "${proj}" Brain Yet:</strong> Add 1–3 benchmark papers (or auto-find from your 1-line project goal) so comparisons stay isolated to <strong>${proj}</strong>.</div>
+            <div><button id="btn-open-brain-inline" type="button" class="btn btn-primary">Open 🧠 ${proj} Brain</button></div>
+          `;
+          document.getElementById('btn-open-brain-inline').addEventListener('click', () => openProjectBrainModal('edit'));
+        }
+      };
+
       const isCustom = !!(n && n.customMeta && n.customMeta.isCustom && n.pts && n.pts.length >= 2);
       if (isCustom) {
         const candidates = [
@@ -1803,24 +2118,24 @@
             document.getElementById('simple-fit-select').value = best.key; updatePlot(); notify(`Applied ${best.name}.`);
           });
         } else if (mode === 'explain') {
-          const prev = findPreviousSourceNote(n.id);
+          const prev = findPreviousSourceNote(n.id, proj);
           if (prev && prev.pts && prev.pts.length) {
             const maxNow = Math.max(...n.pts.map(p => Math.abs(p[1]))), maxPrev = Math.max(...prev.pts.map(p => Math.abs(p[1])));
             const ratio = maxPrev > 0 ? (maxNow / maxPrev).toFixed(2) + '×' : 'new scale';
-            box.innerHTML = `<div><strong>Vs. "${prev.title || prev.file}":</strong> Peak magnitude shifted by <strong>${ratio}</strong> (${fmtNum(maxPrev)} → ${fmtNum(maxNow)}) across ${n.pts.length} readings.</div>`;
+            box.innerHTML = `<div><strong>Vs. "${prev.title || prev.file}" (${proj}):</strong> Peak magnitude shifted by <strong>${ratio}</strong> (${fmtNum(maxPrev)} → ${fmtNum(maxNow)}) across ${n.pts.length} readings.</div>`;
           } else {
-            box.innerHTML = `<div><strong>Baseline Run Logged:</strong> ${n.pts.length} points spanning X = ${fmtNum(n.pts[0][0])} → ${fmtNum(n.pts[n.pts.length - 1][0])}. Click <strong>+ New Note → ↻ Repeat Last Run</strong> next to compare your second run against this baseline.</div>`;
+            box.innerHTML = `<div><strong>Baseline Run in "${proj}":</strong> ${n.pts.length} points spanning X = ${fmtNum(n.pts[0][0])} → ${fmtNum(n.pts[n.pts.length - 1][0])}. Click <strong>+ New Note → ↻ Repeat Last Run</strong> next to compare inside ${proj}.</div>`;
           }
         } else if (mode === 'papers') {
-          box.innerHTML = `<div><strong>Literature Benchmark (${n.topic}):</strong> Ready to query OpenAlex &amp; Semantic Scholar DOIs against your fitted slope &amp; peak from <code>${n.file}</code> in the connected v1 app.</div>`;
+          renderProjectPaperCard();
         } else if (mode === 'next') {
           box.innerHTML = `
-            <div><strong>Suggested Next Step:</strong> Run a confirmation repeat on <strong>${n.topic}</strong> varying one control parameter to verify reproducibility (${(best.r2 * 100).toFixed(1)}% fit).</div>
+            <div><strong>Suggested Next Step (${proj}):</strong>${brain.goal ? ' Grounded in goal ("' + (brain.goal.length > 55 ? brain.goal.slice(0, 54) + '…' : brain.goal) + '"):' : ''} Run a confirmation repeat varying 1 control parameter (${(best.r2 * 100).toFixed(1)}% fit).</div>
             <div><button id="btn-add-next-cal" type="button" class="btn btn-primary">+ Schedule Repeat on Tuesday</button></div>
           `;
           document.getElementById('btn-add-next-cal').addEventListener('click', () => {
             const tue = app.calDays.find(d => d.key === 'tue');
-            if (tue) tue.events.unshift({ time: '10:00', title: `Repeat: ${n.title || n.topic}`, equip: 'Lab Setup', status: 'Planned', tone: 'soft-primary' });
+            if (tue) tue.events.unshift({ time: '10:00', title: `Repeat: ${n.title || proj}`, equip: 'Lab Setup', status: 'Planned', tone: 'soft-primary' });
             switchMode('calendar');
             notify('Scheduled repeat run on Tuesday Calendar.');
           });
@@ -1831,14 +2146,14 @@
       const hasPts = !!(n && n.pts && n.pts.length > 0);
       if (!hasPts) {
         if (mode === 'explain') {
-          const prev = findPreviousSourceNote(n ? n.id : '');
+          const prev = findPreviousSourceNote(n ? n.id : '', proj);
           box.innerHTML = prev
-            ? `<div><strong>Vs. "${prev.title || prev.topic}":</strong> Carrying forward setup (${(prev.tags || []).join(', ') || prev.topic}). Attach today's <code>.csv</code> / <code>.xy</code> file once measured to compare curves automatically.</div>`
-            : `<div><strong>First Note in Series:</strong> Write your observation or attach a raw file via <strong>+</strong> to unlock automatic curve comparison across runs.</div>`;
+            ? `<div><strong>Vs. "${prev.title || proj}" (Isolated to ${proj}):</strong> Carrying forward setup (${(prev.tags || []).join(', ') || proj}). Attach today's <code>.csv</code> / <code>.xy</code> file once measured to compare curves.</div>`
+            : `<div><strong>First Note in "${proj}":</strong> Other projects are kept separate. Write an observation or attach a raw file via <strong>+</strong> to build ${proj}'s baseline memory.</div>`;
         } else if (mode === 'next') {
-          const titleText = (n && n.title.trim()) || (n && n.topic) || 'Planned measurement';
+          const titleText = (n && n.title.trim()) || proj || 'Planned measurement';
           box.innerHTML = `
-            <div><strong>Schedule Bench Slot:</strong> Book an open setup on Tuesday morning for <strong>${titleText}</strong>?</div>
+            <div><strong>Schedule Bench Slot (${proj}):</strong> Book an open setup on Tuesday morning for <strong>${titleText}</strong>?</div>
             <div><button id="btn-add-next-cal" type="button" class="btn btn-primary">+ Book Tuesday 10:00 Slot</button></div>
           `;
           document.getElementById('btn-add-next-cal').addEventListener('click', () => {
@@ -1846,6 +2161,28 @@
             if (tue) tue.events.unshift({ time: '10:00', title: titleText, equip: 'Lab Setup', status: 'Planned ✓', tone: 'soft-primary' });
             switchMode('calendar');
             notify('Added Tuesday 10:00 slot to Calendar.');
+          });
+        }
+        return;
+      }
+
+      if (/polymer/i.test(proj)) {
+        if (mode === 'suggest') {
+          box.innerHTML = `<div><strong>Vibronic Envelope Stability Fit (98.9% match):</strong> Ordered A₀-₀ / A₀-₁ ratio = <strong>0.94</strong> across PBTTT-C14 quartz film.</div>`;
+        } else if (mode === 'explain') {
+          box.innerHTML = `<div><strong>Vs. Past "${proj}" Notes:</strong> Vibronic ratio 0.94 is consistent across spin-coated quartz substrates (0 cross-talk with HfO2 notes).</div>`;
+        } else if (mode === 'papers') {
+          renderProjectPaperCard();
+        } else if (mode === 'next') {
+          box.innerHTML = `
+            <div><strong>Next Step (${proj}):</strong> Run 532 nm pump-probe fluence check in Optics Room Wednesday morning to measure polaron decay lifetime.</div>
+            <div><button id="btn-add-next-cal" type="button" class="btn btn-primary">+ Add Pump-Probe to Calendar</button></div>
+          `;
+          document.getElementById('btn-add-next-cal').addEventListener('click', () => {
+            const wed = app.calDays.find(d => d.key === 'wed');
+            if (wed) wed.events.unshift({ time: '09:30', title: 'PBTTT 532 nm pump-probe', equip: 'UV-Vis / Pump-Probe', status: 'Planned ✓', tone: 'soft-primary' });
+            switchMode('calendar');
+            notify('Added Wednesday pump-probe run to Calendar.');
           });
         }
         return;
@@ -1860,12 +2197,15 @@
           document.getElementById('simple-fit-select').value = 'pf'; updatePlot(); notify('Applied Trap Conduction fit.');
         });
       } else if (mode === 'explain') {
-        box.innerHTML = `<div><strong>Vs. Past Notes:</strong> Leakage at +2V is <strong>38× lower</strong> than Friday's cracked 500 °C note — slow 2 °C/min heating prevented thermal-shock pinholes.</div>`;
+        const prev = findPreviousSourceNote(n.id, proj);
+        box.innerHTML = prev && /hfo2/i.test(proj)
+          ? `<div><strong>Vs. Past "${proj}" Notes:</strong> Leakage at +2V is <strong>38× lower</strong> than Friday's cracked 500 °C note — slow 2 °C/min heating prevented thermal-shock pinholes.</div>`
+          : `<div><strong>Baseline Run in "${proj}":</strong> Sample curve attached. Create a second note in <strong>${proj}</strong> to compare parameter shifts inside this project.</div>`;
       } else if (mode === 'papers') {
-        box.innerHTML = `<div><strong>Paper Comparison:</strong> Your <strong>k = 18.4</strong> (published: 16–22, <em>Wilk et al.</em>) and <strong>0.68 eV trap barrier</strong> (published: 0.65–0.78 eV, <em>Park et al.</em>) match 450 °C sol-gel HfO2 benchmarks.</div>`;
+        renderProjectPaperCard();
       } else if (mode === 'next') {
         box.innerHTML = `
-          <div><strong>Next Step:</strong> Run a 25–120 °C warm-stage sweep Tuesday morning to confirm the 0.68 eV barrier before Wednesday's XRD slot.</div>
+          <div><strong>Next Step (${proj}):</strong> Run a 25–120 °C warm-stage sweep Tuesday morning to confirm barrier stability before Wednesday's XRD slot.</div>
           <div><button id="btn-add-next-cal" type="button" class="btn btn-primary">+ Add to Tuesday Calendar</button></div>
         `;
         document.getElementById('btn-add-next-cal').addEventListener('click', () => {
@@ -2432,7 +2772,6 @@
         renderSidebar(); renderActiveNote();
         document.getElementById('note-title').focus();
       });
-      document.getElementById('topic-filter').addEventListener('change', e => { app.topicFilter = e.target.value; renderSidebar(); });
       document.getElementById('note-title').addEventListener('input', () => { saveCurrentNoteEdits(); renderSidebar(); });
       document.getElementById('note-body').addEventListener('input', () => { saveCurrentNoteEdits(); renderSidebar(); });
       document.getElementById('page-topic-pill').addEventListener('change', () => { saveCurrentNoteEdits(); syncTopicFilterOptions(); renderSidebar(); });
@@ -2449,9 +2788,28 @@
       document.getElementById('btn-privacy').addEventListener('click', () => {
         const n = currentNote(); n.privateNote = !n.privateNote; renderSidebar(); renderActiveNote();
       });
-      document.getElementById('btn-open-papers').addEventListener('click', () => {
-        openInfoModal('Saved Sample Papers (3)', `<div>• <strong>Wilk et al.</strong> — High-k dielectrics (J. Appl. Phys.)</div><div>• <strong>Park et al.</strong> — Sol-gel HfO2 annealing (Thin Solid Films)</div><div>• <strong>Poole–Frenkel</strong> — Oxide trap conduction</div>`);
+      document.getElementById('btn-open-brain').addEventListener('click', () => openProjectBrainModal('edit'));
+      document.getElementById('btn-close-pb').addEventListener('click', () => document.getElementById('modal-project-brain').classList.add('hidden'));
+      document.getElementById('btn-pb-autofind').addEventListener('click', () => {
+        const nm = document.getElementById('pb-name').value.trim() || currentNote()?.topic || 'My Research';
+        const gl = document.getElementById('pb-goal').value.trim();
+        const found = autoSuggestPapers(nm, gl);
+        found.forEach(p => { if (!app.pbDraftPapers.includes(p)) app.pbDraftPapers.push(p); });
+        renderDraftBrainPapers();
+        notify('Added 3 benchmark papers to this Project Brain.');
       });
+      function addDraftBrainPaper() {
+        const inp = document.getElementById('pb-paper-input');
+        const val = inp.value.trim();
+        if (!val) return;
+        app.pbDraftPapers.push(val);
+        inp.value = '';
+        renderDraftBrainPapers();
+      }
+      document.getElementById('btn-pb-add-paper').addEventListener('click', addDraftBrainPaper);
+      document.getElementById('pb-paper-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addDraftBrainPaper(); } });
+      document.getElementById('btn-pb-skip').addEventListener('click', () => saveProjectBrainModal(true));
+      document.getElementById('btn-pb-save').addEventListener('click', () => saveProjectBrainModal(false));
       document.getElementById('simple-fit-select').addEventListener('change', updatePlot);
       document.getElementById('btn-verify-math').addEventListener('click', () => document.getElementById('math-drawer').classList.toggle('hidden'));
       document.getElementById('btn-jump-pivot').addEventListener('click', () => { switchMode('calendar'); document.getElementById('cal-pivot-drawer').classList.remove('hidden'); });
@@ -2757,7 +3115,7 @@
       document.getElementById('btn-close-modal').addEventListener('click', () => document.getElementById('simple-modal').classList.add('hidden'));
 
       // Close modals on backdrop click or Escape
-      ['modal-welcome', 'modal-feedback', 'modal-report', 'modal-pi-ask', 'simple-modal'].forEach(id => {
+      ['modal-welcome', 'modal-feedback', 'modal-project-brain', 'modal-report', 'modal-pi-ask', 'simple-modal'].forEach(id => {
         const el = document.getElementById(id);
         el.addEventListener('click', e => {
           if (e.target === el) {
@@ -2769,7 +3127,7 @@
       document.addEventListener('keydown', e => {
         if (e.key !== 'Escape') return;
         if (!document.getElementById('modal-welcome').classList.contains('hidden')) closeWelcome();
-        ['modal-feedback', 'modal-report', 'modal-pi-ask', 'simple-modal'].forEach(id => document.getElementById(id).classList.add('hidden'));
+        ['modal-feedback', 'modal-project-brain', 'modal-report', 'modal-pi-ask', 'simple-modal'].forEach(id => document.getElementById(id).classList.add('hidden'));
       });
 
       // Boot: load saved custom starters, respect ?empty=1 / ?role=, or show 5-second Role Picker once
