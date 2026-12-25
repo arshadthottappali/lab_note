@@ -17,7 +17,6 @@ export default function LabNotebookApp() {
   const [ws, setWs] = useState(() => createSampleWorkspace());
   const [loaded, setLoaded] = useState(false);
   const [syncState, setSyncState] = useState('Loading…');
-  const [serverAi, setServerAi] = useState({ enabled: false, provider: null });
 
   // Navigation & Theme
   const [role, setRole] = useState('researcher'); // researcher | pi | manager | guest
@@ -64,9 +63,10 @@ export default function LabNotebookApp() {
   const [newInstName, setNewInstName] = useState('');
   const [newInstSub, setNewInstSub] = useState('');
 
-  // Browser-optional Live AI key (fallback if server env key isn't set)
+  // 100% User-Owned Browser BYOK AI key (never stored on server)
   const [localAiProvider, setLocalAiProvider] = useState('gemini');
   const [localAiKey, setLocalAiKey] = useState('');
+  const [showAiKey, setShowAiKey] = useState(false);
 
   // Modals & Toast
   const [modal, setModal] = useState(null); // 'welcome' | 'feedback' | 'brain' | 'book' | 'share' | 'qr' | 'ai'
@@ -156,7 +156,6 @@ export default function LabNotebookApp() {
         if (!cancelled && data?.workspace) {
           skipNextSaveRef.current = true;
           setWs(data.workspace);
-          if (data.serverAi) setServerAi(data.serverAi);
           if (data.workspace.notes?.[0]?.id) {
             setActiveNoteId(data.workspace.notes[0].id);
           }
@@ -181,7 +180,6 @@ export default function LabNotebookApp() {
       const res = await fetch('/api/workspace', { cache: 'no-store' });
       if (!res.ok) return;
       const data = await res.json();
-      if (data?.serverAi) setServerAi(data.serverAi);
       if (data?.workspace) {
         setWs(prev => {
           if (data.workspace.updatedAt && data.workspace.updatedAt !== prev.updatedAt) {
@@ -221,8 +219,6 @@ export default function LabNotebookApp() {
           body: JSON.stringify({ workspace: ws })
         });
         if (res.ok) {
-          const data = await res.json();
-          if (data?.serverAi) setServerAi(data.serverAi);
           setSyncState('Saved ✓');
         } else {
           setSyncState('Save retry');
@@ -714,21 +710,34 @@ export default function LabNotebookApp() {
       return;
     }
 
-    // Brainstorm / Technique Protocol / Free-Text Question
+    // Brainstorm / Technique Protocol / Free-Text Question (100% User-Owned BYOK or Built-in Lab KB)
     const q = (customPrompt || agentInput || '').trim() || 'how to do spin casting';
     setPlanGoal(q);
     setPlanParamIdx(0);
     setPlanCustomParam('');
     setPlanCustomSetup('');
 
-    const hasAi = serverAi.enabled || Boolean(localAiKey.trim());
+    const userKey = localAiKey.trim();
+    if (!userKey) {
+      setAgentCard({
+        kind: 'plan',
+        tone: 'soft-primary',
+        question: q,
+        llmText: '',
+        llmError: '',
+        llmProvider: 'Built-in Assumption-Free Lab KB'
+      });
+      return;
+    }
+
     setAgentLoading(true);
     setAgentCard({
       kind: 'plan',
       tone: 'soft-primary',
       question: q,
       llmText: '',
-      llmProvider: hasAi ? 'Querying Live AI…' : 'Built-in Assumption-Free Lab KB'
+      llmError: '',
+      llmProvider: `Querying ${localAiProvider === 'openai' ? 'OpenAI' : 'Gemini'} (Your Key)…`
     });
 
     try {
@@ -736,37 +745,84 @@ export default function LabNotebookApp() {
         name,
         goal: ws.projectBrains?.[name]?.goal || ''
       }));
-      const headers = { 'Content-Type': 'application/json' };
-      if (localAiKey.trim()) {
-        headers['x-ai-key'] = localAiKey.trim();
-        headers['x-ai-provider'] = localAiProvider;
+      const noteCtx =
+        activeNote && (activeNote.title || activeNote.body || (activeNote.pts && activeNote.pts.length))
+          ? `\nActive note (${activeNote.topic || 'My Research'}): Title="${activeNote.title || ''}", Tags="${(activeNote.tags || []).join(', ')}", Points=${(activeNote.pts || []).length}, Body="${String(activeNote.body || '').slice(0, 650)}"`
+          : '\nActive note is currently blank.';
+      const brainCtx =
+        activeBrain && (activeBrain.goal || (activeBrain.papers && activeBrain.papers.length))
+          ? `\nActive Project Brain — ONLY reference if relevant to the user's question: Goal="${activeBrain.goal || ''}", Papers="${(activeBrain.papers || []).slice(0, 3).join(' | ')}"`
+          : '';
+      const crossCtx = linkedBrains.length
+        ? `\nConnected Obsidian Project Brains: ${linkedBrains.map(cb => `${cb.name} (Goal: ${cb.goal || 'n/a'})`).join('; ')}`
+        : '';
+
+      const sysPrompt =
+        'You are a rigorous, practical experimental lab co-researcher inside an Electronic Lab Notebook. ' +
+        'CRITICAL RULE: Never make unasked assumptions (for example, do NOT inject pump-probe, specific oxides, or unrelated devices unless the user explicitly asked about them). ' +
+        'When asked how to perform a technique or plan an experiment, respond concisely in plain text with: ' +
+        '1) Step-by-step bench protocol (3-4 crisp bullets), ' +
+        '2) Concrete tunable parameters & typical lab ranges (3-5 bullets explaining what each controls), ' +
+        '3) A 3-run single-variable starting matrix, and ' +
+        '4) Final line starting with "Recommended setup: <exact device name>". Keep total response under 190 words.';
+      const userPrompt = `Researcher question: ${q}${noteCtx}${brainCtx}${crossCtx}`;
+
+      let text = '';
+      let providerUsed = '';
+      if (localAiProvider === 'openai') {
+        providerUsed = 'OpenAI (Your Key)';
+        const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${userKey}` },
+          body: JSON.stringify({
+            model: 'gpt-4o-mini',
+            temperature: 0.3,
+            max_tokens: 650,
+            messages: [
+              { role: 'system', content: sysPrompt },
+              { role: 'user', content: userPrompt }
+            ]
+          })
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
+        text = data?.choices?.[0]?.message?.content || '';
+      } else {
+        providerUsed = 'Gemini 2.5 (Your Key)';
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(userKey)}`;
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: sysPrompt }] },
+            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+            generationConfig: { temperature: 0.3, maxOutputTokens: 650 }
+          })
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
+        text = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
       }
-      const res = await fetch('/api/agent', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          question: q,
-          note: activeNote,
-          projectBrain: activeBrain,
-          connectedBrains: linkedBrains
-        })
-      });
-      const data = await res.json();
-      if (data?.setup) setPlanCustomSetup(data.setup);
+
+      const setupMatch = text.match(/Recommended setup:\s*([^\n.]+)/i);
+      const inferredSetup = setupMatch ? setupMatch[1].trim() : inferSetupFromText(`${q} ${text}`, ws.instruments);
+      if (inferredSetup) setPlanCustomSetup(inferredSetup);
+
       setAgentCard({
         kind: 'plan',
         tone: 'soft-primary',
         question: q,
-        llmText: data?.source === 'live-llm' ? data.text : '',
-        llmError: data?.source === 'error' ? data.error : '',
-        llmProvider: data?.provider || 'Built-in Assumption-Free Lab KB'
+        llmText: text.trim(),
+        llmError: '',
+        llmProvider: providerUsed
       });
-    } catch (_) {
+    } catch (err) {
       setAgentCard({
         kind: 'plan',
         tone: 'soft-primary',
         question: q,
         llmText: '',
+        llmError: String(err?.message || err),
         llmProvider: 'Built-in Assumption-Free Lab KB'
       });
     } finally {
@@ -1881,7 +1937,23 @@ export default function LabNotebookApp() {
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                             {agentLoading && (
                               <div style={{ fontSize: 11.5, color: 'var(--muted)' }}>
-                                Consulting Co-Researcher AI…
+                                Consulting your {localAiProvider === 'openai' ? 'OpenAI' : 'Gemini'} key…
+                              </div>
+                            )}
+
+                            {agentCard.llmError && (
+                              <div
+                                className="soft-warning row-between"
+                                style={{ padding: '6px 10px', borderRadius: 8, fontSize: 11.5 }}
+                              >
+                                <span>⚠ API Key Error: {agentCard.llmError}</span>
+                                <button
+                                  type="button"
+                                  className="text-btn primary-link"
+                                  onClick={() => setModal('ai')}
+                                >
+                                  🔑 Check / create new Gemini key →
+                                </button>
                               </div>
                             )}
 
@@ -2010,6 +2082,27 @@ export default function LabNotebookApp() {
                                 </button>
                               </div>
                             </div>
+
+                            {!localAiKey.trim() && (
+                              <div
+                                style={{
+                                  fontSize: 11.5,
+                                  color: 'var(--muted)',
+                                  borderTop: '1px dashed var(--line)',
+                                  paddingTop: 6
+                                }}
+                              >
+                                Running Built-in Lab KB ·{' '}
+                                <button
+                                  type="button"
+                                  id="btn-inline-connect-gemini"
+                                  className="text-btn primary-link"
+                                  onClick={() => setModal('ai')}
+                                >
+                                  🔑 Click here to create &amp; add your free Gemini API key →
+                                </button>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
@@ -2054,10 +2147,12 @@ export default function LabNotebookApp() {
                         id="btn-ai-settings"
                         className="chip"
                         style={{ marginLeft: 'auto' }}
-                        aria-pressed={serverAi.enabled || Boolean(localAiKey.trim())}
+                        aria-pressed={Boolean(localAiKey.trim())}
                         onClick={() => setModal('ai')}
                       >
-                        ⚡ {serverAi.enabled ? serverAi.provider : localAiKey.trim() ? `Live AI (${localAiProvider})` : 'Live AI Setup'}
+                        {localAiKey.trim()
+                          ? `🟢 ${localAiProvider === 'openai' ? 'OpenAI' : 'Gemini'} Connected`
+                          : '🔑 Add Your Gemini API'}
                       </button>
                     </div>
 
@@ -3315,73 +3410,153 @@ export default function LabNotebookApp() {
         </div>
       )}
 
-      {/* 5. Live AI Key & Server AI Status Modal */}
+      {/* 5. User-Owned BYOK Gemini / OpenAI API Key Modal */}
       {modal === 'ai' && (
         <div className="backdrop" onClick={() => setModal(null)}>
           <div id="modal-ai-settings" className="modal-box" onClick={e => e.stopPropagation()}>
             <div className="row-between">
-              <strong style={{ fontSize: 15 }}>⚡ Co-Researcher Live AI Configuration</strong>
+              <div>
+                <strong style={{ fontSize: 15 }}>🔑 Connect Your Own Gemini API Key</strong>
+                <div style={{ fontSize: 11.5, color: 'var(--muted)' }}>
+                  100% user-owned key — stored only in your browser, never shared on the server
+                </div>
+              </div>
               <button type="button" className="text-btn" onClick={() => setModal(null)}>
                 ✕
               </button>
             </div>
-            <div className={serverAi.enabled ? 'soft-success' : 'soft-box'} style={{ padding: 10, borderRadius: 10, fontSize: 12 }}>
-              {serverAi.enabled ? (
-                <>✓ Server AI is active via environment variable (<strong>{serverAi.provider}</strong>).</>
+
+            {/* Step 1: Direct 1-Click Create Key Link */}
+            <div
+              className="soft-primary"
+              style={{
+                padding: '11px 12px',
+                borderRadius: 11,
+                fontSize: 12,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8
+              }}
+            >
+              <div style={{ fontWeight: 650 }}>
+                Step 1 — Create a free API key in a new project (takes ~10 sec):
+              </div>
+              {localAiProvider === 'openai' ? (
+                <a
+                  id="link-create-ai-key"
+                  href="https://platform.openai.com/api-keys"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-primary"
+                  style={{ justifyContent: 'center', textDecoration: 'none', padding: '7px 12px' }}
+                >
+                  🔑 Click here to create your OpenAI API key ↗
+                </a>
               ) : (
-                <>
-                  Server environment key (<code>GEMINI_API_KEY</code> or <code>OPENAI_API_KEY</code>) is not set yet.
-                  The built-in Assumption-Free Technique KB works offline, or you can paste a browser-local key below:
-                </>
+                <a
+                  id="link-create-ai-key"
+                  href="https://aistudio.google.com/app/apikey"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-primary"
+                  style={{ justifyContent: 'center', textDecoration: 'none', padding: '7px 12px' }}
+                >
+                  🔑 Click here to create free Gemini API key (Google AI Studio) ↗
+                </a>
               )}
+              <div style={{ fontSize: 11.5, color: 'var(--muted)', lineHeight: 1.45 }}>
+                {localAiProvider === 'openai' ? (
+                  <>Create a new project key on OpenAI Platform, copy the <code>sk-...</code> key, and paste it below.</>
+                ) : (
+                  <>
+                    Tip: In Google AI Studio, click <strong>&ldquo;Create API key&rdquo;</strong> →{' '}
+                    <strong>&ldquo;Create API key in new project&rdquo;</strong> so it stays isolated from your other
+                    projects, then copy the <code>AIza...</code> key.
+                  </>
+                )}
+              </div>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', gap: 8 }}>
+
+            {/* Step 2: Paste & Connect Locally */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+              <label htmlFor="ai-provider-select" style={{ fontSize: 12, fontWeight: 650 }}>
+                Step 2 — Paste your key below:
+              </label>
               <select
                 id="ai-provider-select"
                 className="select"
                 value={localAiProvider}
                 onChange={e => setLocalAiProvider(e.target.value)}
               >
-                <option value="gemini">Gemini 2.5</option>
-                <option value="openai">OpenAI GPT-4o</option>
+                <option value="gemini">Google Gemini 2.5 Flash (Free AI Studio key)</option>
+                <option value="openai">OpenAI GPT-4o-mini</option>
               </select>
-              <input
-                id="ai-key-input"
-                type="password"
-                className="input"
-                placeholder="Optional API key (stored only in your browser localStorage)"
-                value={localAiKey}
-                onChange={e => setLocalAiKey(e.target.value)}
-              />
+
+              <div style={{ display: 'flex', gap: 6 }}>
+                <input
+                  id="ai-key-input"
+                  type={showAiKey ? 'text' : 'password'}
+                  className="input"
+                  style={{ flex: 1 }}
+                  placeholder={localAiProvider === 'openai' ? 'Paste your sk-... key here' : 'Paste your AIza... Gemini key here'}
+                  value={localAiKey}
+                  onChange={e => setLocalAiKey(e.target.value)}
+                  autoComplete="off"
+                />
+                <button
+                  type="button"
+                  id="btn-toggle-show-ai-key"
+                  className="btn"
+                  onClick={() => setShowAiKey(v => !v)}
+                >
+                  {showAiKey ? 'Hide' : 'Show'}
+                </button>
+              </div>
+
+              <div style={{ fontSize: 11.3, color: 'var(--muted)' }}>
+                🔒 Stored strictly in <strong>your own browser&rsquo;s <code>localStorage</code></strong>. Your key is
+                never saved in our database or shared with other lab members.
+              </div>
             </div>
-            <div className="row-between">
+
+            <div className="row-between" style={{ paddingTop: 4 }}>
               <button
                 type="button"
+                id="btn-clear-ai-key"
                 className="text-btn"
                 onClick={() => {
                   setLocalAiKey('');
                   try {
                     localStorage.removeItem('ln_ai_key');
                   } catch (_) {}
-                  showToast('Cleared browser AI key');
+                  setModal(null);
+                  showToast('Switched to Offline Built-in Lab KB');
                 }}
               >
-                Clear browser key
+                Use Offline Lab KB (Remove key)
               </button>
               <button
                 type="button"
                 id="btn-save-ai-key"
                 className="btn btn-primary"
                 onClick={() => {
+                  const clean = localAiKey.trim();
+                  if (!clean) {
+                    showToast('Paste your API key first (or click Use Offline Lab KB)');
+                    return;
+                  }
+                  setLocalAiKey(clean);
                   try {
                     localStorage.setItem('ln_ai_provider', localAiProvider);
-                    localStorage.setItem('ln_ai_key', localAiKey.trim());
+                    localStorage.setItem('ln_ai_key', clean);
                   } catch (_) {}
                   setModal(null);
-                  showToast('Saved Live AI preference ✓');
+                  showToast(
+                    `Connected your ${localAiProvider === 'openai' ? 'OpenAI' : 'Gemini'} key in this browser ✓`
+                  );
                 }}
               >
-                Save
+                Connect My Key ✓
               </button>
             </div>
           </div>

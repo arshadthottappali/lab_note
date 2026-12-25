@@ -1197,22 +1197,19 @@
         <button id="btn-close-live-ai" type="button" class="text-btn" aria-label="Close Live AI settings">✕</button>
       </div>
 
-      <div class="soft-box" style="padding:10px 12px; border-radius:10px; border:1px solid var(--line); font-size:12px; line-height:1.5; color:var(--muted);">
-        <strong style="color:var(--fg);">Why offline mode exists:</strong> GitHub Pages serves static HTML, so it can't hide a shared server API key safely. By default, it uses built-in lab technique &amp; least-squares math rules.<br/><br/>
-        <strong style="color:var(--fg);">Want real AI on any question right now?</strong> Paste a free <strong>Google Gemini</strong> or <strong>OpenAI</strong> key below. It stays <strong>100% inside your own browser's <code>localStorage</code></strong> and is never sent to GitHub.
+      <div class="soft-primary" style="padding:11px 12px; border-radius:10px; font-size:12px; line-height:1.5; display:flex; flex-direction:column; gap:7px;">
+        <div><strong>Step 1 — Create your own free Gemini API key (takes 10 sec):</strong></div>
+        <a id="link-create-gemini-key" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="justify-content:center; text-decoration:none;">🔑 Click here to create free Gemini API key (Google AI Studio) ↗</a>
+        <div style="font-size:11.5px; color:var(--muted);">Tip: Choose <strong>&ldquo;Create API key in new project&rdquo;</strong> in Google AI Studio so it stays isolated, then paste it below. Your key stays <strong>100% in your own browser</strong> (<code>localStorage</code>) and is never shared.</div>
       </div>
 
       <div>
-        <label for="ai-provider-select" style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">AI Provider</label>
-        <select id="ai-provider-select" class="select" style="width:100%;">
+        <label for="ai-provider-select" style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Step 2 — Provider &amp; Your API Key</label>
+        <select id="ai-provider-select" class="select" style="width:100%; margin-bottom:8px;">
           <option value="gemini">Google Gemini (gemini-2.5-flash — free AI Studio key)</option>
-          <option value="openai">OpenAI (gpt-4o-mini)</option>
+          <option value="openai">OpenAI (gpt-4o-mini — platform.openai.com/api-keys)</option>
         </select>
-      </div>
-
-      <div>
-        <label for="ai-key-input" style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Your API Key <span style="font-weight:400; color:var(--muted);">(stored locally in this browser only)</span></label>
-        <input id="ai-key-input" type="password" class="input" style="width:100%;" placeholder="AIza... or sk-..." autocomplete="off" />
+        <input id="ai-key-input" type="password" class="input" style="width:100%;" placeholder="Paste your key here (AIza... or sk-...)" autocomplete="off" />
       </div>
 
       <div class="row-between" style="padding-top:8px; border-top:1px solid var(--line); font-size:12px;">

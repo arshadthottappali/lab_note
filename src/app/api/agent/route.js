@@ -7,17 +7,15 @@ export async function POST(request) {
   const projectBrain = body?.projectBrain || null;
   const connectedBrains = Array.isArray(body?.connectedBrains) ? body.connectedBrains : [];
 
+  // Strictly User-Owned BYOK: never read or bill any shared server GEMINI_API_KEY
   const clientKey = (request.headers.get('x-ai-key') || '').trim();
-  const clientProvider = (request.headers.get('x-ai-provider') || '').trim();
-
-  const geminiKey = process.env.GEMINI_API_KEY || (clientProvider !== 'openai' ? clientKey : '');
-  const openaiKey = process.env.OPENAI_API_KEY || (clientProvider === 'openai' ? clientKey : '');
+  const clientProvider = (request.headers.get('x-ai-provider') || 'gemini').trim();
 
   if (!question) {
     return Response.json({ error: 'Missing question' }, { status: 400 });
   }
 
-  if (geminiKey || openaiKey) {
+  if (clientKey) {
     const noteCtx = note && (note.title || note.body || (note.pts && note.pts.length))
       ? `\nActive note (${note.topic || 'My Research'}): Title="${note.title || ''}", Tags="${(note.tags || []).join(', ')}", Points=${(note.pts || []).length}, Body="${String(note.body || '').slice(0, 700)}"`
       : '\nActive note is currently blank.';
@@ -44,11 +42,11 @@ export async function POST(request) {
     try {
       let text = '';
       let providerUsed = '';
-      if (openaiKey && (!process.env.GEMINI_API_KEY || clientProvider === 'openai')) {
-        providerUsed = process.env.OPENAI_API_KEY ? 'OpenAI (Server)' : 'OpenAI';
+      if (clientProvider === 'openai') {
+        providerUsed = 'OpenAI (Your Key)';
         const resp = await fetch('https://api.openai.com/v1/chat/completions', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${openaiKey}` },
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${clientKey}` },
           body: JSON.stringify({
             model: 'gpt-4o-mini',
             temperature: 0.3,
@@ -63,8 +61,8 @@ export async function POST(request) {
         if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
         text = data?.choices?.[0]?.message?.content || '';
       } else {
-        providerUsed = process.env.GEMINI_API_KEY ? 'Gemini (Server)' : 'Gemini';
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`;
+        providerUsed = 'Gemini (Your Key)';
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(clientKey)}`;
         const resp = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -96,7 +94,7 @@ export async function POST(request) {
     }
   }
 
-  // Deterministic, assumption-free server KB fallback when no server/client API key is configured
+  // Deterministic, assumption-free Lab KB fallback when the user hasn't connected their own API key yet
   const plan = buildBrainstormPlan(question);
   return Response.json({
     source: 'server-kb',
