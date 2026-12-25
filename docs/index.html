@@ -649,7 +649,10 @@
 
             <div class="row-between">
               <div id="bench-agent-btns" class="chips-strip"></div>
-              <button id="btn-close-agent-card" type="button" class="text-btn hidden">✕</button>
+              <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                <button id="btn-open-live-ai" type="button" class="text-btn" title="Offline lab templates by default — connect a free Gemini or OpenAI key in your browser for live AI on any question">⚡ Live AI: Off</button>
+                <button id="btn-close-agent-card" type="button" class="text-btn hidden">✕</button>
+              </div>
             </div>
 
             <div class="dock-input-row">
@@ -1136,6 +1139,89 @@
     </div>
   </div>
 
+  <!-- Calendar Slot & Device Picker Modal (Choose Setup, Time, Run Title — or Edit/Remove) -->
+  <div id="modal-book-slot" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="slot-modal-title">
+    <div class="modal-box" style="max-width:450px; gap:12px;">
+      <div class="row-between" style="padding-bottom:8px; border-bottom:1px solid var(--line);">
+        <div>
+          <h3 id="slot-modal-title" style="font-size:14.5px; font-weight:670;">Book Setup / Instrument Slot</h3>
+          <div style="font-size:11.5px; color:var(--muted);">Pick the exact device, day &amp; time (nothing booked automatically)</div>
+        </div>
+        <button id="btn-close-slot-modal" type="button" class="text-btn" aria-label="Close slot booking">✕</button>
+      </div>
+
+      <div>
+        <div style="font-size:12px; font-weight:600; margin-bottom:6px;">1. Device / Setup</div>
+        <div id="slot-equip-pills" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+        <div id="slot-custom-equip-wrap" class="hidden" style="margin-top:6px;">
+          <label for="slot-custom-equip-input" class="sr-only">Custom setup or device name</label>
+          <input id="slot-custom-equip-input" type="text" class="input" style="width:100%;" placeholder="Type device name (e.g. Glovebox Spin Coater, Profilometer, AFM)..." />
+        </div>
+        <div id="slot-maint-warn" class="soft-warning hidden" style="margin-top:6px; padding:6px 9px; border-radius:8px; font-size:11.5px;"></div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr auto; gap:8px; align-items:end;">
+        <div>
+          <label for="slot-day-select" style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">2. Day</label>
+          <select id="slot-day-select" class="select" style="width:100%;"></select>
+        </div>
+        <div>
+          <label for="slot-time-input" style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Time</label>
+          <input id="slot-time-input" type="time" value="10:30" class="input" />
+        </div>
+      </div>
+
+      <div id="slot-time-pills" style="display:flex; flex-wrap:wrap; gap:5px;"></div>
+
+      <div>
+        <label for="slot-title-input" style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">3. Experiment / Purpose</label>
+        <input id="slot-title-input" type="text" class="input" style="width:100%;" placeholder="e.g. Spin casting RPM sweep (1000 / 2000 / 4000 rpm)..." />
+      </div>
+
+      <div class="row-between" style="padding-top:8px; border-top:1px solid var(--line); font-size:12px;">
+        <button id="btn-slot-delete" type="button" class="text-btn hidden" style="color:var(--warning); font-weight:600;">Remove Slot</button>
+        <span id="slot-conflict-hint" style="color:var(--muted);">✓ Open slot</span>
+        <button id="btn-slot-confirm" type="button" class="btn btn-primary">Book Slot ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional Browser-Only Live AI Key Modal -->
+  <div id="modal-live-ai" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="live-ai-title">
+    <div class="modal-box" style="max-width:460px; gap:12px;">
+      <div class="row-between" style="padding-bottom:8px; border-bottom:1px solid var(--line);">
+        <div>
+          <h3 id="live-ai-title" style="font-size:14.5px; font-weight:670;">⚡ Live AI vs. Offline Lab Preview</h3>
+          <div style="font-size:11.5px; color:var(--muted);">How Co-Researcher generates answers on GitHub Pages</div>
+        </div>
+        <button id="btn-close-live-ai" type="button" class="text-btn" aria-label="Close Live AI settings">✕</button>
+      </div>
+
+      <div class="soft-box" style="padding:10px 12px; border-radius:10px; border:1px solid var(--line); font-size:12px; line-height:1.5; color:var(--muted);">
+        <strong style="color:var(--fg);">Why offline mode exists:</strong> GitHub Pages serves static HTML, so it can't hide a shared server API key safely. By default, it uses built-in lab technique &amp; least-squares math rules.<br/><br/>
+        <strong style="color:var(--fg);">Want real AI on any question right now?</strong> Paste a free <strong>Google Gemini</strong> or <strong>OpenAI</strong> key below. It stays <strong>100% inside your own browser's <code>localStorage</code></strong> and is never sent to GitHub.
+      </div>
+
+      <div>
+        <label for="ai-provider-select" style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">AI Provider</label>
+        <select id="ai-provider-select" class="select" style="width:100%;">
+          <option value="gemini">Google Gemini (gemini-2.5-flash — free AI Studio key)</option>
+          <option value="openai">OpenAI (gpt-4o-mini)</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="ai-key-input" style="display:block; font-size:12px; font-weight:600; margin-bottom:4px;">Your API Key <span style="font-weight:400; color:var(--muted);">(stored locally in this browser only)</span></label>
+        <input id="ai-key-input" type="password" class="input" style="width:100%;" placeholder="AIza... or sk-..." autocomplete="off" />
+      </div>
+
+      <div class="row-between" style="padding-top:8px; border-top:1px solid var(--line); font-size:12px;">
+        <button id="btn-clear-live-ai" type="button" class="text-btn">Use Offline Mode</button>
+        <button id="btn-save-live-ai" type="button" class="btn btn-primary">Connect Live AI ✓</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" role="status" aria-live="polite" class="toast hidden"></div>
 
   <script>
@@ -1237,17 +1323,22 @@
         { id: 't-mem', name: 'Resistive Memory', sub: '6 notes' }
       ],
       instruments: [
+        { id: 'i-spin', name: 'Spin Coater (Wet Bench)', sub: 'Film Prep', hours: '42 h/mo', online: true },
+        { id: 'i-hotplate', name: 'Hotplate / Furnace', sub: 'Annealing', hours: '51 h/mo', online: true },
+        { id: 'i-uvvis', name: 'UV-Vis / Pump-Probe', sub: 'Optics', hours: '58 h/mo', online: true },
         { id: 'i-keithley', name: 'Keithley Sourcemeter', sub: 'Bay 2', hours: '46 h/mo', online: true },
         { id: 'i-lcr', name: 'Keysight LCR Meter', sub: 'Dielectric', hours: '31 h/mo', online: true },
-        { id: 'i-uvvis', name: 'UV-Vis / Pump-Probe', sub: 'Optics', hours: '58 h/mo', online: true },
         { id: 'i-xrd', name: 'Shared XRD', sub: 'Facility', hours: '74 h/mo', online: true }
       ],
       links: [
         { from: 'p-arshad', to: 't-oxide', kind: 'use' },
         { from: 'p-arshad', to: 't-mem', kind: 'use' },
+        { from: 'p-arshad', to: 'i-spin', kind: 'use' },
+        { from: 'p-arshad', to: 'i-hotplate', kind: 'use' },
         { from: 'p-arshad', to: 'i-keithley', kind: 'use' },
         { from: 'p-arshad', to: 'i-lcr', kind: 'use' },
         { from: 'p-yadu', to: 't-poly', kind: 'use' },
+        { from: 'p-yadu', to: 'i-spin', kind: 'use' },
         { from: 'p-yadu', to: 'i-uvvis', kind: 'use' },
         { from: 'p-petr', to: 'i-xrd', kind: 'manage' },
         { from: 'p-petr', to: 'i-uvvis', kind: 'manage' },
@@ -1261,6 +1352,14 @@
       demoBackup: null,
       savedStarters: [],
       brainstormGoal: '',
+      brainstormParamIdx: 0,
+      brainstormCustomParam: '',
+      brainstormSetup: '',
+      liveAiProvider: 'gemini',
+      liveAiKey: '',
+      liveAiLoading: false,
+      liveAiAnswer: null,
+      slotModalState: null,
       pbMode: 'edit',
       pbOrigName: '',
       pbDraftPapers: [],
@@ -1879,17 +1978,11 @@
       const bodyEl = document.getElementById('note-body');
 
       if (kind === 'brainstorm') {
-        const brain = getProjectBrain(n.topic);
-        if (isNoteBlank(n)) {
-          n.tags = ['Experiment Plan', n.topic];
-          n.shortSub = 'Experiment plan';
-          n.body = `Question / Hypothesis: ${brain.goal || ''}\nControl vs. Variable to test: \nPlanned runs: `;
-          app.brainstormGoal = brain.goal || '';
-          app.activeBenchAgent = 'brainstorm';
-        } else {
-          app.activeBenchAgent = app.activeBenchAgent === 'brainstorm' ? null : 'brainstorm';
-        }
-        renderSidebar();
+        app.brainstormGoal = '';
+        app.brainstormParamIdx = 0;
+        app.brainstormCustomParam = '';
+        app.brainstormSetup = '';
+        app.activeBenchAgent = app.activeBenchAgent === 'brainstorm' ? null : 'brainstorm';
         renderActiveNote();
         if (app.activeBenchAgent === 'brainstorm') {
           const chatInp = document.getElementById('chat-bar-input');
@@ -2381,42 +2474,284 @@
       });
     }
 
-    function buildBrainstormPlan(goal, topic) {
-      const cleanGoal = (goal || '').trim() || `Isolate key variable on ${topic || 'My Research'}`;
-      const low = (cleanGoal + ' ' + (topic || '')).toLowerCase();
-      const shortTitle = cleanGoal.length > 46 ? cleanGoal.slice(0, 45) + '…' : cleanGoal;
+    function inferSetupFromText(text) {
+      const t = String(text || '').toLowerCase();
+      if (/spin[\s-]*(cast|coat)|spinner|\brpm\b|wet bench|pipette|syringe filter/.test(t)) return 'Spin Coater (Wet Bench)';
+      if (/drop[\s-]*cast|blade[\s-]*coat|dip[\s-]*coat|anneal|hotplate|furnace|bake|ramp|°c/.test(t)) return 'Hotplate / Furnace';
+      if (/pump[\s-]*probe|\bta\b|transient|uv-vis|uvvis|\bpl\b|photolum|fluoresc|absorb|optic|vibronic|\bnm\b/.test(t)) return 'UV-Vis / Pump-Probe';
+      if (/\blcr\b|capacitance|dielectric|khz|mhz|tan\s*δ/.test(t)) return 'Keysight LCR Meter';
+      if (/\bxrd\b|diffract|giwaxs|phase|crystal|2theta/.test(t)) return 'Shared XRD';
+      if (/keithley|\biv\b|i-v|leak|sourcemeter|current|voltage/.test(t)) return 'Keithley Sourcemeter';
+      return app.instruments[0]?.name || 'Spin Coater (Wet Bench)';
+    }
 
-      if (/polymer|uv|pump|probe|laser|fluence|vibronic|ta\b|pl\b|optic|solvent|spin/.test(low)) {
-        return {
-          goal: cleanGoal, shortTitle,
-          setup1: 'UV-Vis / Pump-Probe', setup2: 'Shared XRD',
-          steps: [
-            'Control baseline: Reference quartz substrate + steady-state UV-Vis vibronic ratio before pump exposure.',
-            `3-point variable sweep (${cleanGoal}): Vary 1 parameter (low / mid / high) at fixed film thickness.`,
-            'Orthogonal check: Post-run UV-Vis + Shared XRD to separate packing order from photo-bleaching.'
-          ]
-        };
+    const TECHNIQUE_KB = [
+      {
+        id: 'spin',
+        re: /spin[\s-]*(cast|coat)|spinner|\brpm\b/i,
+        name: 'Spin Casting (Spin Coating)',
+        defaultSetup: 'Spin Coater (Wet Bench)',
+        checkStep: 'Inspect film under optical microscope for pinholes/comets + measure thickness or absorbance.',
+        protocol: [
+          'Substrate prep: Clean (acetone → IPA sonication), N₂ dry + 10 min UV-ozone/plasma so solution wets evenly.',
+          'Solution prep: Dissolve completely at target mg/mL and filter (0.22–0.45 µm PTFE) to prevent comet streaks.',
+          'Dispense & spin: Pipette fixed volume (e.g. 40–60 µL); optional 500 rpm 5 s spread → target RPM for 45–60 s.',
+          'Drying: Wipe edge bead if needed + soft-bake on Hotplate to remove residual solvent.'
+        ],
+        params: [
+          { label: 'Spin speed (RPM)', range: '1000 / 2000 / 4000 rpm', effect: 'thickness (d ∝ RPM⁻¹/²) & drying rate', fixed: 'concentration, solvent, dispense volume (50 µL), acceleration & hotplate bake' },
+          { label: 'Concentration (mg/mL)', range: '5 / 10 / 20 mg/mL', effect: 'viscosity, thickness & pinhole coverage', fixed: 'spin speed (2000 rpm, 45 s), solvent, substrate UV-ozone prep & bake' },
+          { label: 'Solvent boiling point', range: 'Chloroform (61 °C) / Chlorobenzene (132 °C) / o-DCB (180 °C)', effect: 'evaporation speed vs. molecular ordering', fixed: 'spin speed (2000 rpm), concentration & substrate cleaning' },
+          { label: 'Acceleration & dispense', range: '500 / 1500 / 3000 rpm/s (static vs. dynamic)', effect: 'edge bead, radial striations & wetting', fixed: 'final RPM (2000 rpm), concentration, solvent & bake' },
+          { label: 'Hotplate soft-bake', range: 'RT (no bake) / 80 °C / 120 °C for 10 min', effect: 'residual solvent removal & morphology', fixed: 'spin speed (2000 rpm), concentration & dispense volume' }
+        ]
+      },
+      {
+        id: 'drop',
+        re: /drop[\s-]*cast|blade[\s-]*coat|dip[\s-]*coat|meniscus/i,
+        name: 'Drop / Solution Casting',
+        defaultSetup: 'Hotplate / Furnace',
+        checkStep: 'Check center-to-edge thickness uniformity (coffee-ring effect) under microscope / profilometer.',
+        protocol: [
+          'Level stage carefully (even <1° tilt pools drying film to one corner).',
+          'Prepare substrate surface energy (UV-ozone for spreading vs. hydrophobic edge confinement).',
+          'Dispense exact µL/cm² filtered solution; cover with Petri dish to slow vapor loss.',
+          'Dry at controlled stage temperature until solvent fully clears.'
+        ],
+        params: [
+          { label: 'Droplet volume (µL)', range: '20 / 40 / 80 µL per substrate', effect: 'average film thickness & drying time', fixed: 'concentration, stage temperature & vapor cover' },
+          { label: 'Stage drying temp (°C)', range: '25 °C / 50 °C / 75 °C', effect: 'convection flow & coffee-ring vs. uniform drying', fixed: 'droplet volume, concentration & solvent' },
+          { label: 'Vapor enclosure', range: 'Open air / Half-vented dish / Sealed solvent-vapor Petri dish', effect: 'evaporation rate & crystal domain size', fixed: 'droplet volume, concentration & stage temp' },
+          { label: 'Concentration (mg/mL)', range: '2 / 5 / 10 mg/mL', effect: 'mass loading & aggregation onset', fixed: 'droplet volume, solvent & stage temp' }
+        ]
+      },
+      {
+        id: 'anneal',
+        re: /anneal|hotplate|furnace|calcine|thermal ramp|cooling rate|\bbake\b/i,
+        name: 'Thermal Annealing',
+        defaultSetup: 'Hotplate / Furnace',
+        checkStep: 'Check surface for thermal-shock micro-cracks under microscope + verify phase/response.',
+        protocol: [
+          'Set aside 1 un-annealed control sample from the exact same deposition batch.',
+          'Stabilize atmosphere (N₂ glovebox / purged tube / O₂ / ambient air) before heating.',
+          'Heat at controlled ramp rate (°C/min) to target temperature and hold fixed dwell time.',
+          'Control cooling path (slow controlled ramp vs. immediate quench onto room-temp metal block).'
+        ],
+        params: [
+          { label: 'Target temperature (°C)', range: 'Low / Mid / High °C (e.g. 80 / 130 / 180 °C or 350 / 425 / 500 °C)', effect: 'crystallinity, grain growth & defect healing', fixed: 'heating ramp rate, dwell time, cooling rate & atmosphere' },
+          { label: 'Heating / cooling ramp', range: '2 °C/min (slow) / 10 °C/min / Quench', effect: 'thermal-shock cracking vs. equilibrium packing', fixed: 'peak temperature, dwell time & atmosphere' },
+          { label: 'Dwell time (min)', range: '5 min / 20 min / 60 min', effect: 'completion of phase conversion vs. degradation', fixed: 'target temperature, ramp rate & atmosphere' },
+          { label: 'Atmosphere', range: 'Dry N₂ / Ambient Air / O₂ flow', effect: 'vacancy stoichiometry & oxidation stability', fixed: 'temperature, ramp rate & dwell time' }
+        ]
+      },
+      {
+        id: 'ta',
+        re: /pump[\s-]*probe|\bta\b|transient absorption|ultrafast|fluence|polaron/i,
+        name: 'Transient Absorption (Pump-Probe)',
+        defaultSetup: 'UV-Vis / Pump-Probe',
+        checkStep: 'Re-measure steady-state UV-Vis after scan on same spot to confirm zero photo-bleaching.',
+        protocol: [
+          'Measure steady-state absorption first to pick pump wavelength (target OD 0.3–0.7).',
+          'Overlap pump & probe beams spatially and set magic-angle (54.7°) polarization.',
+          'Record ΔT/T kinetics across delay window at low fluence first to stay in linear regime.',
+          'Compare normalized kinetics across fluences to separate 1st-order decay from bimolecular annihilation.'
+        ],
+        params: [
+          { label: 'Pump fluence (µJ/cm²)', range: '5 / 20 / 80 µJ/cm²', effect: 'linear monomolecular decay vs. exciton-exciton annihilation', fixed: 'pump wavelength, spot size, magic-angle polarization & N₂ purge' },
+          { label: 'Pump wavelength (nm)', range: 'Band-edge vs. high-energy vibronic excitation', effect: 'hot-carrier cooling & initial exciton localization', fixed: 'absorbed photon density, polarization & sample spot' },
+          { label: 'Sample environment', range: 'Vacuum/N₂ cell vs. ambient air', effect: 'triplet/polaron quenching by O₂ & photostability', fixed: 'pump fluence, wavelength & film batch' }
+        ]
+      },
+      {
+        id: 'uvpl',
+        re: /uv-vis|uvvis|absorbance|absorption|\bpl\b|photolum|fluoresc|emission|vibronic/i,
+        name: 'UV-Vis / PL Spectroscopy',
+        defaultSetup: 'UV-Vis / Pump-Probe',
+        checkStep: 'Subtract bare substrate / solvent blank and verify repeatability on 2 spots.',
+        protocol: [
+          'Record blank reference (clean bare substrate or pure solvent cuvette) across full wavelength window.',
+          'Keep absorbance in linear detector range (OD 0.1–1.0; <0.1 OD for solution PL to avoid self-absorption).',
+          'Mount sample at fixed angle and lock slit width & integration time across series.',
+          'Extract peak λ_max, FWHM / vibronic peak ratio, and scattering baseline.'
+        ],
+        params: [
+          { label: 'Concentration / thickness', range: 'Dilute / Mid / Dense (or 20 / 50 / 100 nm)', effect: 'inner-filter reabsorption & aggregate shoulder', fixed: 'excitation wavelength, slit width & solvent/substrate' },
+          { label: 'Excitation wavelength (nm)', range: '3 excitation wavelengths across absorption band', effect: 'selective sub-population emission & Raman shift check', fixed: 'slit width, long-pass filter & sample position' },
+          { label: 'Solvent / thermal history', range: 'As-cast vs. annealed (or good vs. marginal solvent)', effect: 'H-/J-aggregate vibronic ratio & Stokes shift', fixed: 'film thickness, slit width & integration time' }
+        ]
+      },
+      {
+        id: 'elec',
+        re: /\biv\b|i-v|c-v|keithley|\blcr\b|leak|capacitance|dielectric|voltage|resistiv/i,
+        name: 'Electrical I–V / Dielectric Sweep',
+        defaultSetup: 'Keithley Sourcemeter',
+        checkStep: 'Measure 3 separate pads per chip to distinguish intrinsic bulk transport from pinhole shorts.',
+        protocol: [
+          'Set current compliance and run open/short cable correction before contacting pads.',
+          'Measure dark forward & reverse sweep (0 → +V → -V → 0) inside light-tight shield.',
+          'Record pad area and thickness to normalize current density J (A/cm²) and permittivity k.',
+          'Plot linear, semi-log, and √V / log-log axes to identify conduction mechanism.'
+        ],
+        params: [
+          { label: 'Sweep rate & hold time', range: 'Slow (0.05 V/s) / Medium (0.5 V/s) / Fast (2 V/s)', effect: 'trap charging hysteresis & displacement current', fixed: 'max voltage, compliance, dark shield & temperature' },
+          { label: 'Stage temperature (°C)', range: '25 °C / 65 °C / 105 °C', effect: 'thermal activation barrier (Arrhenius / Poole-Frenkel)', fixed: 'pad geometry, voltage window & sweep rate' },
+          { label: 'Max bias / frequency', range: '±1 V / ±2 V / ±3 V (or 1 kHz – 1 MHz C–f)', effect: 'low-field ohmic vs. high-field trap emission & breakdown', fixed: 'compliance limit & probe contact pressure' }
+        ]
+      },
+      {
+        id: 'xrd',
+        re: /\bxrd\b|diffract|giwaxs|crystal|phase|2theta/i,
+        name: 'X-Ray Diffraction (XRD)',
+        defaultSetup: 'Shared XRD',
+        checkStep: 'Compare against bare substrate scan to separate film Bragg peaks from substrate background.',
+        protocol: [
+          'Calibrate sample height z and zero ω/2θ alignment so peak positions don’t shift artificially.',
+          'Choose 2θ angular window covering primary Bragg reflection + reference peak.',
+          'Set step size (e.g. 0.02°) and counting time/step for clean peak FWHM.',
+          'Extract 2θ peak center (d-spacing) and FWHM (Scherrer crystallite domain size).'
+        ],
+        params: [
+          { label: 'Step size & dwell time', range: 'Fast scout (0.05°, 0.5 s) vs. High-res (0.015°, 2 s)', effect: 'signal-to-noise & FWHM accuracy', fixed: 'slit optics, tube power & sample alignment' },
+          { label: 'Incidence angle ω (thin film)', range: '0.2° / 0.5° / θ–2θ symmetric', effect: 'surface vs. bulk penetration depth', fixed: '2θ range & step time' },
+          { label: 'Annealing / prep history', range: 'As-deposited vs. annealed conditions', effect: 'amorphous halo → crystalline phase transition', fixed: 'scan geometry & film thickness' }
+        ]
       }
-      if (/hfo2|oxide|dielectric|anneal|n2|o2|leak|trap|iv\b|cap|lcr|voltage/.test(low)) {
-        return {
-          goal: cleanGoal, shortTitle,
-          setup1: 'Keithley Sourcemeter', setup2: 'Keysight LCR',
-          steps: [
-            'Control pad: Measure un-annealed / baseline reference at 25 °C (dark I–V + 1 kHz–1 MHz C–f).',
-            `Controlled matrix (${cleanGoal}): Test 3 matched pads at fixed 2 °C/min ramp to avoid thermal-shock cracks.`,
-            'Mechanism check: Compare trap-conduction slope (√V) & loss tangent (tan δ) across conditions.'
-          ]
-        };
-      }
-      return {
-        goal: cleanGoal, shortTitle,
-        setup1: 'Keithley Sourcemeter', setup2: 'Shared XRD',
-        steps: [
-          'Control & blank: Run baseline reference first to lock instrument noise floor and repeatability.',
-          `Single-variable 3-point series (${cleanGoal}): Change only 1 factor (low / mid / high) with fixed sample prep.`,
-          'Verification check: Repeat best condition + confirm structural stability on Shared XRD.'
+    ];
+
+    function buildBrainstormPlan(goal) {
+      const cleanGoal = (goal || '').trim() || 'Plan single-variable experiment';
+      const isHowTo = /^(how\b|what\b|steps?\b|protocol\b|guide\b|recipe\b)/i.test(cleanGoal) || cleanGoal.includes('?');
+      const shortTitle = cleanGoal.replace(/^(how\s+to\s+(do\s+)?|what\s+is\s+)/i, '').trim();
+      const tidyTitle = (shortTitle.charAt(0).toUpperCase() + shortTitle.slice(1)).slice(0, 46);
+
+      // Match ONLY on cleanGoal so project folder names never inject unasked assumptions!
+      const matched = TECHNIQUE_KB.find(t => t.re.test(cleanGoal));
+      const profile = matched || {
+        id: 'custom',
+        name: tidyTitle || 'Experimental Series',
+        defaultSetup: inferSetupFromText(cleanGoal),
+        checkStep: 'Verify repeatability on a duplicate sample + record raw file.',
+        protocol: [
+          'Prepare blank / reference control using your standard baseline procedure.',
+          'List all fixed conditions (substrate, concentration, ambient temperature, instrument settings).',
+          'Change only 1 target parameter across 3 levels (Low / Mid / High) while keeping everything else fixed.',
+          'Measure in randomized or bracketed order (Control → Run 1 → Run 2 → Run 3 → Control drift check).'
+        ],
+        params: [
+          { label: 'Concentration / Dose', range: 'Low / Mid / High', effect: 'primary signal magnitude & saturation', fixed: 'temperature, time, substrate & instrument settings' },
+          { label: 'Temperature (°C)', range: 'RT / Mid / Elevated °C', effect: 'kinetics, ordering & thermal activation', fixed: 'concentration, time & atmosphere' },
+          { label: 'Speed / Rate / Time', range: 'Short / Standard / Long (or Low / Mid / High RPM)', effect: 'thickness, equilibration & drift', fixed: 'concentration, temperature & setup geometry' },
+          { label: 'Solvent / Atmosphere', range: 'Condition A vs. B vs. C', effect: 'environment / drying / quenching', fixed: 'temperature, concentration & duration' }
         ]
       };
+
+      const idx = Math.max(0, Math.min(profile.params.length - 1, app.brainstormParamIdx || 0));
+      const customP = (app.brainstormCustomParam || '').trim();
+      const chosenParam = customP
+        ? { label: customP, range: 'Low / Baseline / High', effect: 'user-selected variable response', fixed: 'all other prep & measurement settings' }
+        : profile.params[idx];
+
+      const setup1 = (app.brainstormSetup || '').trim() || profile.defaultSetup;
+
+      const steps = [
+        `Fixed controls: Keep ${chosenParam.fixed} identical across all runs.`,
+        `3-run sweep — ${chosenParam.label} (${chosenParam.range}) on ${setup1}: Measure effect on ${chosenParam.effect}.`,
+        `Quality & repeatability check: ${profile.checkStep}`
+      ];
+
+      return {
+        goal: cleanGoal,
+        shortTitle: `${profile.id === 'custom' ? tidyTitle : profile.name} — ${chosenParam.label}`,
+        isHowTo,
+        profile,
+        chosenParam,
+        paramIdx: idx,
+        setup1,
+        steps
+      };
+    }
+
+    function updateLiveAiBadge() {
+      const btn = document.getElementById('btn-open-live-ai');
+      if (!btn) return;
+      if (app.liveAiKey) {
+        const pName = app.liveAiProvider === 'openai' ? 'OpenAI' : 'Gemini';
+        btn.textContent = `🟢 Live AI: ${pName}`;
+        btn.classList.add('primary-link');
+      } else {
+        btn.textContent = '⚡ Live AI: Off';
+        btn.classList.remove('primary-link');
+      }
+    }
+
+    async function askLiveBrowserAi(question) {
+      const n = currentNote();
+      const proj = (n && n.topic) || 'My Research';
+      const brain = getProjectBrain(proj);
+      app.activeBenchAgent = 'liveai';
+      app.liveAiLoading = true;
+      app.liveAiAnswer = { prompt: question, text: '', error: '', setup: inferSetupFromText(question) };
+      renderBenchAgentCard();
+
+      const noteCtx = (n && !isNoteBlank(n))
+        ? `\nCurrent note title: ${n.title || '(untitled)'}\nCurrent note text: ${(n.body || '').slice(0, 600)}`
+        : '\nCurrent note is blank.';
+      const brainCtx = (brain.goal || (brain.papers && brain.papers.length))
+        ? `\nOptional project folder context (${proj}) — ONLY use if directly relevant to the user's question: Goal="${brain.goal || ''}"`
+        : '';
+
+      const sysPrompt =
+        'You are a practical experimental lab co-researcher inside a calm Electronic Lab Notebook. ' +
+        'CRITICAL RULE: Do NOT make unasked assumptions (for example, do NOT assume pump-probe, specific oxides, or unrelated instruments unless the user explicitly asked about them). ' +
+        'When asked how to do a technique or plan an experiment, respond concisely in plain text with: ' +
+        '1) Step-by-step bench protocol (3-4 short bullets), ' +
+        '2) Concrete tunable parameters & typical lab ranges (3-5 bullets explaining what each controls), ' +
+        '3) A clean 3-run single-variable starting matrix, and ' +
+        '4) Final line starting with "Recommended setup: <exact device name>". Keep total length under 190 words.';
+
+      const userPrompt = `Researcher question: ${question}${noteCtx}${brainCtx}`;
+
+      try {
+        let answerText = '';
+        if (app.liveAiProvider === 'openai') {
+          const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + app.liveAiKey },
+            body: JSON.stringify({
+              model: 'gpt-4o-mini',
+              temperature: 0.3,
+              max_tokens: 650,
+              messages: [{ role: 'system', content: sysPrompt }, { role: 'user', content: userPrompt }]
+            })
+          });
+          const data = await resp.json();
+          if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
+          answerText = data?.choices?.[0]?.message?.content || '';
+        } else {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(app.liveAiKey)}`;
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: sysPrompt }] },
+              contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+              generationConfig: { temperature: 0.3, maxOutputTokens: 650 }
+            })
+          });
+          const data = await resp.json();
+          if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
+          answerText = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+        }
+
+        const setupMatch = answerText.match(/Recommended setup:\s*([^\n.]+)/i);
+        const suggestedSetup = setupMatch ? setupMatch[1].trim() : inferSetupFromText(question + ' ' + answerText);
+        app.liveAiAnswer = { prompt: question, text: answerText.trim(), error: '', setup: suggestedSetup };
+      } catch (err) {
+        app.liveAiAnswer = { prompt: question, text: '', error: String(err.message || err), setup: inferSetupFromText(question) };
+      } finally {
+        app.liveAiLoading = false;
+        renderBenchAgentCard();
+      }
     }
 
     function buildCrossBrainFooterHtml(mode, n, ctx) {
@@ -2483,8 +2818,8 @@
 
       if (chatInp) {
         chatInp.placeholder = mode === 'brainstorm'
-          ? 'Type the idea or hypothesis you want to test, then press Enter...'
-          : 'Ask Co-Researcher about this note, papers, or next step...';
+          ? 'Ask a how-to (e.g. "how to do spin casting") or hypothesis to test...'
+          : 'Ask Co-Researcher about a technique, parameters, curve fit, or papers...';
       }
 
       if (!mode) { box.classList.add('hidden'); closeBtn.classList.add('hidden'); return; }
@@ -2494,6 +2829,59 @@
       const proj = ctx.proj;
       const brain = ctx.brain;
 
+      if (mode === 'liveai') {
+        if (app.liveAiLoading) {
+          box.innerHTML = `<div><strong>🟢 Live AI (${app.liveAiProvider === 'openai' ? 'OpenAI' : 'Gemini'}):</strong> Thinking through <em>"${escH(app.liveAiAnswer?.prompt || '')}"</em> without unasked assumptions...</div>`;
+          return;
+        }
+        const ans = app.liveAiAnswer || {};
+        if (ans.error) {
+          box.innerHTML = `
+            <div><strong>⚠ Live AI Error:</strong> ${escH(ans.error)}</div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button id="btn-ai-check-key" type="button" class="btn">Check API Key</button>
+              <button id="btn-ai-fallback-offline" type="button" class="btn btn-primary">Show Offline Technique Guide Instead</button>
+            </div>
+          `;
+          document.getElementById('btn-ai-check-key').addEventListener('click', () => document.getElementById('modal-live-ai').classList.remove('hidden'));
+          document.getElementById('btn-ai-fallback-offline').addEventListener('click', () => {
+            app.brainstormGoal = ans.prompt || '';
+            app.brainstormParamIdx = 0;
+            app.brainstormCustomParam = '';
+            app.brainstormSetup = '';
+            app.activeBenchAgent = 'brainstorm';
+            renderBenchAgentCard();
+          });
+          return;
+        }
+        box.innerHTML = `
+          <div class="row-between">
+            <strong>🟢 Live AI · ${escH(ans.prompt || 'Response')}</strong>
+            <span style="font-size:11px; color:var(--muted);">Grounded in your prompt only</span>
+          </div>
+          <div style="white-space:pre-wrap; font-size:12.3px; line-height:1.48; color:var(--fg); max-height:210px; overflow-y:auto;">${escH(ans.text)}</div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; padding-top:3px;">
+            <button id="btn-insert-liveai-note" type="button" class="btn btn-primary">Insert into Note</button>
+            <button id="btn-book-liveai-cal" type="button" class="btn" style="background:var(--card);">+ Choose Slot on Calendar (${escH(ans.setup || 'Pick Device')})</button>
+          </div>
+        `;
+        document.getElementById('btn-insert-liveai-note').addEventListener('click', () => {
+          if (!n) return;
+          if (!n.title.trim()) n.title = (ans.prompt || 'Experiment Plan').slice(0, 52);
+          n.body = (n.body && n.body.trim() && !n.body.includes('Planned runs: '))
+            ? `${n.body.trim()}\n\n${ans.text}`
+            : ans.text;
+          n.shortSub = 'AI protocol';
+          renderSidebar();
+          renderActiveNote();
+          notify('Inserted Live AI protocol & parameters into note ✓');
+        });
+        document.getElementById('btn-book-liveai-cal').addEventListener('click', () => {
+          openBookSlotModal({ dayKey: 'mon', equip: ans.setup || inferSetupFromText(ans.prompt), title: (ans.prompt || 'Experiment').slice(0, 42) });
+        });
+        return;
+      }
+
       if (mode === 'brainstorm') {
         if (!app.brainstormGoal) {
           const goalChip = (brain.goal || '').trim()
@@ -2501,72 +2889,146 @@
             : '';
           const crossPartner = ctx.activeBridgeProjs[0];
           const crossChip = crossPartner
-            ? `<button type="button" data-bsexample="${escH(`Transfer slow 2 °C/min thermal ordering protocol across ${proj} and ${crossPartner}`)}" class="chip" style="border-color:var(--primary); color:var(--primary);">🔗 Cross-Brain: ${escH(proj)} ⇄ ${escH(crossPartner)}</button>`
+            ? `<button type="button" data-bsexample="${escH(`Compare thermal annealing effect across ${proj} and ${crossPartner}`)}" class="chip" style="border-color:var(--primary); color:var(--primary);">🔗 Cross-Brain: ${escH(proj)} ⇄ ${escH(crossPartner)}</button>`
             : '';
           box.innerHTML = `
-            <div><strong>💡 Day-0 Brainstorm (${escH(proj)}${crossPartner ? ' + 🔗 ' + escH(crossPartner) : ''} Brain):</strong> What idea, anomaly, or variable do you want to test? Type below — or tap a prompt:</div>
+            <div class="row-between">
+              <span><strong>💡 Brainstorm Protocol or Experiment:</strong> Type any technique or question below — or tap an example:</span>
+              <span style="font-size:11px; color:var(--muted);">${app.liveAiKey ? '🟢 Live AI ready' : 'Offline Lab KB'}</span>
+            </div>
             <div style="display:flex; flex-wrap:wrap; gap:6px;">
               ${goalChip}
               ${crossChip}
-              <button type="button" data-bsexample="Compare N2 vs O2 slow annealing on shallow trap leakage" class="chip">N₂ vs. O₂ annealing on trap leakage</button>
-              <button type="button" data-bsexample="Spin-coating speed &amp; solvent effect on polymer vibronic ratio" class="chip">Solvent / spin-speed vs. vibronic ratio</button>
+              <button type="button" data-bsexample="How to do spin casting" class="chip">How to do spin casting</button>
+              <button type="button" data-bsexample="Thermal annealing ramp rate vs film cracking" class="chip">Annealing ramp vs. cracking</button>
+              <button type="button" data-bsexample="UV-Vis absorption concentration check" class="chip">UV-Vis absorption check</button>
             </div>
           `;
           box.querySelectorAll('[data-bsexample]').forEach(btn => {
             btn.addEventListener('click', () => {
-              app.brainstormGoal = btn.dataset.bsexample;
-              renderBenchAgentCard();
+              const picked = btn.dataset.bsexample;
+              if (app.liveAiKey) {
+                askLiveBrowserAi(picked);
+              } else {
+                app.brainstormGoal = picked;
+                app.brainstormParamIdx = 0;
+                app.brainstormCustomParam = '';
+                app.brainstormSetup = '';
+                renderBenchAgentCard();
+              }
             });
           });
           return;
         }
 
-        const plan = buildBrainstormPlan(app.brainstormGoal, proj);
+        const plan = buildBrainstormPlan(app.brainstormGoal);
+        const allSetups = Array.from(new Set([plan.setup1, ...app.instruments.map(i => i.name)]));
+
         const writePlanToNote = () => {
           if (!n) return;
-          if (!n.title.trim()) n.title = 'Plan: ' + plan.shortTitle;
-          n.tags = ['Experiment Plan', plan.setup1, plan.setup2];
-          n.shortSub = '3-step plan';
-          n.body = `Question / Hypothesis: ${plan.goal}\nControl vs. Variable: Hold baseline prep fixed; vary 1 factor across 3 runs.\n\nPlanned Experimental Matrix:\n1. ${plan.steps[0]}\n2. ${plan.steps[1]}\n3. ${plan.steps[2]}\n\nSetups needed: ${plan.setup1} → ${plan.setup2}`;
+          if (!n.title.trim()) n.title = plan.shortTitle;
+          n.tags = [plan.profile.name, plan.setup1, plan.chosenParam.label];
+          n.shortSub = plan.chosenParam.label.slice(0, 18);
+          const protoLines = plan.profile.protocol.map((s, i) => `${i + 1}. ${s}`).join('\n');
+          const paramLines = plan.profile.params.map(p => `• ${p.label} (${p.range}) — controls ${p.effect}`).join('\n');
+          n.body =
+            `Question / Technique: ${plan.goal}\n\n` +
+            `Bench Protocol (${plan.profile.name}):\n${protoLines}\n\n` +
+            `Possible Parameters to Change:\n${paramLines}\n\n` +
+            `Selected 3-Run Matrix (Varying: ${plan.chosenParam.label}):\n` +
+            `1. ${plan.steps[0]}\n2. ${plan.steps[1]}\n3. ${plan.steps[2]}\n\n` +
+            `Device / Setup: ${plan.setup1}`;
           renderSidebar();
           renderActiveNote();
         };
 
         box.innerHTML = `
-          <div><strong>Proposed 3-Step Plan (${escH(plan.shortTitle)}):</strong></div>
-          <div style="display:flex; flex-direction:column; gap:3px; color:var(--fg);">
+          <div class="row-between">
+            <strong>${escH(plan.profile.name)} · Protocol &amp; Parameters</strong>
+            <button id="btn-bs-reset" type="button" class="text-btn primary-link">Change topic</button>
+          </div>
+          <div style="font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:2px;">
+            ${plan.profile.protocol.map((s, i) => `<div>${i + 1}. ${escH(s)}</div>`).join('')}
+          </div>
+          <div style="padding-top:4px; border-top:1px dashed var(--primary-border);">
+            <div style="font-size:11.5px; font-weight:620; margin-bottom:5px;">Possible parameters to vary (pick 1 for your 3-run matrix):</div>
+            <div id="bs-param-chips" style="display:flex; flex-wrap:wrap; gap:5px;">
+              ${plan.profile.params.map((p, idx) => `
+                <button type="button" data-pidx="${idx}" aria-pressed="${(!app.brainstormCustomParam && idx === plan.paramIdx) ? 'true' : 'false'}" class="chip" title="${escH(p.range + ' — ' + p.effect)}">${escH(p.label)}</button>
+              `).join('')}
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; align-items:center;">
+              <label for="bs-custom-param" class="sr-only">Custom parameter to vary</label>
+              <input id="bs-custom-param" type="text" value="${escH(app.brainstormCustomParam)}" class="input" style="flex:1; min-width:170px; padding:4px 8px; font-size:11.5px; background:var(--card);" placeholder="Or type another parameter to vary..." />
+              <label for="bs-setup-select" style="font-size:11.5px; font-weight:600;">Device:</label>
+              <select id="bs-setup-select" class="select" style="padding:4px 8px; font-size:11.5px; background:var(--card);">
+                ${allSetups.map(s => `<option value="${escH(s)}" ${s === plan.setup1 ? 'selected' : ''}>${escH(s)}</option>`).join('')}
+                <option value="__custom__">+ Other device...</option>
+              </select>
+            </div>
+          </div>
+          <div class="soft-box" style="padding:7px 9px; border-radius:8px; border:1px solid var(--line); font-size:11.8px; display:flex; flex-direction:column; gap:2px;">
+            <div><strong>3-Run Matrix (${escH(plan.chosenParam.label)}):</strong></div>
             <div>1. ${escH(plan.steps[0])}</div>
             <div>2. ${escH(plan.steps[1])}</div>
             <div>3. ${escH(plan.steps[2])}</div>
           </div>
-          <div style="display:flex; flex-wrap:wrap; gap:6px; padding-top:2px;">
-            <button id="btn-insert-plan-note" type="button" class="btn btn-primary">Insert Plan into Note</button>
-            <button id="btn-book-plan-cal" type="button" class="btn" style="background:var(--card);">+ Book Setups on Calendar (${escH(plan.setup1)} &amp; ${escH(plan.setup2)})</button>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; padding-top:2px;">
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button id="btn-insert-plan-note" type="button" class="btn btn-primary">Insert Protocol &amp; Matrix into Note</button>
+              <button id="btn-book-plan-cal" type="button" class="btn" style="background:var(--card);">+ Choose Slot on Calendar (${escH(plan.setup1)})</button>
+            </div>
+            ${!app.liveAiKey ? `<button id="btn-bs-connect-ai" type="button" class="text-btn" style="font-size:11px;">Offline Lab KB · ⚡ Connect Live AI</button>` : ''}
           </div>
         `;
+
+        document.getElementById('btn-bs-reset').addEventListener('click', () => {
+          app.brainstormGoal = '';
+          app.brainstormParamIdx = 0;
+          app.brainstormCustomParam = '';
+          app.brainstormSetup = '';
+          renderBenchAgentCard();
+        });
+        box.querySelectorAll('[data-pidx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            app.brainstormParamIdx = Number(btn.dataset.pidx);
+            app.brainstormCustomParam = '';
+            renderBenchAgentCard();
+          });
+        });
+        const cpInp = document.getElementById('bs-custom-param');
+        cpInp.addEventListener('change', () => {
+          app.brainstormCustomParam = cpInp.value.trim();
+          renderBenchAgentCard();
+        });
+        cpInp.addEventListener('keydown', e => {
+          if (e.key === 'Enter') { e.preventDefault(); app.brainstormCustomParam = cpInp.value.trim(); renderBenchAgentCard(); }
+        });
+        document.getElementById('bs-setup-select').addEventListener('change', e => {
+          if (e.target.value === '__custom__') {
+            openBookSlotModal({ dayKey: 'mon', equip: '', isCustomEquip: true, title: plan.shortTitle });
+          } else {
+            app.brainstormSetup = e.target.value;
+            renderBenchAgentCard();
+          }
+        });
+        const aiBtn = document.getElementById('btn-bs-connect-ai');
+        if (aiBtn) aiBtn.addEventListener('click', () => document.getElementById('modal-live-ai').classList.remove('hidden'));
+
         document.getElementById('btn-insert-plan-note').addEventListener('click', () => {
           writePlanToNote();
-          notify('Inserted 3-step experimental matrix into this note ✓');
+          notify('Inserted protocol, tunable parameters & 3-run matrix into note ✓');
         });
         document.getElementById('btn-book-plan-cal').addEventListener('click', () => {
-          if (n && (!n.title.trim() || n.body.includes('Planned runs: '))) writePlanToNote();
-          const tue = app.calDays.find(d => d.key === 'tue');
-          const wed = app.calDays.find(d => d.key === 'wed');
-          if (tue && !tue.events.some(e => e.title === plan.shortTitle)) {
-            tue.events.unshift({ time: '10:00', title: plan.shortTitle, equip: plan.setup1, status: 'Planned ✓', tone: 'soft-primary' });
-          }
-          if (wed && !wed.events.some(e => e.title === 'Check: ' + plan.shortTitle)) {
-            wed.events.push({ time: '14:00', title: 'Check: ' + plan.shortTitle, equip: plan.setup2, status: 'Planned ✓', tone: 'soft-primary' });
-          }
-          app.history.push(`Planned "${plan.shortTitle}" (${plan.setup1} + ${plan.setup2}).`);
-          switchMode('calendar');
-          notify(`Scheduled ${plan.setup1} (Tue) & ${plan.setup2} (Wed) on Calendar ✓`);
+          if (n && (isNoteBlank(n) || n.body.includes('Planned runs: '))) writePlanToNote();
+          openBookSlotModal({ dayKey: 'mon', equip: plan.setup1, title: plan.shortTitle });
         });
         return;
       }
 
       markTry('r_fit');
       const crossFooter = buildCrossBrainFooterHtml(mode, n, ctx);
+      const noteHintText = [n?.title, n?.body, ...(n?.tags || [])].join(' ');
 
       const renderProjectPaperCard = () => {
         if (brain.papers && brain.papers.length) {
@@ -2619,15 +3081,13 @@
         } else if (mode === 'papers') {
           renderProjectPaperCard();
         } else if (mode === 'next') {
+          const defSetup = inferSetupFromText(noteHintText);
           box.innerHTML = `
             <div><strong>Suggested Next Step (${escH(proj)}):</strong>${brain.goal ? ' Grounded in goal ("' + escH(brain.goal.length > 55 ? brain.goal.slice(0, 54) + '…' : brain.goal) + '"):' : ''} Run a confirmation repeat varying 1 control parameter (${(best.r2 * 100).toFixed(1)}% fit).</div>
-            <div><button id="btn-add-next-cal" type="button" class="btn btn-primary">+ Schedule Repeat on Tuesday</button></div>
+            <div><button id="btn-add-next-cal" type="button" class="btn btn-primary">+ Choose Device &amp; Slot on Calendar</button></div>
           `;
           document.getElementById('btn-add-next-cal').addEventListener('click', () => {
-            const tue = app.calDays.find(d => d.key === 'tue');
-            if (tue) tue.events.unshift({ time: '10:00', title: `Repeat: ${n.title || proj}`, equip: 'Lab Setup', status: 'Planned', tone: 'soft-primary' });
-            switchMode('calendar');
-            notify('Scheduled repeat run on Tuesday Calendar.');
+            openBookSlotModal({ dayKey: 'tue', equip: defSetup, title: `Repeat: ${n.title || proj}` });
           });
         }
         return;
@@ -2643,15 +3103,13 @@
           wireCrossBrainCardActions(box, proj);
         } else if (mode === 'next') {
           const titleText = (n && n.title.trim()) || proj || 'Planned measurement';
+          const defSetup = inferSetupFromText(noteHintText);
           box.innerHTML = `
-            <div><strong>Schedule Bench Slot (${escH(proj)}):</strong> Book an open setup on Tuesday morning for <strong>${escH(titleText)}</strong>?</div>
-            <div><button id="btn-add-next-cal" type="button" class="btn btn-primary">+ Book Tuesday 10:00 Slot</button></div>
+            <div><strong>Schedule Bench Slot (${escH(proj)}):</strong> Pick device, day &amp; time on Calendar for <strong>${escH(titleText)}</strong>:</div>
+            <div><button id="btn-add-next-cal" type="button" class="btn btn-primary">+ Choose Device &amp; Slot (${escH(defSetup)})</button></div>
           `;
           document.getElementById('btn-add-next-cal').addEventListener('click', () => {
-            const tue = app.calDays.find(d => d.key === 'tue');
-            if (tue) tue.events.unshift({ time: '10:00', title: titleText, equip: 'Lab Setup', status: 'Planned ✓', tone: 'soft-primary' });
-            switchMode('calendar');
-            notify('Added Tuesday 10:00 slot to Calendar.');
+            openBookSlotModal({ dayKey: 'mon', equip: defSetup, title: titleText });
           });
         }
         return;
@@ -2668,13 +3126,10 @@
         } else if (mode === 'next') {
           box.innerHTML = `
             <div><strong>Next Step (${escH(proj)}):</strong> Run 532 nm pump-probe fluence check in Optics Room Wednesday morning to measure polaron decay lifetime.</div>
-            <div><button id="btn-add-next-cal" type="button" class="btn btn-primary">+ Add Pump-Probe to Calendar</button></div>
+            <div><button id="btn-add-next-cal" type="button" class="btn btn-primary">+ Choose Slot on Calendar (UV-Vis / Pump-Probe)</button></div>
           `;
           document.getElementById('btn-add-next-cal').addEventListener('click', () => {
-            const wed = app.calDays.find(d => d.key === 'wed');
-            if (wed) wed.events.unshift({ time: '09:30', title: 'PBTTT 532 nm pump-probe', equip: 'UV-Vis / Pump-Probe', status: 'Planned ✓', tone: 'soft-primary' });
-            switchMode('calendar');
-            notify('Added Wednesday pump-probe run to Calendar.');
+            openBookSlotModal({ dayKey: 'wed', time: '09:30', equip: 'UV-Vis / Pump-Probe', title: 'PBTTT 532 nm pump-probe' });
           });
         }
         return;
@@ -2698,16 +3153,11 @@
         renderProjectPaperCard();
       } else if (mode === 'next') {
         box.innerHTML = `
-          <div><strong>Next Step (${escH(proj)}):</strong> Run a 25–120 °C warm-stage sweep Tuesday morning to confirm barrier stability before Wednesday's XRD slot.</div>
-          <div><button id="btn-add-next-cal" type="button" class="btn btn-primary">+ Add to Tuesday Calendar</button></div>
+          <div><strong>Next Step (${escH(proj)}):</strong> Run a 25–120 °C warm-stage sweep to confirm barrier stability before Wednesday's XRD slot.</div>
+          <div><button id="btn-add-next-cal" type="button" class="btn btn-primary">+ Choose Device &amp; Slot on Calendar</button></div>
         `;
         document.getElementById('btn-add-next-cal').addEventListener('click', () => {
-          const tue = app.calDays.find(d => d.key === 'tue');
-          if (tue && !tue.events.some(e => e.fromNext)) {
-            tue.events.unshift({ time: '10:00', title: 'Warm-stage (25–120 °C)', equip: 'Heated Chuck', status: 'Planned', tone: 'soft-primary', fromNext: true });
-          }
-          switchMode('calendar');
-          notify('Added Tuesday 10:00 run to Calendar.');
+          openBookSlotModal({ dayKey: 'tue', time: '10:00', equip: 'Keithley Sourcemeter', title: 'Warm-stage sweep (25–120 °C)' });
         });
       }
     }
@@ -3277,6 +3727,179 @@
       }
     }
 
+    function openBookSlotModal(opts = {}) {
+      const dayKey = opts.dayKey || 'mon';
+      const editIdx = typeof opts.editIdx === 'number' ? opts.editIdx : -1;
+      const dayObj = app.calDays.find(x => x.key === dayKey) || app.calDays[0];
+      const existingEv = (editIdx >= 0 && dayObj && dayObj.events[editIdx]) ? dayObj.events[editIdx] : null;
+
+      const n = currentNote();
+      const hintText = [app.brainstormGoal, n?.title, n?.body, ...(n?.tags || [])].join(' ').trim();
+      const knownNames = app.instruments.map(i => i.name);
+
+      let equip = existingEv ? existingEv.equip : (opts.equip !== undefined ? opts.equip : (hintText ? inferSetupFromText(hintText) : (knownNames[0] || 'Spin Coater (Wet Bench)')));
+      // Match short instrument names (e.g. "Keithley" -> "Keithley Sourcemeter") when editing existing cards
+      if (equip && !knownNames.includes(equip)) {
+        const fuzzy = knownNames.find(nm => nm.toLowerCase().includes(equip.toLowerCase()) || equip.toLowerCase().includes(nm.split(' ')[0].toLowerCase()));
+        if (fuzzy && !opts.isCustomEquip) equip = fuzzy;
+      }
+      const isCustom = !!opts.isCustomEquip || (!!equip && !knownNames.includes(equip));
+
+      const quickTimes = ['09:00', '10:30', '13:30', '15:00', '16:30'];
+      const takenTimes = new Set((dayObj?.events || []).filter((_, idx) => idx !== editIdx).map(e => e.time));
+      const defaultTime = existingEv
+        ? existingEv.time
+        : (opts.time || quickTimes.find(t => !takenTimes.has(t)) || '10:30');
+
+      const defaultTitle = existingEv
+        ? existingEv.title
+        : (opts.title !== undefined ? opts.title : ((n && n.title && n.title.trim()) ? n.title.trim() : ''));
+
+      app.slotModalState = {
+        origDayKey: dayObj.key,
+        dayKey: dayObj.key,
+        editIdx,
+        equip: isCustom ? '' : equip,
+        isCustomEquip: isCustom,
+        customEquipText: isCustom ? equip : '',
+        time: defaultTime,
+        title: defaultTitle
+      };
+
+      document.getElementById('slot-modal-title').textContent = editIdx >= 0 ? 'Edit or Remove Booked Slot' : 'Book Setup / Instrument Slot';
+      document.getElementById('btn-slot-confirm').textContent = editIdx >= 0 ? 'Save Changes ✓' : 'Book Slot ✓';
+      document.getElementById('btn-slot-delete').classList.toggle('hidden', editIdx < 0);
+
+      const daySel = document.getElementById('slot-day-select');
+      daySel.innerHTML = app.calDays.map(d => `<option value="${d.key}" ${d.key === dayObj.key ? 'selected' : ''}>${escH(d.label)}</option>`).join('');
+
+      document.getElementById('slot-time-input').value = defaultTime;
+      document.getElementById('slot-title-input').value = defaultTitle;
+      document.getElementById('slot-custom-equip-input').value = app.slotModalState.customEquipText;
+
+      renderSlotModalControls();
+      document.getElementById('modal-book-slot').classList.remove('hidden');
+      if (isCustom) setTimeout(() => document.getElementById('slot-custom-equip-input').focus(), 20);
+    }
+
+    function renderSlotModalControls() {
+      const st = app.slotModalState;
+      if (!st) return;
+      const pillsBox = document.getElementById('slot-equip-pills');
+      const customWrap = document.getElementById('slot-custom-equip-wrap');
+      const maintWarn = document.getElementById('slot-maint-warn');
+      const timePills = document.getElementById('slot-time-pills');
+      const conflictHint = document.getElementById('slot-conflict-hint');
+
+      pillsBox.innerHTML = app.instruments.map(inst => {
+        const active = !st.isCustomEquip && st.equip === inst.name;
+        return `<button type="button" data-slot-eq="${escH(inst.name)}" aria-pressed="${active ? 'true' : 'false'}" class="chip">${escH(inst.name)}${!inst.online ? ' ⚠' : ''}</button>`;
+      }).join('') + `<button type="button" id="btn-slot-other-eq" aria-pressed="${st.isCustomEquip ? 'true' : 'false'}" class="chip">+ Other device...</button>`;
+
+      pillsBox.querySelectorAll('[data-slot-eq]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          st.isCustomEquip = false;
+          st.equip = btn.dataset.slotEq;
+          renderSlotModalControls();
+        });
+      });
+      document.getElementById('btn-slot-other-eq').addEventListener('click', () => {
+        st.isCustomEquip = true;
+        renderSlotModalControls();
+        setTimeout(() => document.getElementById('slot-custom-equip-input').focus(), 15);
+      });
+
+      customWrap.classList.toggle('hidden', !st.isCustomEquip);
+
+      const chosenEquip = st.isCustomEquip
+        ? (document.getElementById('slot-custom-equip-input').value.trim() || 'Custom Setup')
+        : st.equip;
+      const instObj = app.instruments.find(i => i.name === chosenEquip);
+      if (instObj && !instObj.online) {
+        maintWarn.textContent = `⚠ ${instObj.name} is currently flagged In Maintenance by Lab Manager.`;
+        maintWarn.classList.remove('hidden');
+      } else {
+        maintWarn.classList.add('hidden');
+      }
+
+      const dayObj = app.calDays.find(d => d.key === st.dayKey) || app.calDays[0];
+      const otherEvents = (dayObj?.events || []).filter((_, idx) => !(st.origDayKey === st.dayKey && idx === st.editIdx));
+      const quickTimes = ['09:00', '10:30', '13:30', '15:00', '16:30'];
+
+      timePills.innerHTML = quickTimes.map(tm => {
+        const busyOnSame = otherEvents.some(ev => ev.time === tm && ev.equip.toLowerCase() === chosenEquip.toLowerCase());
+        return `<button type="button" data-slot-tm="${tm}" aria-pressed="${st.time === tm ? 'true' : 'false'}" class="chip">${tm}${busyOnSame ? ' (busy)' : ''}</button>`;
+      }).join('');
+      timePills.querySelectorAll('[data-slot-tm]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          st.time = btn.dataset.slotTm;
+          document.getElementById('slot-time-input').value = st.time;
+          renderSlotModalControls();
+        });
+      });
+
+      const clash = otherEvents.find(ev => ev.time === st.time && ev.equip.toLowerCase() === chosenEquip.toLowerCase());
+      if (clash) {
+        conflictHint.textContent = `⚠ ${chosenEquip} already booked at ${st.time} ("${clash.title}")`;
+        conflictHint.style.color = 'var(--warning)';
+      } else {
+        conflictHint.textContent = `✓ ${chosenEquip} open on ${dayObj.label} at ${st.time}`;
+        conflictHint.style.color = 'var(--muted)';
+      }
+    }
+
+    function confirmBookSlot() {
+      const st = app.slotModalState;
+      if (!st) return;
+      const customName = document.getElementById('slot-custom-equip-input').value.trim();
+      let equip = st.isCustomEquip ? customName : st.equip;
+      if (!equip) {
+        notify('Please pick a device or type your custom setup name.');
+        document.getElementById('slot-custom-equip-input').focus();
+        return;
+      }
+      if (st.isCustomEquip && !app.instruments.some(i => i.name.toLowerCase() === equip.toLowerCase())) {
+        const newId = 'i-custom-' + Date.now();
+        app.instruments.unshift({ id: newId, name: equip, sub: 'Custom Setup', hours: '1 h/mo', online: true });
+        if (app.people[0]) app.links.push({ from: app.people[0].id, to: newId, kind: 'use' });
+      }
+
+      const time = document.getElementById('slot-time-input').value || st.time || '10:30';
+      const title = document.getElementById('slot-title-input').value.trim() || `${equip} run`;
+      const targetDay = app.calDays.find(d => d.key === st.dayKey) || app.calDays[0];
+
+      if (st.editIdx >= 0) {
+        const origDay = app.calDays.find(d => d.key === st.origDayKey);
+        const prevEv = origDay && origDay.events[st.editIdx];
+        if (origDay && st.origDayKey === st.dayKey && prevEv) {
+          origDay.events[st.editIdx] = { ...prevEv, time, equip, title, status: 'Booked ✓', tone: 'soft-primary', isFailed: false };
+        } else {
+          if (origDay && prevEv) origDay.events.splice(st.editIdx, 1);
+          targetDay.events.push({ time, title, equip, status: 'Booked ✓', tone: 'soft-primary' });
+        }
+      } else {
+        targetDay.events.push({ time, title, equip, status: 'Booked ✓', tone: 'soft-primary' });
+      }
+
+      targetDay.events.sort((a, b) => String(a.time).localeCompare(String(b.time)));
+      document.getElementById('modal-book-slot').classList.add('hidden');
+      if (app.mode !== 'calendar') switchMode('calendar');
+      else renderCalendar();
+      notify(`Booked ${equip} · ${targetDay.label} at ${time} ✓`);
+    }
+
+    function deleteBookedSlot() {
+      const st = app.slotModalState;
+      if (!st || st.editIdx < 0) return;
+      const origDay = app.calDays.find(d => d.key === st.origDayKey);
+      if (origDay && origDay.events[st.editIdx]) {
+        const removed = origDay.events.splice(st.editIdx, 1)[0];
+        document.getElementById('modal-book-slot').classList.add('hidden');
+        renderCalendar();
+        notify(`Removed "${removed.title}" (${removed.equip}) from ${origDay.label}.`);
+      }
+    }
+
     function renderCalendar() {
       const grid = document.getElementById('week-grid');
       grid.innerHTML = app.calDays.map(d => {
@@ -3285,18 +3908,21 @@
           <div class="day-col ${d.isToday ? 'today-col' : ''}">
             <div>
               <div style="font-size:12px; font-weight:650; color:${d.isToday ? 'var(--primary)' : 'var(--muted)'};">${d.label}${shiftTag}</div>
-              ${d.events.map(ev => {
+              ${d.events.map((ev, idx) => {
                 const offline = app.instruments.some(inst => !inst.online && ev.equip.toLowerCase().includes(inst.name.split(' ')[0].toLowerCase()));
                 return `
-                  <div ${ev.isFailed ? 'data-failed-ev="1"' : ''} class="ev-card ${offline ? 'soft-warning' : (ev.tone || '')}" style="${ev.isFailed ? 'cursor:pointer;' : ''}">
-                    <div style="color:var(--muted);">${ev.time} · ${ev.equip}</div>
-                    <div style="font-weight:630; margin:2px 0;">${ev.title}</div>
-                    <div style="color:var(--muted);">${offline ? '⚠ Maintenance' : ev.status}</div>
+                  <div ${ev.isFailed ? 'data-failed-ev="1"' : `data-edit-day="${d.key}" data-edit-idx="${idx}"`} class="ev-card ${offline ? 'soft-warning' : (ev.tone || '')}" style="cursor:pointer;" title="${ev.isFailed ? 'Click to pick backup pivot plan' : 'Click to change device, time, or remove slot'}">
+                    <div class="row-between" style="gap:4px;">
+                      <span style="color:var(--muted);">${escH(ev.time)} · ${escH(ev.equip)}</span>
+                      <button type="button" data-edit-btn-day="${d.key}" data-edit-btn-idx="${idx}" class="text-btn" style="font-size:11px;" title="Edit or remove slot">✎</button>
+                    </div>
+                    <div style="font-weight:630; margin:2px 0;">${escH(ev.title)}</div>
+                    <div style="color:var(--muted);">${offline ? '⚠ Maintenance' : escH(ev.status)}</div>
                   </div>
                 `;
               }).join('')}
             </div>
-            <button type="button" data-book-day="${d.key}" class="slot-add">+ Slot</button>
+            <button type="button" data-book-day="${d.key}" class="slot-add">+ Book Device / Slot</button>
           </div>
         `;
       }).join('');
@@ -3304,12 +3930,18 @@
       grid.querySelectorAll('[data-failed-ev]').forEach(el => {
         el.addEventListener('click', () => document.getElementById('cal-pivot-drawer').classList.remove('hidden'));
       });
+      grid.querySelectorAll('[data-edit-day]').forEach(el => {
+        el.addEventListener('click', () => openBookSlotModal({ dayKey: el.dataset.editDay, editIdx: Number(el.dataset.editIdx) }));
+      });
+      grid.querySelectorAll('[data-edit-btn-day]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          openBookSlotModal({ dayKey: btn.dataset.editBtnDay, editIdx: Number(btn.dataset.editBtnIdx) });
+        });
+      });
       grid.querySelectorAll('.slot-add').forEach(btn => {
         btn.addEventListener('click', () => {
-          const d = app.calDays.find(x => x.key === btn.dataset.bookDay);
-          if (!d) return;
-          d.events.push({ time: '16:00', title: 'Booked measurement', equip: 'Keithley', status: 'Booked ✓', tone: 'soft-primary' });
-          renderCalendar(); notify('Booked 16:00 slot on ' + d.label);
+          openBookSlotModal({ dayKey: btn.dataset.bookDay });
         });
       });
 
@@ -3579,24 +4211,29 @@
 
       const matched = [];
       const wire = (item, kws, isInst = false) => {
-        if (kws.some(k => lower.includes(k))) {
+        if (item && kws.some(k => lower.includes(k))) {
           const kind = (role === 'Technician' && isInst) ? 'manage' : 'use';
           if (!app.links.some(l => l.from === person.id && l.to === item.id)) app.links.push({ from: person.id, to: item.id, kind });
           matched.push(item.name);
         }
       };
+      const byInst = id => app.instruments.find(i => i.id === id);
       wire(app.topics[0], ['oxide', 'hfo2', 'dielectric']);
       wire(app.topics[1], ['polymer', 'spectroscopy']);
       wire(app.topics[2], ['memristor', 'memory']);
-      wire(app.instruments[0], ['keithley', 'sourcemeter'], true);
-      wire(app.instruments[1], ['lcr', 'keysight'], true);
-      wire(app.instruments[2], ['uv-vis', 'uv', 'pump', 'optics'], true);
-      wire(app.instruments[3], ['xrd'], true);
+      wire(byInst('i-spin'), ['spin', 'coat', 'cast', 'wet bench'], true);
+      wire(byInst('i-hotplate'), ['hotplate', 'furnace', 'anneal'], true);
+      wire(byInst('i-keithley'), ['keithley', 'sourcemeter'], true);
+      wire(byInst('i-lcr'), ['lcr', 'keysight'], true);
+      wire(byInst('i-uvvis'), ['uv-vis', 'uv', 'pump', 'optics'], true);
+      wire(byInst('i-xrd'), ['xrd'], true);
 
       if (!matched.length) {
-        const fb = (role === 'Outside' || role === 'Technician') ? app.instruments[3] : app.topics[0];
-        app.links.push({ from: person.id, to: fb.id, kind: role === 'Technician' ? 'manage' : 'use' });
-        matched.push(fb.name);
+        const fb = (role === 'Outside' || role === 'Technician') ? (byInst('i-xrd') || app.instruments[0]) : app.topics[0];
+        if (fb) {
+          app.links.push({ from: person.id, to: fb.id, kind: role === 'Technician' ? 'manage' : 'use' });
+          matched.push(fb.name);
+        }
       }
 
       renderLabMap(); requestAnimationFrame(drawMapWires);
@@ -3927,8 +4564,15 @@
         if (q.includes('graph') || q.includes('obsidian') || q.includes('bridge')) {
           switchMode('graph');
           setGraphAgent('bridges');
-        } else if (app.activeBenchAgent === 'brainstorm' || q.includes('brainstorm') || q.includes('plan') || q.includes('idea') || q.includes('hypothesis') || q.includes('test ') || !hasCurve) {
+        } else if (/^book\b/.test(q) || q.includes('book slot') || q.includes('book setup')) {
+          openBookSlotModal({ dayKey: 'mon', equip: inferSetupFromText(raw), title: raw.replace(/^book\s+(a\s+|slot\s+on\s+)?/i, '').trim() });
+        } else if (app.liveAiKey) {
+          askLiveBrowserAi(raw);
+        } else if (app.activeBenchAgent === 'brainstorm' || /^(how|what|why|protocol|steps?)\b/.test(q) || q.includes('brainstorm') || q.includes('plan') || q.includes('spin') || q.includes('coat') || q.includes('cast') || q.includes('idea') || q.includes('hypothesis') || q.includes('test ') || !hasCurve) {
           app.brainstormGoal = raw.replace(/^(?:brainstorm|plan(?:\s+an?\s+experiment)?(?:\s+on|\s+for)?)\s*:?\s*/i, '').trim() || raw;
+          app.brainstormParamIdx = 0;
+          app.brainstormCustomParam = '';
+          app.brainstormSetup = '';
           app.activeBenchAgent = 'brainstorm';
           renderBenchAgentCard();
         } else if (q.includes('update') || q.includes('report')) { document.getElementById('modal-report').classList.remove('hidden'); renderSummary(); }
@@ -3978,20 +4622,20 @@
         if (!mode) { card.classList.add('hidden'); close.classList.add('hidden'); return; }
         card.classList.remove('hidden'); close.classList.remove('hidden');
 
+        const n = currentNote();
+        const hint = goal || [app.brainstormGoal, n?.title, n?.body].join(' ');
+        const prefSetup = inferSetupFromText(hint);
+
         if (mode === 'brainstorm') {
-          card.innerHTML = `<div><strong>Week Plan (${goal || 'HfO2 trap stability'}):</strong> Add <strong>Tue 10:00 Warm-stage I–V</strong> ahead of Tue 14:00 LCR &amp; Wed 10:00 XRD.</div><div><button id="btn-apply-brainstorm" type="button" class="btn btn-primary">+ Add to Tuesday</button></div>`;
+          card.innerHTML = `<div><strong>Suggested Slot (${escH(goal || n?.title || prefSetup)}):</strong> Open morning &amp; afternoon windows available on <strong>${escH(prefSetup)}</strong> — pick your exact day &amp; time:</div><div><button id="btn-apply-brainstorm" type="button" class="btn btn-primary">Choose Device &amp; Slot →</button></div>`;
           document.getElementById('btn-apply-brainstorm').addEventListener('click', () => {
-            const tue = app.calDays.find(d => d.key === 'tue');
-            if (tue && !tue.events.some(e => e.fromBrainstorm)) { tue.events.unshift({ time: '10:00', title: 'Warm-stage I–V', equip: 'Heated Chuck', status: 'Planned', tone: 'soft-primary', fromBrainstorm: true }); renderCalendar(); }
-            notify('Added to Tuesday.');
+            openBookSlotModal({ dayKey: 'tue', equip: prefSetup, title: goal || (n?.title || '').trim() });
           });
         } else if (mode === 'slot') {
-          const xrdOk = app.instruments.find(i => i.id === 'i-xrd')?.online;
-          card.innerHTML = `<div><strong>Open Setups:</strong> Keithley + Chuck free <strong>Tue 10:00</strong> (0 conflicts). Shared XRD: ${xrdOk ? 'Open Wed 14:30' : '⚠ In Maintenance'}.</div><div><button id="btn-book-recommended-slot" type="button" class="btn btn-primary">Book Tue 10:00 ✓</button></div>`;
+          const onlineSetups = app.instruments.filter(i => i.online).map(i => i.name);
+          card.innerHTML = `<div><strong>Open Setups (${onlineSetups.length} online):</strong> ${escH(onlineSetups.slice(0, 4).join(' · '))}. Pick your device, day &amp; time:</div><div><button id="btn-book-recommended-slot" type="button" class="btn btn-primary">Open Slot &amp; Device Picker →</button></div>`;
           document.getElementById('btn-book-recommended-slot').addEventListener('click', () => {
-            const tue = app.calDays.find(d => d.key === 'tue');
-            if (tue && !tue.events.some(e => e.time === '10:00')) { tue.events.unshift({ time: '10:00', title: 'Heated-chuck sweep', equip: 'Keithley', status: 'Booked ✓', tone: 'soft-primary' }); renderCalendar(); }
-            notify('Booked Tue 10:00.');
+            openBookSlotModal({ dayKey: 'mon', equip: prefSetup });
           });
         } else if (mode === 'shift') {
           app.dayShift += 1;
@@ -4006,16 +4650,20 @@
       document.getElementById('btn-close-cal-agent').addEventListener('click', () => setCalAgent(null));
       function handleCalAsk() {
         const inp = document.getElementById('cal-quick-input'), txt = inp.value.trim();
-        if (!txt) { setCalAgent('brainstorm'); return; }
+        if (!txt) { openBookSlotModal({ dayKey: 'mon' }); return; }
         const low = txt.toLowerCase(); inp.value = '';
         if (low.includes('pivot') || low.includes('backup') || low.includes('fail')) setCalAgent('pivot');
         else if (low.includes('shift') || low.includes('delay')) setCalAgent('shift');
-        else if (low.includes('slot') || low.includes('open') || low.includes('free')) setCalAgent('slot');
-        else if (low.includes('plan') || low.includes('brainstorm')) setCalAgent('brainstorm', txt);
+        else if (low.includes('open') || low.includes('free')) setCalAgent('slot', txt);
         else {
-          const tue = app.calDays.find(d => d.key === 'tue');
-          if (tue) tue.events.push({ time: '11:00', title: txt, equip: 'Setup', status: 'Booked ✓', tone: 'soft-primary' });
-          renderCalendar(); notify('Scheduled "' + txt + '"');
+          const dayKey = low.includes('wed') ? 'wed' : low.includes('thu') ? 'thu' : low.includes('fri') ? 'fri' : low.includes('tue') ? 'tue' : 'mon';
+          const timeMatch = txt.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+          openBookSlotModal({
+            dayKey,
+            time: timeMatch ? timeMatch[0].padStart(5, '0') : undefined,
+            equip: inferSetupFromText(txt),
+            title: txt
+          });
         }
       }
       document.getElementById('btn-cal-quick-add').addEventListener('click', handleCalAsk);
@@ -4230,8 +4878,48 @@
 
       document.getElementById('btn-close-modal').addEventListener('click', () => document.getElementById('simple-modal').classList.add('hidden'));
 
+      // Calendar Slot & Device Picker Modal
+      document.getElementById('btn-close-slot-modal').addEventListener('click', () => document.getElementById('modal-book-slot').classList.add('hidden'));
+      document.getElementById('slot-day-select').addEventListener('change', e => {
+        if (app.slotModalState) { app.slotModalState.dayKey = e.target.value; renderSlotModalControls(); }
+      });
+      document.getElementById('slot-time-input').addEventListener('change', e => {
+        if (app.slotModalState) { app.slotModalState.time = e.target.value; renderSlotModalControls(); }
+      });
+      document.getElementById('slot-custom-equip-input').addEventListener('input', () => renderSlotModalControls());
+      document.getElementById('btn-slot-confirm').addEventListener('click', confirmBookSlot);
+      document.getElementById('btn-slot-delete').addEventListener('click', deleteBookedSlot);
+
+      // Optional Browser-Only Live AI Key Modal
+      document.getElementById('btn-open-live-ai').addEventListener('click', () => {
+        document.getElementById('ai-provider-select').value = app.liveAiProvider || 'gemini';
+        document.getElementById('ai-key-input').value = app.liveAiKey || '';
+        document.getElementById('modal-live-ai').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-live-ai').addEventListener('click', () => document.getElementById('modal-live-ai').classList.add('hidden'));
+      document.getElementById('btn-save-live-ai').addEventListener('click', () => {
+        const prov = document.getElementById('ai-provider-select').value;
+        const key = document.getElementById('ai-key-input').value.trim();
+        if (!key) { notify('Paste a Gemini or OpenAI API key, or click "Use Offline Mode".'); return; }
+        app.liveAiProvider = prov;
+        app.liveAiKey = key;
+        try { localStorage.setItem('labnote_live_ai', JSON.stringify({ provider: prov, key })); } catch (_) {}
+        updateLiveAiBadge();
+        document.getElementById('modal-live-ai').classList.add('hidden');
+        if (app.activeBenchAgent === 'brainstorm') renderBenchAgentCard();
+        notify(`Connected Live AI (${prov === 'openai' ? 'OpenAI' : 'Gemini'}) in this browser ✓`);
+      });
+      document.getElementById('btn-clear-live-ai').addEventListener('click', () => {
+        app.liveAiKey = '';
+        try { localStorage.removeItem('labnote_live_ai'); } catch (_) {}
+        updateLiveAiBadge();
+        document.getElementById('modal-live-ai').classList.add('hidden');
+        if (app.activeBenchAgent === 'liveai') { app.activeBenchAgent = null; renderBenchAgentCard(); }
+        notify('Switched to Offline Lab Preview mode.');
+      });
+
       // Close modals on backdrop click or Escape
-      ['modal-welcome', 'modal-feedback', 'modal-project-brain', 'modal-report', 'modal-pi-ask', 'simple-modal'].forEach(id => {
+      ['modal-welcome', 'modal-feedback', 'modal-project-brain', 'modal-report', 'modal-pi-ask', 'simple-modal', 'modal-book-slot', 'modal-live-ai'].forEach(id => {
         const el = document.getElementById(id);
         el.addEventListener('click', e => {
           if (e.target === el) {
@@ -4243,18 +4931,27 @@
       document.addEventListener('keydown', e => {
         if (e.key !== 'Escape') return;
         if (!document.getElementById('modal-welcome').classList.contains('hidden')) closeWelcome();
-        ['modal-feedback', 'modal-project-brain', 'modal-report', 'modal-pi-ask', 'simple-modal', 'wikilink-menu', 'plus-attach-menu'].forEach(id => document.getElementById(id).classList.add('hidden'));
+        ['modal-feedback', 'modal-project-brain', 'modal-report', 'modal-pi-ask', 'simple-modal', 'modal-book-slot', 'modal-live-ai', 'wikilink-menu', 'plus-attach-menu'].forEach(id => document.getElementById(id).classList.add('hidden'));
       });
 
-      // Boot: load saved custom starters, respect ?empty=1 / ?role= / ?view=graph, or show 5-second Role Picker once
+      // Boot: load saved custom starters & optional browser Live AI key
       try {
         const rawSt = sessionStorage.getItem('labnote_starters');
         if (rawSt) {
           const parsed = JSON.parse(rawSt);
           if (Array.isArray(parsed)) app.savedStarters = parsed;
         }
+        const rawAi = localStorage.getItem('labnote_live_ai');
+        if (rawAi) {
+          const aiCfg = JSON.parse(rawAi);
+          if (aiCfg && aiCfg.key) {
+            app.liveAiProvider = aiCfg.provider || 'gemini';
+            app.liveAiKey = aiCfg.key;
+          }
+        }
       } catch (_) {}
 
+      updateLiveAiBadge();
       syncTopicFilterOptions();
       renderSidebar();
       renderActiveNote();
