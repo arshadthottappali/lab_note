@@ -51,24 +51,24 @@ export default function BenchQrCapture({ instrumentId }) {
   }
 
   return (
-    <div style={{ minHeight: '100vh', padding: '24px 14px' }}>
+    <div style={{ minHeight: '100vh', padding: '28px 16px' }}>
       <div className="wrap-narrow">
-        <div className="row-between" style={{ marginBottom: 14 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="row-between" style={{ marginBottom: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div className="logo">L</div>
             <div>
-              <h1 style={{ fontSize: 15, fontWeight: 670 }}>Bench QR Capture · {instName}</h1>
-              <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-                Uploads raw data with SHA-256 checksum straight into your Lab Notebook
-              </div>
+              <div className="eyebrow-mono">BENCH QR CAPTURE</div>
+              <h1 className="serif-heading" style={{ fontSize: 20 }}>
+                {instName}
+              </h1>
             </div>
           </div>
           <Link href="/" className="btn">
-            ← Back to Notebook
+            ← Lab Notebook
           </Link>
         </div>
 
-        <section className="sheet" style={{ padding: 16, gap: 14 }}>
+        <section className="sheet" style={{ padding: 20, gap: 15 }}>
           {result?.ok ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div className="soft-success" style={{ padding: 12, borderRadius: 10, fontSize: 13 }}>

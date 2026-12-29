@@ -1146,7 +1146,7 @@ export default function LabNotebookApp() {
       <header className="topbar no-print">
         <div className="topbar-inner">
           <div className="brand-row">
-            <div className="logo" aria-hidden="true">LN</div>
+            <div className="logo" aria-hidden="true">L</div>
             <span className="brand-title">Lab Notebook</span>
 
             <div className="ws-switch" role="group" aria-label="Workspace starter mode">
@@ -1615,7 +1615,11 @@ export default function LabNotebookApp() {
                       />
                       {(activeNote.tags || []).length > 0 && (
                         <div className="note-tags-line">
-                          {(activeNote.tags || []).join('  ·  ')}
+                          {(activeNote.tags || []).map((tag, idx) => (
+                            <span key={`${tag}-${idx}`} className="tag-badge">
+                              {tag}
+                            </span>
+                          ))}
                         </div>
                       )}
                     </div>
@@ -1688,7 +1692,7 @@ export default function LabNotebookApp() {
                       backlinkNotes.length > 0 ||
                       (activeBrain.linkedProjects || []).length > 0) && (
                       <div className="conn-bar no-print">
-                        <span style={{ fontWeight: 600 }}>Connections:</span>
+                        <span className="eyebrow-mono">CONNECTIONS</span>
                         {outgoingNotes.map(t => (
                           <button
                             key={'out-' + t.id}
@@ -1737,21 +1741,24 @@ export default function LabNotebookApp() {
                       <div className="figure-box">
                         <div className="row-between">
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                            <strong style={{ fontSize: 12.5 }}>
+                            <span className="eyebrow-mono">FIGURE ·</span>
+                            <strong className="mono-num" style={{ fontSize: 12.2 }}>
                               {activeNote.file || 'Inline Measurement'} ({activeNote.pts.length} pts)
                             </strong>
                             {activeNote.sha256 && (
                               <span
+                                className="mono-num"
                                 style={{
-                                  fontSize: 11,
+                                  fontSize: 10.5,
                                   color: 'var(--success)',
                                   background: 'var(--success-soft)',
-                                  padding: '1px 7px',
+                                  border: '1px solid var(--success-border)',
+                                  padding: '1.5px 8px',
                                   borderRadius: 999
                                 }}
                                 title={`Immutable Raw SHA-256: ${activeNote.sha256}`}
                               >
-                                🔒 Raw SHA-256: {activeNote.sha256.slice(0, 10)}…
+                                🔒 SHA-256 {activeNote.sha256.slice(0, 10)}…
                               </span>
                             )}
                           </div>
@@ -1764,7 +1771,7 @@ export default function LabNotebookApp() {
                             <select
                               id="fit-model-select"
                               className="select"
-                              style={{ padding: '3px 8px', fontSize: 11.8 }}
+                              style={{ padding: '3.5px 9px', fontSize: 11.8 }}
                               value={fitEval.activeModel}
                               onChange={e => updateNote(activeNote.id, { fitType: e.target.value })}
                             >
@@ -1791,12 +1798,27 @@ export default function LabNotebookApp() {
                           role="img"
                           aria-label={`Fitted curve: ${svgPlotData.summary}`}
                         >
+                          {[0.25, 0.5, 0.75].map(frac => {
+                            const gy = svgPlotData.padT + frac * (svgPlotData.H - svgPlotData.padT - svgPlotData.padB);
+                            return (
+                              <line
+                                key={frac}
+                                x1={svgPlotData.padL}
+                                y1={gy}
+                                x2={svgPlotData.W - svgPlotData.padR}
+                                y2={gy}
+                                stroke="var(--line)"
+                                strokeDasharray="3 3"
+                                strokeWidth="1"
+                              />
+                            );
+                          })}
                           <line
                             x1={svgPlotData.padL}
                             y1={svgPlotData.H - svgPlotData.padB}
                             x2={svgPlotData.W - svgPlotData.padR}
                             y2={svgPlotData.H - svgPlotData.padB}
-                            stroke="var(--border)"
+                            stroke="var(--border-strong)"
                             strokeWidth="1"
                           />
                           <line
@@ -1804,31 +1826,34 @@ export default function LabNotebookApp() {
                             y1={svgPlotData.padT}
                             x2={svgPlotData.padL}
                             y2={svgPlotData.H - svgPlotData.padB}
-                            stroke="var(--border)"
+                            stroke="var(--border-strong)"
                             strokeWidth="1"
                           />
                           <path
                             d={svgPlotData.linePath}
                             fill="none"
-                            stroke="var(--primary)"
-                            strokeWidth="2.2"
+                            stroke="var(--accent-copper)"
+                            strokeWidth="2.3"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
                           />
                           {svgPlotData.pairs.map((pt, idx) => (
                             <circle
                               key={idx}
                               cx={svgPlotData.sx(pt.x)}
                               cy={svgPlotData.sy(pt.y)}
-                              r="3.7"
+                              r="3.8"
                               fill="var(--card)"
                               stroke="var(--fg)"
-                              strokeWidth="1.6"
+                              strokeWidth="1.7"
                             />
                           ))}
                           <text
                             x={(svgPlotData.padL + svgPlotData.W - svgPlotData.padR) / 2}
                             y={svgPlotData.H - 7}
                             textAnchor="middle"
-                            fontSize="10.5"
+                            fontSize="10.2"
+                            fontFamily="var(--font-mono)"
                             fill="var(--muted)"
                           >
                             {svgPlotData.xName}
@@ -1837,7 +1862,8 @@ export default function LabNotebookApp() {
                             x={14}
                             y={(svgPlotData.padT + svgPlotData.H - svgPlotData.padB) / 2}
                             textAnchor="middle"
-                            fontSize="10.5"
+                            fontSize="10.2"
+                            fontFamily="var(--font-mono)"
                             fill="var(--muted)"
                             transform={`rotate(-90 14 ${(svgPlotData.padT + svgPlotData.H - svgPlotData.padB) / 2})`}
                           >
@@ -1847,9 +1873,10 @@ export default function LabNotebookApp() {
                             x={svgPlotData.W - svgPlotData.padR - 4}
                             y={svgPlotData.padT + 10}
                             textAnchor="end"
-                            fontSize="11"
+                            fontSize="10.8"
                             fontWeight="600"
-                            fill="var(--primary)"
+                            fontFamily="var(--font-mono)"
+                            fill="var(--accent-copper)"
                           >
                             {svgPlotData.summary}
                           </text>
@@ -2615,14 +2642,14 @@ export default function LabNotebookApp() {
               ) : (
                 (ws.piFeed || []).map((item, idx) => (
                   <article key={idx} className="feed-card">
-                    <div className="row-between" style={{ fontSize: 11.5, color: 'var(--muted)' }}>
+                    <div className="row-between eyebrow-mono">
                       <span>
-                        <strong>{item.author}</strong> · {item.topic}
+                        {item.author} · {item.topic}
                       </span>
                       <span>{item.when}</span>
                     </div>
-                    <div style={{ fontSize: 14, fontWeight: 650 }}>{item.headline}</div>
-                    <div style={{ fontSize: 12.8 }}>{item.summary}</div>
+                    <div className="feed-headline">{item.headline}</div>
+                    <div style={{ fontSize: 13.2, lineHeight: 1.55 }}>{item.summary}</div>
                   </article>
                 ))
               )}
@@ -2688,7 +2715,7 @@ export default function LabNotebookApp() {
               </div>
             </div>
 
-            <div className="map-scroll" style={{ padding: 16 }}>
+            <div className="map-scroll" style={{ padding: 18 }}>
               <div ref={mapStageRef} className="map-stage">
                 <svg className="map-wires" aria-hidden="true">
                   {mapWires.map(w => (
@@ -2696,10 +2723,10 @@ export default function LabNotebookApp() {
                       key={w.key}
                       d={w.d}
                       fill="none"
-                      stroke={w.kind === 'manage' ? 'var(--warning)' : 'var(--primary)'}
-                      strokeWidth="2"
+                      stroke={w.kind === 'manage' ? 'var(--warning)' : 'var(--accent-copper)'}
+                      strokeWidth="1.9"
                       strokeDasharray={w.kind === 'manage' ? '5 4' : undefined}
-                      opacity="0.72"
+                      opacity="0.78"
                     />
                   ))}
                 </svg>
@@ -2707,7 +2734,7 @@ export default function LabNotebookApp() {
                 <div className="map-cols">
                   {/* Column 1: People */}
                   <div className="map-col">
-                    <div style={{ fontSize: 11.5, fontWeight: 650, color: 'var(--muted)' }}>1. PEOPLE</div>
+                    <div className="eyebrow-mono">01 / PEOPLE</div>
                     {(ws.people || []).map(p => (
                       <div
                         key={p.id}
@@ -3028,7 +3055,7 @@ export default function LabNotebookApp() {
         <div className="backdrop" onClick={() => setModal(null)}>
           <div id="modal-book-slot" className="modal-box" onClick={e => e.stopPropagation()}>
             <div className="row-between">
-              <strong style={{ fontSize: 15 }}>
+              <strong className="modal-title-serif">
                 {slotEditRef ? 'Edit or Remove Equipment Slot' : 'Choose Device & Calendar Slot'}
               </strong>
               <button type="button" className="text-btn" onClick={() => setModal(null)}>
@@ -3160,10 +3187,10 @@ export default function LabNotebookApp() {
         <div className="backdrop" onClick={() => setModal(null)}>
           <div id="modal-project-brain" className="modal-box" onClick={e => e.stopPropagation()}>
             <div className="row-between">
-              <strong style={{ fontSize: 15 }}>
+              <strong className="modal-title-serif">
                 {brainModalMode === 'create'
-                  ? 'New Project Folder & 🧠 Project Brain'
-                  : `🧠 Project Brain — ${brainNameDraft}`}
+                  ? 'New Project Folder & Project Brain'
+                  : `Project Brain — ${brainNameDraft}`}
               </strong>
               <button type="button" className="text-btn" onClick={() => setModal(null)}>
                 ✕
@@ -3327,7 +3354,7 @@ export default function LabNotebookApp() {
         <div className="backdrop" onClick={() => setModal(null)}>
           <div id="modal-share-pi" className="modal-box" onClick={e => e.stopPropagation()}>
             <div className="row-between">
-              <strong style={{ fontSize: 15 }}>Send 3-Line Opt-In Summary to PI</strong>
+              <strong className="modal-title-serif">Send 3-Line Opt-In Summary to PI</strong>
               <button type="button" className="text-btn" onClick={() => setModal(null)}>
                 ✕
               </button>
@@ -3390,7 +3417,7 @@ export default function LabNotebookApp() {
         <div className="backdrop" onClick={() => setModal(null)}>
           <div id="modal-qr-sticker" className="modal-box" onClick={e => e.stopPropagation()}>
             <div className="row-between no-print">
-              <strong style={{ fontSize: 15 }}>Bench QR Sticker — {qrInstrument.name}</strong>
+              <strong className="modal-title-serif">Bench QR Sticker — {qrInstrument.name}</strong>
               <button type="button" className="text-btn" onClick={() => setModal(null)}>
                 ✕
               </button>
@@ -3399,7 +3426,8 @@ export default function LabNotebookApp() {
               style={{
                 padding: 16,
                 borderRadius: 12,
-                border: '2px dashed var(--border)',
+                border: '1px dashed var(--border-strong)',
+                background: 'var(--elevated)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 16,
@@ -3408,10 +3436,10 @@ export default function LabNotebookApp() {
             >
               <QrMatrixSvg seed={`${qrInstrument.id}-${qrInstrument.name}`} size={136} />
               <div style={{ flex: 1, minWidth: 190 }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--primary)' }}>
+                <div className="eyebrow-mono" style={{ color: 'var(--accent-copper)' }}>
                   SCAN AT BENCH TO LOG RUN
                 </div>
-                <div style={{ fontSize: 16, fontWeight: 700, marginTop: 2 }}>{qrInstrument.name}</div>
+                <div className="serif-heading" style={{ fontSize: 18, marginTop: 3 }}>{qrInstrument.name}</div>
                 <div style={{ fontSize: 12, color: 'var(--muted)' }}>{qrInstrument.sub}</div>
                 <code style={{ display: 'block', marginTop: 8, fontSize: 11.5 }}>
                   /qr/{qrInstrument.id}
@@ -3441,7 +3469,7 @@ export default function LabNotebookApp() {
           <div id="modal-ai-settings" className="modal-box" onClick={e => e.stopPropagation()}>
             <div className="row-between">
               <div>
-                <strong style={{ fontSize: 15 }}>🔑 Connect Your Own Gemini API Key</strong>
+                <strong className="modal-title-serif">Connect Your Own Gemini API Key</strong>
                 <div style={{ fontSize: 11.5, color: 'var(--muted)' }}>
                   100% user-owned key — stored only in your browser, never shared on the server
                 </div>
@@ -3593,14 +3621,14 @@ export default function LabNotebookApp() {
         <div className="backdrop" onClick={() => setModal(null)}>
           <div id="modal-welcome" className="modal-box" onClick={e => e.stopPropagation()}>
             <div className="row-between">
-              <strong style={{ fontSize: 16 }}>Welcome to Lab Notebook</strong>
+              <strong className="modal-title-serif">Welcome to Lab Notebook</strong>
               <button type="button" className="text-btn" onClick={() => setModal(null)}>
                 ✕
               </button>
             </div>
-            <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
-              As calm as Apple Notes, connected like Obsidian, built for real wet-bench &amp; spectroscopy labs. Pick a
-              perspective (or toggle <strong>Start Empty</strong> anytime in the top bar):
+            <div style={{ fontSize: 12.8, color: 'var(--muted)', lineHeight: 1.5 }}>
+              Editorial calm like a physical research journal, connected across projects like Obsidian, built for daily
+              wet-bench &amp; spectroscopy work. Pick a role view (or toggle <strong>Start Empty</strong> anytime):
             </div>
 
             <div className="welcome-grid">
@@ -3615,7 +3643,7 @@ export default function LabNotebookApp() {
               >
                 <div className="role-card-title">
                   <span>🔬 Researcher</span>
-                  <span style={{ color: 'var(--primary)' }}>→</span>
+                  <span style={{ color: 'var(--accent-copper)' }}>→</span>
                 </div>
                 <div className="role-card-sub">
                   Private notes, SHA-256 raw file curve-fitting, isolated 🧠 Project Brains, &amp; Obsidian Graph.
@@ -3633,7 +3661,7 @@ export default function LabNotebookApp() {
               >
                 <div className="role-card-title">
                   <span>👩‍🏫 PI / Leader</span>
-                  <span style={{ color: 'var(--primary)' }}>→</span>
+                  <span style={{ color: 'var(--accent-copper)' }}>→</span>
                 </div>
                 <div className="role-card-sub">
                   Targeted 3-line check-ins (no spam) + drag-and-connect Team Access Map.
@@ -3650,7 +3678,7 @@ export default function LabNotebookApp() {
               >
                 <div className="role-card-title">
                   <span>🛠 Lab Manager</span>
-                  <span style={{ color: 'var(--primary)' }}>→</span>
+                  <span style={{ color: 'var(--accent-copper)' }}>→</span>
                 </div>
                 <div className="role-card-sub">
                   Instrument uptime &amp; printable Bench QR Stickers (zero access to private notes).
@@ -3667,7 +3695,7 @@ export default function LabNotebookApp() {
               >
                 <div className="role-card-title">
                   <span>🎟 Outside Guest</span>
-                  <span style={{ color: 'var(--primary)' }}>→</span>
+                  <span style={{ color: 'var(--accent-copper)' }}>→</span>
                 </div>
                 <div className="role-card-sub">
                   Book only PI-wired shared instruments with zero visibility into lab notes.
@@ -3683,7 +3711,7 @@ export default function LabNotebookApp() {
         <div className="backdrop" onClick={() => setModal(null)}>
           <div id="modal-feedback" className="modal-box" onClick={e => e.stopPropagation()}>
             <div className="row-between">
-              <strong style={{ fontSize: 15 }}>Quick Lab Colleague Feedback (10 sec)</strong>
+              <strong className="modal-title-serif">Quick Lab Colleague Feedback (10 sec)</strong>
               <button type="button" className="text-btn" onClick={() => setModal(null)}>
                 ✕
               </button>

@@ -4,6 +4,7 @@ Calm, researcher-first **Electronic Lab Notebook (ELN)** — as approachable as 
 
 - **Live Static Colleague Prototype (GitHub Pages `/docs`):** <https://arshadthottappali.github.io/lab_note/>
 - **Full-Stack Next.js App Router Build:** Persistent notes, SHA-256 immutable raw-file backup, 6-model physical curve fitting, isolated & Obsidian-linked `🧠 Project Brains` with live OpenAlex DOI lookup, 100% user-owned BYOK Co-Researcher AI, interactive Calendar Device & Slot Picker, and mobile Bench QR Sticker capture (`/qr/[instrumentId]`).
+- **Editorial Design System ([`DESIGN.md`](DESIGN.md)):** Synthesized from [`voltagent/awesome-design-md`](https://github.com/voltagent/awesome-design-md) (Anthropic × Perplexity × Claude × v0) — archival ivory `#faf9f5` & oat `#f5f4ed` in daylight, zero-glare warm obsidian `#141413` for dark optics/laser rooms, `Newsreader` editorial serif titles + `Inter` UI + `JetBrains Mono` tabular equations, and a floating `20px` Co-Researcher prompt capsule.
 
 ---
 

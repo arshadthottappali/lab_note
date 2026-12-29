@@ -2,8 +2,8 @@
 
 import { useMemo, useRef, useState } from 'react';
 
-// Curated non-violet palette (teal, ocean blue, emerald, warm amber — zero purple-on-dark)
-const PROJ_COLORS = ['var(--primary)', 'var(--accent-b)', 'var(--success)', 'var(--warning)'];
+// Curated DESIGN.md scientific palette (warm copper, spectroscopy teal, botanical emerald, warm ochre — zero purple)
+const PROJ_COLORS = ['var(--accent-copper)', 'var(--accent-teal)', 'var(--success)', 'var(--warning)'];
 
 export function extractOutgoingNotes(note, notes) {
   if (!note || !Array.isArray(notes)) return [];
@@ -385,7 +385,7 @@ export default function BrainGraphView({
               </button>
             ))}
           </div>
-          <span style={{ color: 'var(--muted)', fontSize: 11.5 }}>
+          <span className="eyebrow-mono" style={{ marginLeft: 4 }}>
             {projects.length} Brain{projects.length > 1 ? 's' : ''} · {notes.length} Note{notes.length > 1 ? 's' : ''} · {crossCount} Cross-Link{crossCount === 1 ? '' : 's'}
           </span>
         </div>
@@ -430,20 +430,20 @@ export default function BrainGraphView({
               const b = nodeMap[e.to];
               if (!a || !b) return null;
               let stroke = 'var(--border)';
-              let width = 1.4;
+              let width = 1.35;
               let dash = undefined;
               if (e.kind === 'brain-bridge') {
-                stroke = 'var(--primary)';
-                width = 3;
+                stroke = 'var(--accent-copper)';
+                width = 2.8;
               } else if (e.kind === 'wikilink') {
-                stroke = e.isCross ? 'var(--success)' : 'var(--primary)';
-                width = 2.2;
+                stroke = e.isCross ? 'var(--accent-teal)' : 'var(--accent-copper)';
+                width = 2.1;
               } else if (e.kind === 'concept') {
-                stroke = e.isCross ? 'var(--success)' : 'var(--muted)';
+                stroke = e.isCross ? 'var(--accent-teal)' : 'var(--muted)';
                 width = e.isCross ? 1.6 : 1.1;
                 dash = '4 3';
               } else if (e.kind === 'paper') {
-                stroke = 'var(--border)';
+                stroke = 'var(--border-strong)';
                 width = 1.1;
                 dash = '2 3';
               }
