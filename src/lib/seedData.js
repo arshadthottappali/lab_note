@@ -252,15 +252,171 @@ export function createEmptyWorkspace() {
   };
 }
 
+export const PERSONAL_DEFAULT_INSTRUMENTS = [
+  { id: 'i-spin', name: 'Spin Coater (Wet Bench)', sub: 'Film Prep', hours: '0 h/mo', online: true },
+  { id: 'i-hotplate', name: 'Hotplate / Annealing Stage', sub: 'Thermal', hours: '0 h/mo', online: true },
+  { id: 'i-uvvis', name: 'UV-Vis Spectrophotometer', sub: 'Steady-State Optics', hours: '0 h/mo', online: true },
+  { id: 'i-pl', name: 'PL / Fluorometer', sub: 'Emission', hours: '0 h/mo', online: true },
+  { id: 'i-ta', name: 'Transient Absorption (Pump-Probe)', sub: 'Ultrafast Laser', hours: '0 h/mo', online: true },
+  { id: 'i-keithley', name: 'Keithley Sourcemeter', sub: 'Electrical Probe', hours: '0 h/mo', online: true }
+];
+
+export function createPersonalWorkspace(initialDateLabel = 'Today') {
+  return {
+    personalMode: true,
+    emptyWorkspace: true,
+    updatedAt: '2026-12-29T08:00:00.000Z',
+    notes: [
+      {
+        id: 'n-personal-1',
+        dateLabel: initialDateLabel,
+        shortSub: 'Ready for notes',
+        topic: 'Polymer Spectroscopy',
+        privateNote: true,
+        failed: false,
+        kind: 'custom',
+        fitType: 'exp',
+        file: '',
+        sha256: '',
+        title: '',
+        tags: [],
+        body: '',
+        pts: []
+      }
+    ],
+    projectBrains: {
+      'Polymer Spectroscopy': {
+        goal: '',
+        papers: [],
+        linkedProjects: []
+      }
+    },
+    // Real ISO-dated calendar bookings ({ id, dateISO: 'YYYY-MM-DD', time: 'HH:MM', equip, title, status, tone })
+    calEvents: [],
+    calDays: [],
+    history: [],
+    piFeed: [],
+    pendingRequests: [],
+    people: JSON.parse(JSON.stringify(DEFAULT_PEOPLE)),
+    topics: [{ id: 't-poly-own', name: 'Polymer Spectroscopy', sub: '1 note' }],
+    instruments: JSON.parse(JSON.stringify(PERSONAL_DEFAULT_INSTRUMENTS)),
+    links: PERSONAL_DEFAULT_INSTRUMENTS.map(inst => ({
+      from: 'p-arshad',
+      to: inst.id,
+      kind: 'use'
+    })),
+    guestApprovalDone: false,
+    guestBookedSlot: null,
+    savedStarters: []
+  };
+}
+
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+export function formatLocalISODate(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function formatNoteTimestamp(dateObj) {
+  const day = DAY_SHORT[dateObj.getDay()];
+  const mon = MONTH_SHORT[dateObj.getMonth()];
+  const d = dateObj.getDate();
+  const hh = String(dateObj.getHours()).padStart(2, '0');
+  const mm = String(dateObj.getMinutes()).padStart(2, '0');
+  return `${day}, ${mon} ${d} · ${hh}:${mm}`;
+}
+
+export function buildRealWeekDays(anchorDateISO = '2026-12-29', weekOffset = 0, calEvents = []) {
+  const [ay, am, ad] = anchorDateISO.split('-').map(Number);
+  const anchor = new Date(ay || 2026, (am || 12) - 1, ad || 29, 12, 0, 0);
+  // Shift to Monday of the target week
+  const dow = anchor.getDay(); // 0=Sun, 1=Mon...
+  const diffToMon = (dow === 0 ? -6 : 1 - dow) + weekOffset * 7;
+  const monday = new Date(anchor);
+  monday.setDate(anchor.getDate() + diffToMon);
+
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const cur = new Date(monday);
+    cur.setDate(monday.getDate() + i);
+    const iso = formatLocalISODate(cur);
+    const dShort = DAY_SHORT[cur.getDay()];
+    const mShort = MONTH_SHORT[cur.getMonth()];
+    const dNum = cur.getDate();
+    const isToday = iso === anchorDateISO;
+    const evs = (calEvents || [])
+      .filter(ev => ev && ev.dateISO === iso)
+      .sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+    days.push({
+      key: iso,
+      dateISO: iso,
+      dayShort: dShort,
+      dayNum: dNum,
+      monthShort: mShort,
+      year: cur.getFullYear(),
+      label: isToday ? `${dShort} ${dNum} ${mShort} · Today` : `${dShort} ${dNum} ${mShort}`,
+      isToday,
+      isWeekend: i >= 5,
+      events: evs
+    });
+  }
+
+  const first = days[0];
+  const last = days[6];
+  const rangeLabel =
+    first.monthShort === last.monthShort && first.year === last.year
+      ? `${first.monthShort} ${first.dayNum}–${last.dayNum}, ${first.year}`
+      : first.year === last.year
+        ? `${first.monthShort} ${first.dayNum} – ${last.monthShort} ${last.dayNum}, ${first.year}`
+        : `${first.monthShort} ${first.dayNum}, ${first.year} – ${last.monthShort} ${last.dayNum}, ${last.year}`;
+
+  return { days, rangeLabel };
+}
+
 export function inferSetupFromText(text, instruments = DEFAULT_INSTRUMENTS) {
   const t = String(text || '').toLowerCase();
-  if (/spin[\s-]*(cast|coat)|spinner|\brpm\b|wet bench|pipette|syringe filter/.test(t)) return 'Spin Coater (Wet Bench)';
-  if (/drop[\s-]*cast|blade[\s-]*coat|dip[\s-]*coat|anneal|hotplate|furnace|bake|ramp|°c/.test(t)) return 'Hotplate / Furnace';
-  if (/pump[\s-]*probe|\bta\b|transient|uv-vis|uvvis|\bpl\b|photolum|fluoresc|absorb|optic|vibronic|\bnm\b/.test(t)) return 'UV-Vis / Pump-Probe';
-  if (/\blcr\b|capacitance|dielectric|khz|mhz|tan\s*δ/.test(t)) return 'Keysight LCR Meter';
-  if (/\bxrd\b|diffract|giwaxs|phase|crystal|2theta/.test(t)) return 'Shared XRD';
-  if (/keithley|\biv\b|i-v|leak|sourcemeter|current|voltage/.test(t)) return 'Keithley Sourcemeter';
-  return instruments?.[0]?.name || 'Spin Coater (Wet Bench)';
+  const list = Array.isArray(instruments) && instruments.length ? instruments : DEFAULT_INSTRUMENTS;
+
+  // 1. Direct name / keyword match against the user's configured custom setups
+  for (const inst of list) {
+    const words = String(inst.name || '')
+      .toLowerCase()
+      .split(/[^a-z0-9-]+/)
+      .filter(w => w.length >= 3 && !['wet', 'bench', 'shared', 'stage', 'meter', 'room'].includes(w));
+    if (words.some(w => t.includes(w))) return inst.name;
+  }
+
+  const findByRe = (re, fallback) => list.find(i => re.test(`${i.name} ${i.sub}`))?.name || fallback;
+
+  if (/spin[\s-]*(cast|coat)|spinner|\brpm\b|wet bench|pipette|syringe filter/.test(t)) {
+    return findByRe(/spin/i, 'Spin Coater (Wet Bench)');
+  }
+  if (/drop[\s-]*cast|blade[\s-]*coat|dip[\s-]*coat|anneal|hotplate|furnace|bake|ramp|°c/.test(t)) {
+    return findByRe(/hotplate|anneal|furnace/i, 'Hotplate / Annealing Stage');
+  }
+  if (/pump[\s-]*probe|\bta\b|transient|ultrafast|polaron|fluence/.test(t)) {
+    return findByRe(/pump|transient|\bta\b|uv-vis/i, 'Transient Absorption (Pump-Probe)');
+  }
+  if (/\bpl\b|photolum|fluoresc|emission|stokes/.test(t)) {
+    return findByRe(/\bpl\b|fluor|uv-vis/i, 'PL / Fluorometer');
+  }
+  if (/uv-vis|uvvis|absorb|optic|vibronic|\bnm\b/.test(t)) {
+    return findByRe(/uv-vis|optic/i, 'UV-Vis Spectrophotometer');
+  }
+  if (/\blcr\b|capacitance|dielectric|khz|mhz|tan\s*δ/.test(t)) {
+    return findByRe(/lcr|dielectric/i, 'Keysight LCR Meter');
+  }
+  if (/\bxrd\b|diffract|giwaxs|phase|crystal|2theta/.test(t)) {
+    return findByRe(/xrd|diffract/i, 'Shared XRD');
+  }
+  if (/keithley|\biv\b|i-v|leak|sourcemeter|current|voltage/.test(t)) {
+    return findByRe(/keithley|sourcemeter|electric/i, 'Keithley Sourcemeter');
+  }
+  return list[0]?.name || 'Spin Coater (Wet Bench)';
 }
 
 export const TECHNIQUE_KB = [
@@ -427,7 +583,12 @@ export function buildBrainstormPlan(goal, paramIdx = 0, customParam = '', custom
     ? { label: cleanCustomP, range: 'Low / Baseline / High', effect: 'user-selected variable response', fixed: 'all other prep & measurement settings' }
     : profile.params[idx];
 
-  const setup1 = String(customSetup || '').trim() || profile.defaultSetup;
+  const hasExactDefault = Array.isArray(instruments) && instruments.some(
+    i => String(i.name || '').toLowerCase() === String(profile.defaultSetup || '').toLowerCase()
+  );
+  const setup1 =
+    String(customSetup || '').trim() ||
+    (hasExactDefault ? profile.defaultSetup : inferSetupFromText(`${cleanGoal} ${profile.defaultSetup}`, instruments));
   const steps = [
     `Fixed controls: Keep ${chosenParam.fixed} identical across all runs.`,
     `3-run sweep — ${chosenParam.label} (${chosenParam.range}) on ${setup1}: Measure effect on ${chosenParam.effect}.`,

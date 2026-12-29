@@ -7,16 +7,29 @@ import { evaluateCurveFits } from '@/lib/science';
 import {
   SAMPLE_TEMPLATES,
   buildBrainstormPlan,
+  buildRealWeekDays,
+  createPersonalWorkspace,
   createSampleWorkspace,
+  formatLocalISODate,
+  formatNoteTimestamp,
   inferSetupFromText
 } from '@/lib/seedData';
 
-const TIME_CHOICES = ['09:00', '10:00', '10:30', '11:30', '13:30', '14:00', '15:00', '16:00', '17:00'];
+const TIME_PRESETS = ['09:00', '10:30', '13:30', '15:00', '16:30'];
 
 export default function LabNotebookApp() {
-  const [ws, setWs] = useState(() => createSampleWorkspace());
+  // Dual Non-Destructive Workspaces: 'personal' (My Lab — default) vs 'demo' (Sample Demo)
+  const [appMode, setAppMode] = useState('personal');
+  const [personalWs, setPersonalWs] = useState(() => createPersonalWorkspace('Today'));
+  const [demoWs, setDemoWs] = useState(() => createSampleWorkspace());
+
   const [loaded, setLoaded] = useState(false);
-  const [syncState, setSyncState] = useState('Loading…');
+  const [isServerlessPublic, setIsServerlessPublic] = useState(true);
+  const [syncState, setSyncState] = useState('Vault Ready ✓');
+
+  // Real Calendar Anchor Date (deterministic initial value for Next.js 16 SSR, hydrated to real local date)
+  const [todayISO, setTodayISO] = useState('2026-12-29');
+  const [weekOffset, setWeekOffset] = useState(0);
 
   // Navigation & Theme
   const [role, setRole] = useState('researcher'); // researcher | pi | manager | guest
@@ -25,9 +38,11 @@ export default function LabNotebookApp() {
   const [theme, setTheme] = useState('light');
 
   // Researcher Notes state
-  const [activeNoteId, setActiveNoteId] = useState('n-today');
+  const [activeNoteId, setActiveNoteId] = useState('n-personal-1');
   const [projectFilter, setProjectFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [newTagInput, setNewTagInput] = useState('');
+  const [lastDeletedNote, setLastDeletedNote] = useState(null);
   const [showMath, setShowMath] = useState(false);
   const [dragOverPaper, setDragOverPaper] = useState(false);
   const [plusMenuOpen, setPlusMenuOpen] = useState(false);
@@ -41,13 +56,12 @@ export default function LabNotebookApp() {
   const [agentInput, setAgentInput] = useState('');
   const [agentLoading, setAgentLoading] = useState(false);
   const [agentCard, setAgentCard] = useState(null);
-  // Brainstorm interactive explorer parameters
   const [planGoal, setPlanGoal] = useState('');
   const [planParamIdx, setPlanParamIdx] = useState(0);
   const [planCustomParam, setPlanCustomParam] = useState('');
   const [planCustomSetup, setPlanCustomSetup] = useState('');
 
-  // Calendar state
+  // Demo Calendar Pivot state
   const [pivoted, setPivoted] = useState(false);
   const [calBackup, setCalBackup] = useState(null);
   const [calAgentInput, setCalAgentInput] = useState('');
@@ -68,12 +82,14 @@ export default function LabNotebookApp() {
   const [localAiKey, setLocalAiKey] = useState('');
   const [showAiKey, setShowAiKey] = useState(false);
 
-  // Modals & Toast
-  const [modal, setModal] = useState(null); // 'welcome' | 'feedback' | 'brain' | 'book' | 'share' | 'qr' | 'ai'
+  // Modals & Toast: 'welcome' | 'feedback' | 'brain' | 'book' | 'share' | 'qr' | 'ai' | 'setups' | 'vault'
+  const [modal, setModal] = useState(null);
   const [toast, setToast] = useState('');
+  const [confirmResetVault, setConfirmResetVault] = useState(false);
 
-  // Project Brain Modal draft
+  // Project Brain Modal draft (now supports renaming & deleting folders!)
   const [brainModalMode, setBrainModalMode] = useState('edit'); // 'edit' | 'create'
+  const [brainOriginalName, setBrainOriginalName] = useState('');
   const [brainNameDraft, setBrainNameDraft] = useState('');
   const [brainGoalDraft, setBrainGoalDraft] = useState('');
   const [brainPapersDraft, setBrainPapersDraft] = useState([]);
@@ -81,26 +97,24 @@ export default function LabNotebookApp() {
   const [brainLinksDraft, setBrainLinksDraft] = useState([]);
   const [papersLoading, setPapersLoading] = useState(false);
 
-  // Device & Slot Picker Modal draft
-  const [slotEditRef, setSlotEditRef] = useState(null); // { dayKey, idx } or null
+  // Device & Slot Picker Modal draft (supports real ISO dates in My Lab + demo day keys in Sample Demo)
+  const [slotEditRef, setSlotEditRef] = useState(null); // { eventId } in personal OR { dayKey, idx } in demo
+  const [slotDateISO, setSlotDateISO] = useState('2026-12-29');
   const [slotDayKey, setSlotDayKey] = useState('mon');
   const [slotTime, setSlotTime] = useState('14:00');
   const [slotEquip, setSlotEquip] = useState('Spin Coater (Wet Bench)');
   const [slotCustomEquip, setSlotCustomEquip] = useState('');
   const [slotTitle, setSlotTitle] = useState('');
 
-  // Share to PI Modal draft
+  // Share to PI & QR & Feedback drafts
   const [shareHeadline, setShareHeadline] = useState('');
   const [shareSummary, setShareSummary] = useState('');
-
-  // QR Modal target
   const [qrInstrument, setQrInstrument] = useState(null);
-
-  // Feedback Modal draft
   const [fbEase, setFbEase] = useState('Very clear');
   const [fbNote, setFbNote] = useState('');
 
   const fileInputRef = useRef(null);
+  const vaultImportRef = useRef(null);
   const noteTextareaRef = useRef(null);
   const notesAgentInputRef = useRef(null);
   const mapStageRef = useRef(null);
@@ -108,14 +122,34 @@ export default function LabNotebookApp() {
   const skipNextSaveRef = useRef(true);
   const toastTimerRef = useRef(null);
 
+  // Active workspace lens: personalWs vs demoWs
+  const ws = appMode === 'personal' ? personalWs : demoWs;
+  const setWs = useCallback(
+    updater => {
+      if (appMode === 'personal') {
+        setPersonalWs(prev => (typeof updater === 'function' ? updater(prev) : updater));
+      } else {
+        setDemoWs(prev => (typeof updater === 'function' ? updater(prev) : updater));
+      }
+    },
+    [appMode]
+  );
+
   const showToast = useCallback(msg => {
     setToast(msg);
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setToast(''), 3400);
+    toastTimerRef.current = setTimeout(() => setToast(''), 3600);
   }, []);
 
-  // Hydrate URL params, theme, local AI key, and persistent workspace from /api/workspace
+  // Boot: hydrate real local calendar date, theme, BYOK key, personal vault, and demo sandbox
   useEffect(() => {
+    const now = new Date();
+    const realToday = formatLocalISODate(now);
+    const realStamp = formatNoteTimestamp(now);
+    setTodayISO(realToday);
+    setSlotDateISO(realToday);
+
+    let initialMode = 'personal';
     try {
       const savedTheme = localStorage.getItem('ln_theme');
       if (savedTheme === 'dark' || savedTheme === 'light') {
@@ -129,94 +163,152 @@ export default function LabNotebookApp() {
 
       const params = new URLSearchParams(window.location.search);
       const qRole = params.get('role');
-      if (qRole && ['researcher', 'pi', 'manager', 'guest'].includes(qRole)) setRole(qRole);
+      const qDemo = params.get('demo');
       const qView = params.get('view');
       if (qView && ['notes', 'graph', 'calendar'].includes(qView)) setResTab(qView);
-      if (!localStorage.getItem('ln_welcomed_v1') && !qRole) {
-        setModal('welcome');
-        localStorage.setItem('ln_welcomed_v1', '1');
+
+      const savedMode = localStorage.getItem('ln_app_mode');
+      if (qDemo === '1' || (qRole && ['pi', 'manager', 'guest'].includes(qRole))) {
+        initialMode = 'demo';
+      } else if (params.get('empty') === '1' || params.get('personal') === '1') {
+        initialMode = 'personal';
+      } else if (savedMode === 'demo' || savedMode === 'personal') {
+        initialMode = savedMode;
       }
-    } catch (_) {
-      // ignore storage restrictions
-    }
+
+      if (qRole && ['researcher', 'pi', 'manager', 'guest'].includes(qRole)) {
+        setRole(qRole);
+      }
+
+      setAppMode(initialMode);
+      localStorage.setItem('ln_app_mode', initialMode);
+
+      // Load private Personal Vault from browser localStorage
+      const rawPersonal = localStorage.getItem('ln_personal_vault_v1');
+      if (rawPersonal) {
+        const parsedPersonal = JSON.parse(rawPersonal);
+        if (parsedPersonal && Array.isArray(parsedPersonal.notes)) {
+          setPersonalWs(parsedPersonal);
+          if (initialMode === 'personal' && parsedPersonal.notes[0]?.id) {
+            setActiveNoteId(parsedPersonal.notes[0].id);
+          }
+        }
+      } else {
+        const freshPersonal = createPersonalWorkspace(realStamp);
+        freshPersonal.updatedAt = now.toISOString();
+        localStorage.setItem('ln_personal_vault_v1', JSON.stringify(freshPersonal));
+        setPersonalWs(freshPersonal);
+        if (initialMode === 'personal') {
+          setActiveNoteId(freshPersonal.notes[0].id);
+        }
+      }
+    } catch (_) {}
 
     let cancelled = false;
-    async function boot() {
+    async function bootServer() {
       try {
-        const params = new URLSearchParams(window.location.search);
-        const wantEmpty = params.get('empty') === '1';
-        const res = wantEmpty
-          ? await fetch('/api/workspace', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ action: 'reset', mode: 'empty' })
-            })
-          : await fetch('/api/workspace', { cache: 'no-store' });
-        const data = await res.json();
-        if (!cancelled && data?.workspace) {
-          let chosen = data.workspace;
-          if (!wantEmpty) {
+        // 1. Check demo workspace & whether server is public serverless Vercel
+        const demoRes = await fetch('/api/workspace?scope=demo', { cache: 'no-store' });
+        const demoData = await demoRes.json();
+        const serverless = Boolean(demoData?.isServerlessPublic);
+        if (!cancelled) {
+          setIsServerlessPublic(serverless);
+          if (demoData?.workspace) {
+            let chosenDemo = demoData.workspace;
             try {
-              const cachedRaw = localStorage.getItem('ln_ws_cache_v1');
-              if (cachedRaw) {
-                const cached = JSON.parse(cachedRaw);
-                if (cached?.updatedAt && (!chosen.updatedAt || cached.updatedAt > chosen.updatedAt)) {
-                  chosen = cached;
-                }
+              const cachedDemo = JSON.parse(localStorage.getItem('ln_ws_cache_v1') || 'null');
+              if (cachedDemo?.updatedAt && (!chosenDemo.updatedAt || cachedDemo.updatedAt > chosenDemo.updatedAt)) {
+                chosenDemo = cachedDemo;
               }
             } catch (_) {}
+            setDemoWs(chosenDemo);
+            if (initialMode === 'demo' && chosenDemo.notes?.[0]?.id) {
+              setActiveNoteId(chosenDemo.notes[0].id);
+            }
           }
-          skipNextSaveRef.current = true;
-          setWs(chosen);
-          if (chosen.notes?.[0]?.id) {
-            setActiveNoteId(chosen.notes[0].id);
+        }
+
+        // 2. If running locally on researcher's own machine (!serverless), also sync ./data/personal_workspace.json
+        if (!serverless) {
+          const pRes = await fetch('/api/workspace?scope=personal', { cache: 'no-store' });
+          const pData = await pRes.json();
+          if (!cancelled && pData?.workspace) {
+            setPersonalWs(prev => {
+              if (pData.workspace.updatedAt && pData.workspace.updatedAt > (prev.updatedAt || '')) {
+                try {
+                  localStorage.setItem('ln_personal_vault_v1', JSON.stringify(pData.workspace));
+                } catch (_) {}
+                return pData.workspace;
+              }
+              return prev;
+            });
           }
-          setSyncState('Saved ✓');
         }
       } catch (_) {
-        if (!cancelled) setSyncState('Local mode');
+        // Works 100% offline from browser vault
       } finally {
-        if (!cancelled) setLoaded(true);
+        if (!cancelled) {
+          skipNextSaveRef.current = true;
+          setLoaded(true);
+          setSyncState(initialMode === 'personal' ? 'Vault Saved ✓' : 'Demo Sandbox');
+        }
       }
     }
-    boot();
+    bootServer();
     return () => {
       cancelled = true;
     };
   }, []);
 
-  // Re-sync workspace on window focus (picks up mobile /qr/[instrumentId] uploads immediately!)
-  const refreshFromServer = useCallback(async (manual = false) => {
-    if (saveTimerRef.current) return; // Don't clobber pending local edits
-    try {
-      const res = await fetch('/api/workspace', { cache: 'no-store' });
-      if (!res.ok) return;
-      const data = await res.json();
-      if (data?.workspace) {
-        setWs(prev => {
-          if (data.workspace.updatedAt && (!prev.updatedAt || data.workspace.updatedAt > prev.updatedAt)) {
-            skipNextSaveRef.current = true;
-            try {
-              localStorage.setItem('ln_ws_cache_v1', JSON.stringify(data.workspace));
-            } catch (_) {}
-            if (manual) showToast('Synced latest lab workspace ✓');
-            return data.workspace;
+  // Re-sync on window focus (picks up mobile /qr/[instrumentId] bench uploads immediately!)
+  const refreshVault = useCallback(
+    async (manual = false) => {
+      if (saveTimerRef.current) return;
+      if (appMode === 'personal') {
+        try {
+          const raw = localStorage.getItem('ln_personal_vault_v1');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            setPersonalWs(prev => {
+              if (parsed?.updatedAt && parsed.updatedAt > (prev.updatedAt || '')) {
+                skipNextSaveRef.current = true;
+                if (manual) showToast('Synced latest My Lab QR uploads ✓');
+                return parsed;
+              }
+              return prev;
+            });
           }
-          return prev;
-        });
+        } catch (_) {}
+        if (manual) setModal('vault');
+        return;
       }
-    } catch (_) {
-      // ignore offline
-    }
-  }, [showToast]);
+
+      try {
+        const res = await fetch('/api/workspace?scope=demo', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data?.workspace) {
+          setDemoWs(prev => {
+            if (data.workspace.updatedAt && data.workspace.updatedAt > (prev.updatedAt || '')) {
+              skipNextSaveRef.current = true;
+              if (manual) showToast('Synced Demo workspace ✓');
+              return data.workspace;
+            }
+            return prev;
+          });
+        }
+      } catch (_) {}
+    },
+    [appMode, showToast]
+  );
 
   useEffect(() => {
-    const onFocus = () => refreshFromServer(false);
+    const onFocus = () => refreshVault(false);
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
-  }, [refreshFromServer]);
+  }, [refreshVault]);
 
-  // Debounced persistent save to PUT /api/workspace (+ browser cache mirror for serverless cold-starts)
+  // Auto-save Personal Vault (strictly private browser vault + local disk when !isServerlessPublic)
   useEffect(() => {
     if (!loaded) return;
     if (skipNextSaveRef.current) {
@@ -227,32 +319,64 @@ export default function LabNotebookApp() {
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(async () => {
       saveTimerRef.current = null;
+      const stamped = { ...personalWs, updatedAt: new Date().toISOString() };
       try {
-        const res = await fetch('/api/workspace', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ workspace: ws })
-        });
-        if (res.ok) {
-          const saved = await res.json();
-          try {
-            localStorage.setItem('ln_ws_cache_v1', JSON.stringify(saved?.workspace || ws));
-          } catch (_) {}
-          setSyncState('Saved ✓');
-        } else {
-          setSyncState('Save retry');
-        }
-      } catch (_) {
+        localStorage.setItem('ln_personal_vault_v1', JSON.stringify(stamped));
+      } catch (_) {}
+
+      if (!isServerlessPublic) {
         try {
-          localStorage.setItem('ln_ws_cache_v1', JSON.stringify({ ...ws, updatedAt: new Date().toISOString() }));
+          await fetch('/api/workspace?scope=personal', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ workspace: stamped })
+          });
         } catch (_) {}
-        setSyncState('Offline cache');
       }
-    }, 550);
+      if (appMode === 'personal') setSyncState('Vault Saved ✓');
+    }, 420);
     return () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     };
-  }, [ws, loaded]);
+  }, [personalWs, loaded, isServerlessPublic, appMode]);
+
+  // Auto-save Demo Sandbox separately so Sample Demo never touches My Lab
+  useEffect(() => {
+    if (!loaded || appMode !== 'demo') return;
+    const timer = setTimeout(async () => {
+      try {
+        localStorage.setItem('ln_ws_cache_v1', JSON.stringify(demoWs));
+        await fetch('/api/workspace?scope=demo', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ workspace: demoWs })
+        });
+      } catch (_) {}
+    }, 550);
+    return () => clearTimeout(timer);
+  }, [demoWs, loaded, appMode]);
+
+  // Switch between My Lab (Personal) and Sample Demo (non-destructive!)
+  const handleSelectAppMode = nextMode => {
+    if (nextMode === appMode) return;
+    setAppMode(nextMode);
+    setProjectFilter('ALL');
+    setAgentCard(null);
+    try {
+      localStorage.setItem('ln_app_mode', nextMode);
+    } catch (_) {}
+
+    if (nextMode === 'personal') {
+      setRole('researcher');
+      setSyncState('Vault Saved ✓');
+      if (personalWs.notes?.[0]?.id) setActiveNoteId(personalWs.notes[0].id);
+      showToast('Switched to My Lab (private personal workspace) ✓');
+    } else {
+      setSyncState('Demo Sandbox');
+      if (demoWs.notes?.[0]?.id) setActiveNoteId(demoWs.notes[0].id);
+      showToast('Viewing Sample Demo (your My Lab vault stays untouched)');
+    }
+  };
 
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
@@ -268,7 +392,7 @@ export default function LabNotebookApp() {
     const set = new Set();
     Object.keys(ws.projectBrains || {}).forEach(k => k && set.add(k));
     (ws.notes || []).forEach(n => n.topic && set.add(n.topic));
-    return Array.from(set.size ? set : ['My Research']);
+    return Array.from(set.size ? set : ['Polymer Spectroscopy']);
   }, [ws.projectBrains, ws.notes]);
 
   const filteredNotes = useMemo(() => {
@@ -286,15 +410,27 @@ export default function LabNotebookApp() {
     return found || filteredNotes[0] || ws.notes?.[0] || null;
   }, [ws.notes, activeNoteId, filteredNotes]);
 
-  const activeTopic = activeNote?.topic || (projectFilter !== 'ALL' ? projectFilter : projects[0]) || 'My Research';
+  const activeTopic =
+    activeNote?.topic || (projectFilter !== 'ALL' ? projectFilter : projects[0]) || 'Polymer Spectroscopy';
   const activeBrain = ws.projectBrains?.[activeTopic] || { goal: '', papers: [], linkedProjects: [] };
 
-  const updateNote = useCallback((noteId, patch) => {
-    setWs(prev => ({
-      ...prev,
-      notes: (prev.notes || []).map(n => (n.id === noteId ? { ...n, ...(typeof patch === 'function' ? patch(n) : patch) } : n))
-    }));
-  }, []);
+  const updateNote = useCallback(
+    (noteId, patch) => {
+      setWs(prev => ({
+        ...prev,
+        notes: (prev.notes || []).map(n =>
+          n.id === noteId ? { ...n, ...(typeof patch === 'function' ? patch(n) : patch) } : n
+        )
+      }));
+    },
+    [setWs]
+  );
+
+  // Real 7-Day Live ISO Calendar Week for My Lab
+  const realWeek = useMemo(
+    () => buildRealWeekDays(todayISO, weekOffset, personalWs.calEvents || []),
+    [todayISO, weekOffset, personalWs.calEvents]
+  );
 
   // Curve fit computation for activeNote
   const fitEval = useMemo(() => {
@@ -351,50 +487,22 @@ export default function LabNotebookApp() {
       });
       showToast(`Updated Cross-Brain link: ${pA} ⇄ ${pB}`);
     },
-    [showToast]
+    [setWs, showToast]
   );
 
-  // Switch Sample Lab vs Start Empty
-  const handleSwitchWorkspaceMode = async mode => {
-    try {
-      setSyncState('Resetting…');
-      const res = await fetch('/api/workspace', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'reset', mode })
-      });
-      const data = await res.json();
-      if (data?.workspace) {
-        skipNextSaveRef.current = true;
-        try {
-          localStorage.setItem('ln_ws_cache_v1', JSON.stringify(data.workspace));
-        } catch (_) {}
-        setWs(data.workspace);
-        setProjectFilter('ALL');
-        setAgentCard(null);
-        setPivoted(false);
-        if (data.workspace.notes?.[0]?.id) setActiveNoteId(data.workspace.notes[0].id);
-        setSyncState('Saved ✓');
-        showToast(mode === 'empty' ? 'Started fresh empty workspace ✓' : 'Restored Sample Lab workspace ✓');
-      }
-    } catch (_) {
-      showToast('Could not switch workspace');
-    }
-  };
-
-  // Create a new blank note in active project folder
+  // Create a new blank note with real local date & time
   const handleCreateNote = (customPatch = {}) => {
-    const folder = projectFilter !== 'ALL' ? projectFilter : activeTopic || 'My Research';
+    const folder = projectFilter !== 'ALL' ? projectFilter : activeTopic || projects[0] || 'Polymer Spectroscopy';
     const newId = 'n-' + Date.now();
     const fresh = {
       id: newId,
-      dateLabel: 'Just now',
-      shortSub: 'Blank note',
+      dateLabel: formatNoteTimestamp(new Date()),
+      shortSub: 'Ready for notes',
       topic: folder,
       privateNote: true,
       failed: false,
       kind: 'custom',
-      fitType: 'linear',
+      fitType: 'exp',
       file: '',
       sha256: '',
       title: '',
@@ -417,6 +525,68 @@ export default function LabNotebookApp() {
     setActiveNoteId(newId);
     setResTab('notes');
     return newId;
+  };
+
+  // Delete active note with 1-click Undo
+  const handleDeleteActiveNote = () => {
+    if (!activeNote) return;
+    const deleted = activeNote;
+    setLastDeletedNote(deleted);
+    setWs(prev => {
+      const remaining = (prev.notes || []).filter(n => n.id !== deleted.id);
+      if (remaining.length === 0) {
+        const replacement = {
+          id: 'n-' + Date.now(),
+          dateLabel: formatNoteTimestamp(new Date()),
+          shortSub: 'Ready for notes',
+          topic: deleted.topic || 'Polymer Spectroscopy',
+          privateNote: true,
+          failed: false,
+          kind: 'custom',
+          fitType: 'linear',
+          file: '',
+          sha256: '',
+          title: '',
+          tags: [],
+          body: '',
+          pts: []
+        };
+        setActiveNoteId(replacement.id);
+        return { ...prev, notes: [replacement] };
+      }
+      setActiveNoteId(remaining[0].id);
+      return { ...prev, notes: remaining };
+    });
+    showToast(`Deleted "${deleted.title?.trim() || 'Untitled note'}"`);
+  };
+
+  const handleUndoDeleteNote = () => {
+    if (!lastDeletedNote) return;
+    const restored = lastDeletedNote;
+    setWs(prev => ({
+      ...prev,
+      notes: [restored, ...(prev.notes || [])]
+    }));
+    setActiveNoteId(restored.id);
+    setLastDeletedNote(null);
+    showToast('Restored deleted note ✓');
+  };
+
+  // Specimen Tag Add / Remove
+  const handleAddTag = rawVal => {
+    const clean = String(rawVal || '').replace(/,/g, '').trim();
+    if (!clean || !activeNote) return;
+    updateNote(activeNote.id, n => ({
+      tags: Array.from(new Set([...(n.tags || []), clean]))
+    }));
+    setNewTagInput('');
+  };
+
+  const handleRemoveTag = tagToRemove => {
+    if (!activeNote) return;
+    updateNote(activeNote.id, n => ({
+      tags: (n.tags || []).filter(t => t !== tagToRemove)
+    }));
   };
 
   // Real Raw File Upload -> POST /api/ingest (SHA-256 backup + 6-model curve fit)
@@ -444,18 +614,21 @@ export default function LabNotebookApp() {
           fitType: bestKey,
           customMeta: { isCustom: true, xLabel: data.parsed?.xLabel || 'X', yLabel: data.parsed?.yLabel || 'Signal' },
           pts,
-          shortSub: pts.length >= 2 ? `${pts.length} pts · ${(data.fitResult?.bestModel?.r2 * 100 || 0).toFixed(0)}% fit` : file.name,
+          shortSub:
+            pts.length >= 2
+              ? `${pts.length} pts · ${(data.fitResult?.bestModel?.r2 * 100 || 0).toFixed(0)}% fit`
+              : file.name,
           title: n.title?.trim() ? n.title : stem,
           tags: Array.from(new Set([...(n.tags || []), ...(data.parsed?.extractedTags || []), `${pts.length} pts`]))
         }));
       }
       showToast(
         pts.length >= 2
-          ? `Archived ${file.name} (SHA-256) & auto-fitted ${pts.length} pts ✓`
-          : `Archived raw file ${file.name} (SHA-256) ✓`
+          ? `Computed SHA-256 & auto-fitted ${pts.length} pts (${file.name}) ✓`
+          : `Computed SHA-256 for ${file.name} ✓`
       );
     } catch (_) {
-      showToast('Raw file upload failed');
+      showToast('Raw file parsing failed');
     }
   };
 
@@ -475,46 +648,166 @@ export default function LabNotebookApp() {
       title: n.title?.trim() ? n.title : tpl.file.replace(/\.csv$/i, '').replace(/_/g, ' ')
     }));
     setPlusMenuOpen(false);
-    showToast(`Loaded ${tpl.file} sample data ✓`);
+    showToast(`Loaded ${tpl.file} curve ✓`);
   };
 
-  // Export Portable Obsidian-Compatible Markdown (.md)
+  // Export Single Note as Portable Obsidian Markdown (.md)
+  const formatSingleNoteMarkdown = useCallback(
+    note => {
+      const outLinks = extractOutgoingNotes(note, ws.notes || [])
+        .map(n => `[[${n.title || n.id}]]`)
+        .join(', ');
+      const defaultMeta =
+        note.customMeta ||
+        (note.kind === 'lcr'
+          ? { xLabel: 'Freq (kHz)', yLabel: 'C (pF)' }
+          : { xLabel: 'Bias (V)', yLabel: 'Current (A)' });
+      const noteFit =
+        Array.isArray(note.pts) && note.pts.length >= 2
+          ? evaluateCurveFits(note.pts, defaultMeta, note.fitType || 'pf')
+          : null;
+
+      const frontmatter = [
+        '---',
+        `title: "${(note.title || 'Untitled Lab Note').replace(/"/g, '\\"')}"`,
+        `project: "${note.topic || 'Polymer Spectroscopy'}"`,
+        `date: "${note.dateLabel || ''}"`,
+        `privacy: "${note.privateNote ? 'private' : 'shared-to-lab'}"`,
+        `status: "${note.failed ? 'failed-pivot' : 'normal'}"`,
+        note.file ? `raw_file: "${note.file}"` : null,
+        note.sha256 ? `raw_sha256: "${note.sha256}"` : null,
+        noteFit?.plot ? `curve_fit: "${noteFit.plot.name} (${noteFit.plot.summary})"` : null,
+        `tags: [${(note.tags || []).map(t => `"${t}"`).join(', ')}]`,
+        '---',
+        ''
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const fitSection = noteFit?.plot
+        ? `\n\n## Physical Curve Fit\n- **Model:** ${noteFit.plot.name}\n- **Summary:** ${noteFit.plot.summary}\n- **Equation:** \`${noteFit.plot.equation}\`\n- **Points:** ${note.pts.length} (${note.file || 'inline'})`
+        : '';
+      const linksSection = outLinks ? `\n\n## Linked Lab Notes\n${outLinks}` : '';
+      return `${frontmatter}# ${note.title || 'Untitled Lab Note'}\n\n${note.body || ''}${fitSection}${linksSection}\n`;
+    },
+    [ws.notes]
+  );
+
   const handleExportMarkdown = () => {
     if (!activeNote) return;
-    const outLinks = outgoingNotes.map(n => `[[${n.title || n.id}]]`).join(', ');
-    const frontmatter = [
-      '---',
-      `title: "${(activeNote.title || 'Untitled Lab Note').replace(/"/g, '\\"')}"`,
-      `project: "${activeNote.topic || 'My Research'}"`,
-      `date: "${activeNote.dateLabel || ''}"`,
-      `privacy: "${activeNote.privateNote ? 'private' : 'shared-to-lab'}"`,
-      `status: "${activeNote.failed ? 'failed-pivot' : 'normal'}"`,
-      activeNote.file ? `raw_file: "${activeNote.file}"` : null,
-      activeNote.sha256 ? `raw_sha256: "${activeNote.sha256}"` : null,
-      fitEval?.plot ? `curve_fit: "${fitEval.plot.name} (${fitEval.plot.summary})"` : null,
-      `tags: [${(activeNote.tags || []).map(t => `"${t}"`).join(', ')}]`,
-      '---',
-      ''
-    ]
-      .filter(Boolean)
-      .join('\n');
-
-    const fitSection = fitEval?.plot
-      ? `\n\n## Physical Curve Fit\n- **Model:** ${fitEval.plot.name}\n- **Summary:** ${fitEval.plot.summary}\n- **Equation:** \`${fitEval.plot.equation}\`\n- **Points:** ${activeNote.pts.length} (${activeNote.file || 'inline'})`
-      : '';
-    const linksSection = outLinks ? `\n\n## Linked Lab Notes\n${outLinks}` : '';
-    const md = `${frontmatter}# ${activeNote.title || 'Untitled Lab Note'}\n\n${activeNote.body || ''}${fitSection}${linksSection}\n`;
-
+    const md = formatSingleNoteMarkdown(activeNote);
     const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    const slug = (activeNote.title || 'lab-note').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'lab-note';
+    const slug =
+      (activeNote.title || 'lab-note')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'lab-note';
     a.href = url;
     a.download = `${slug}.md`;
     a.click();
     URL.revokeObjectURL(url);
     setPlusMenuOpen(false);
     showToast(`Exported ${slug}.md ✓`);
+  };
+
+  // Vault Backup: Download Complete JSON Vault Snapshot
+  const handleDownloadVaultJson = () => {
+    const payload = {
+      vaultFormat: 'lab-notebook-vault-v1',
+      exportedAt: new Date().toISOString(),
+      workspace: personalWs
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `lab-notebook-vault-${todayISO}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Downloaded lab-notebook-vault-${todayISO}.json ✓`);
+  };
+
+  // Vault Backup: Restore from JSON Snapshot
+  const handleImportVaultJson = async file => {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const importedWs = parsed?.workspace || parsed;
+      if (!importedWs || !Array.isArray(importedWs.notes)) {
+        showToast('Invalid vault JSON file');
+        return;
+      }
+      const stamped = {
+        ...createPersonalWorkspace('Today'),
+        ...importedWs,
+        personalMode: true,
+        updatedAt: new Date().toISOString()
+      };
+      setPersonalWs(stamped);
+      setAppMode('personal');
+      setProjectFilter('ALL');
+      if (stamped.notes[0]?.id) setActiveNoteId(stamped.notes[0].id);
+      try {
+        localStorage.setItem('ln_app_mode', 'personal');
+        localStorage.setItem('ln_personal_vault_v1', JSON.stringify(stamped));
+      } catch (_) {}
+      setModal(null);
+      showToast(`Restored ${stamped.notes.length} note(s) into My Lab ✓`);
+    } catch (_) {
+      showToast('Could not read vault JSON backup');
+    }
+  };
+
+  // Vault Backup: Export Complete Multi-Project Lab Book as Markdown (.md)
+  const handleExportCompleteLabBookMd = () => {
+    const pNames = Array.from(
+      new Set([
+        ...Object.keys(personalWs.projectBrains || {}),
+        ...(personalWs.notes || []).map(n => n.topic).filter(Boolean)
+      ])
+    );
+    const sections = [
+      `# Lab Notebook — Complete Research Archive (${todayISO})`,
+      `Exported notes: ${(personalWs.notes || []).length} · Projects: ${pNames.length} · Setups: ${(personalWs.instruments || []).length}`,
+      ''
+    ];
+
+    pNames.forEach(proj => {
+      const brain = personalWs.projectBrains?.[proj] || { goal: '', papers: [], linkedProjects: [] };
+      sections.push(`---`, `## Project: ${proj}`);
+      if (brain.goal) sections.push(`**Hypothesis / Goal:** ${brain.goal}`);
+      if (brain.linkedProjects?.length) sections.push(`**Connected Brains:** ${brain.linkedProjects.join(', ')}`);
+      if (brain.papers?.length) {
+        sections.push(`**Anchor Literature:**`, ...brain.papers.map(p => `- ${p}`));
+      }
+      sections.push('');
+      const projNotes = (personalWs.notes || []).filter(n => n.topic === proj);
+      projNotes.forEach(n => {
+        sections.push(formatSingleNoteMarkdown(n), '');
+      });
+    });
+
+    if ((personalWs.calEvents || []).length > 0) {
+      sections.push(
+        `---`,
+        `## Scheduled Equipment Bookings`,
+        ...(personalWs.calEvents || []).map(
+          ev => `- **${ev.dateISO} · ${ev.time}** — ${ev.equip}: ${ev.title} (${ev.status})`
+        )
+      );
+    }
+
+    const blob = new Blob([sections.join('\n')], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `lab-notebook-complete-${todayISO}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Exported complete Obsidian Lab Book (.md) ✓`);
   };
 
   // Detect typing `[[` in textarea for Obsidian Wiki-Link autocomplete
@@ -524,7 +817,7 @@ export default function LabNotebookApp() {
     if (activeNote) {
       updateNote(activeNote.id, {
         body: val,
-        shortSub: activeNote.pts?.length >= 2 ? activeNote.shortSub : val.trim().slice(0, 26) || 'Blank note'
+        shortSub: activeNote.pts?.length >= 2 ? activeNote.shortSub : val.trim().slice(0, 26) || 'Ready for notes'
       });
     }
     const before = val.slice(0, caret);
@@ -568,14 +861,15 @@ export default function LabNotebookApp() {
     showToast(`Connected [[${label.slice(0, 26)}]] in Graph ✓`);
   };
 
-  // Interactive Brainstorm Plan (never assumes pump-probe or unrelated folder names!)
+  // Interactive Brainstorm Plan (custom-setup aware!)
   const liveBrainstorm = useMemo(() => {
     if (!planGoal) return null;
     return buildBrainstormPlan(planGoal, planParamIdx, planCustomParam, planCustomSetup, ws.instruments);
   }, [planGoal, planParamIdx, planCustomParam, planCustomSetup, ws.instruments]);
 
-  // Open Interactive Calendar Device & Slot Picker (NEVER auto-books hardcoded 16:00 Keithley!)
+  // Open Interactive Calendar Device & Slot Picker (Supports Real ISO Dates in My Lab + Demo Days in Sample Demo)
   const openDeviceSlotPicker = ({
+    dateISO = '',
     dayKey = 'mon',
     time = '14:00',
     equip = '',
@@ -584,10 +878,12 @@ export default function LabNotebookApp() {
   } = {}) => {
     const knownNames = (ws.instruments || []).map(i => i.name);
     const preferredEquip = equip || liveBrainstorm?.setup1 || ws.instruments?.[0]?.name || 'Spin Coater (Wet Bench)';
-    const matchedInst = knownNames.find(n => n.toLowerCase() === preferredEquip.toLowerCase())
-      || knownNames.find(n => n.toLowerCase().includes(preferredEquip.split(' ')[0].toLowerCase()));
+    const matchedInst =
+      knownNames.find(n => n.toLowerCase() === preferredEquip.toLowerCase()) ||
+      knownNames.find(n => n.toLowerCase().includes(preferredEquip.split(' ')[0].toLowerCase()));
 
     setSlotEditRef(editRef);
+    setSlotDateISO(dateISO || todayISO);
     setSlotDayKey(dayKey);
     setSlotTime(time);
     if (matchedInst) {
@@ -600,7 +896,7 @@ export default function LabNotebookApp() {
       setSlotEquip(knownNames[0] || 'Spin Coater (Wet Bench)');
       setSlotCustomEquip('');
     }
-    setSlotTitle(title || activeNote?.title?.slice(0, 34) || 'Planned run');
+    setSlotTitle(title || activeNote?.title?.slice(0, 38) || 'Planned run');
     setModal('book');
   };
 
@@ -608,13 +904,21 @@ export default function LabNotebookApp() {
     if (modal !== 'book') return null;
     const finalEquip = (slotEquip === '__custom__' ? slotCustomEquip : slotEquip).trim().toLowerCase();
     if (!finalEquip) return null;
+
+    if (appMode === 'personal') {
+      return (personalWs.calEvents || []).find(ev => {
+        if (slotEditRef?.eventId && ev.id === slotEditRef.eventId) return false;
+        return ev.dateISO === slotDateISO && ev.time === slotTime && ev.equip.trim().toLowerCase() === finalEquip;
+      });
+    }
+
     const day = (ws.calDays || []).find(d => d.key === slotDayKey);
     if (!day) return null;
     return (day.events || []).find((ev, idx) => {
       if (slotEditRef && slotEditRef.dayKey === slotDayKey && slotEditRef.idx === idx) return false;
       return ev.time === slotTime && ev.equip.trim().toLowerCase() === finalEquip;
     });
-  }, [modal, slotEquip, slotCustomEquip, ws.calDays, slotDayKey, slotTime, slotEditRef]);
+  }, [modal, slotEquip, slotCustomEquip, appMode, personalWs.calEvents, slotDateISO, ws.calDays, slotDayKey, slotTime, slotEditRef]);
 
   const handleConfirmSlotBooking = () => {
     const finalEquip = (slotEquip === '__custom__' ? slotCustomEquip : slotEquip).trim();
@@ -633,10 +937,27 @@ export default function LabNotebookApp() {
             id: 'i-custom-' + Date.now(),
             name: finalEquip,
             sub: 'Custom Setup',
-            hours: '2 h/mo',
+            hours: '0 h/mo',
             online: true
           }
         ];
+      }
+
+      if (appMode === 'personal') {
+        const existing = (prev.calEvents || []).filter(ev => !slotEditRef?.eventId || ev.id !== slotEditRef.eventId);
+        const nextEvents = [
+          ...existing,
+          {
+            id: slotEditRef?.eventId || 'ev-' + Date.now(),
+            dateISO: slotDateISO || todayISO,
+            time: slotTime || '14:00',
+            title: cleanTitle,
+            equip: finalEquip,
+            status: 'Booked ✓',
+            tone: 'soft-primary'
+          }
+        ];
+        return { ...prev, instruments: nextInstruments, calEvents: nextEvents };
       }
 
       const nextDays = (prev.calDays || []).map(d => {
@@ -661,24 +982,35 @@ export default function LabNotebookApp() {
     });
 
     setModal(null);
-    showToast(`Booked ${finalEquip} (${slotTime}) ✓`);
+    showToast(
+      appMode === 'personal'
+        ? `Booked ${finalEquip} on ${slotDateISO} at ${slotTime} ✓`
+        : `Booked ${finalEquip} (${slotTime}) ✓`
+    );
   };
 
   const handleDeleteSlotBooking = () => {
     if (!slotEditRef) return;
-    setWs(prev => ({
-      ...prev,
-      calDays: (prev.calDays || []).map(d =>
-        d.key === slotEditRef.dayKey
-          ? { ...d, events: (d.events || []).filter((_, idx) => idx !== slotEditRef.idx) }
-          : d
-      )
-    }));
+    if (appMode === 'personal' && slotEditRef.eventId) {
+      setPersonalWs(prev => ({
+        ...prev,
+        calEvents: (prev.calEvents || []).filter(ev => ev.id !== slotEditRef.eventId)
+      }));
+    } else {
+      setWs(prev => ({
+        ...prev,
+        calDays: (prev.calDays || []).map(d =>
+          d.key === slotEditRef.dayKey
+            ? { ...d, events: (d.events || []).filter((_, idx) => idx !== slotEditRef.idx) }
+            : d
+        )
+      }));
+    }
     setModal(null);
-    showToast('Removed calendar slot ✓');
+    showToast('Removed calendar booking ✓');
   };
 
-  // Co-Researcher Agent Actions (Fit Check, Scoped Literature + OpenAlex, PI Draft, Assumption-Free Brainstorm + /api/agent)
+  // Co-Researcher Agent Actions
   const runNotesAgent = async (mode, customPrompt = '') => {
     if (mode === 'fit') {
       if (!fitEval || !fitEval.plot) {
@@ -710,7 +1042,9 @@ export default function LabNotebookApp() {
         kind: 'papers',
         tone: 'soft-primary',
         title: `Project Brain Literature — ${activeTopic}${linkedNames.length ? ` + 🔗 ${linkedNames.join(', ')}` : ' (Isolated)'}`,
-        goal: activeBrain.goal || 'No project hypothesis saved yet — click 🧠 Brain to set your goal & fetch real OpenAlex DOIs.',
+        goal:
+          activeBrain.goal ||
+          'No project hypothesis saved yet — click 🧠 Brain to set your goal & fetch real OpenAlex DOIs.',
         papers: [...ownPapers, ...crossPapers],
         isolatedNote: linkedNames.length
           ? `Cross-Brain synthesis active with ${linkedNames.join(', ')}.`
@@ -728,14 +1062,13 @@ export default function LabNotebookApp() {
       setAgentCard({
         kind: 'pi-draft',
         tone: 'soft-primary',
-        title: '3-Line Opt-In PI Update Draft (Private note stays private)',
+        title: '3-Line Opt-In Milestone Summary',
         headline,
         summary
       });
       return;
     }
 
-    // Brainstorm / Technique Protocol / Free-Text Question (100% User-Owned BYOK or Built-in Lab KB)
     const q = (customPrompt || agentInput || '').trim() || 'how to do spin casting';
     setPlanGoal(q);
     setPlanParamIdx(0);
@@ -772,7 +1105,7 @@ export default function LabNotebookApp() {
       }));
       const noteCtx =
         activeNote && (activeNote.title || activeNote.body || (activeNote.pts && activeNote.pts.length))
-          ? `\nActive note (${activeNote.topic || 'My Research'}): Title="${activeNote.title || ''}", Tags="${(activeNote.tags || []).join(', ')}", Points=${(activeNote.pts || []).length}, Body="${String(activeNote.body || '').slice(0, 650)}"`
+          ? `\nActive note (${activeNote.topic || 'Research'}): Title="${activeNote.title || ''}", Tags="${(activeNote.tags || []).join(', ')}", Points=${(activeNote.pts || []).length}, Body="${String(activeNote.body || '').slice(0, 650)}"`
           : '\nActive note is currently blank.';
       const brainCtx =
         activeBrain && (activeBrain.goal || (activeBrain.papers && activeBrain.papers.length))
@@ -880,28 +1213,32 @@ export default function LabNotebookApp() {
     showToast('Inserted protocol & single-variable matrix into note ✓');
   };
 
-  // Spawn Cross-Brain synthesis note from Graph tab
   const handleSpawnCrossBrainPlan = (question, customTitle = '') => {
     const newId = handleCreateNote({
       topic: activeTopic,
       title: customTitle || `Cross-Brain Plan: ${projects.slice(0, 2).join(' × ')}`,
       tags: ['Cross-Brain Synthesis', ...projects.slice(0, 2)],
-      body: `Cross-project question: ${question}\nLinked context: ${ (ws.notes || []).slice(0, 2).map(n => `[[${n.title || n.id}]]`).join(' · ') }`
+      body: `Cross-project question: ${question}\nLinked context: ${(ws.notes || [])
+        .slice(0, 2)
+        .map(n => `[[${n.title || n.id}]]`)
+        .join(' · ')}`
     });
     setActiveNoteId(newId);
     runNotesAgent('plan', question);
   };
 
-  // Open Project Brain Modal (Edit active project OR Create new project)
+  // Open Project Brain Modal (Create OR Edit + Rename / Delete folder)
   const openBrainModal = (mode = 'edit', targetProj = activeTopic) => {
     setBrainModalMode(mode);
     if (mode === 'create') {
+      setBrainOriginalName('');
       setBrainNameDraft('');
       setBrainGoalDraft('');
       setBrainPapersDraft([]);
       setBrainLinksDraft([]);
     } else {
       const b = ws.projectBrains?.[targetProj] || { goal: '', papers: [], linkedProjects: [] };
+      setBrainOriginalName(targetProj);
       setBrainNameDraft(targetProj);
       setBrainGoalDraft(b.goal || '');
       setBrainPapersDraft([...(b.papers || [])]);
@@ -938,18 +1275,24 @@ export default function LabNotebookApp() {
       showToast('Enter a project folder name');
       return;
     }
+    const oldName = brainModalMode === 'edit' ? brainOriginalName : '';
+    const renamed = Boolean(oldName && oldName !== name);
+
     setWs(prev => {
       const brains = { ...(prev.projectBrains || {}) };
+      if (renamed) delete brains[oldName];
+
       brains[name] = {
         goal: brainGoalDraft.trim(),
         papers: brainPapersDraft,
-        linkedProjects: brainLinksDraft.filter(p => p !== name)
+        linkedProjects: brainLinksDraft.filter(p => p !== name && p !== oldName)
       };
-      // Keep linkedProjects symmetric across connected brains
+
+      // Keep linkedProjects symmetric & update renamed references across all brains
       Object.keys(brains).forEach(other => {
         if (other === name) return;
         const shouldLink = brainLinksDraft.includes(other);
-        const existing = brains[other]?.linkedProjects || [];
+        const existing = (brains[other]?.linkedProjects || []).map(x => (renamed && x === oldName ? name : x));
         brains[other] = {
           ...brains[other],
           linkedProjects: shouldLink
@@ -958,14 +1301,14 @@ export default function LabNotebookApp() {
         };
       });
 
-      let nextNotes = prev.notes || [];
+      let nextNotes = (prev.notes || []).map(n => (renamed && n.topic === oldName ? { ...n, topic: name } : n));
       let createdNoteId = null;
       if (brainModalMode === 'create' && !nextNotes.some(n => n.topic === name)) {
         createdNoteId = 'n-' + Date.now();
         nextNotes = [
           {
             id: createdNoteId,
-            dateLabel: 'Just now',
+            dateLabel: formatNoteTimestamp(new Date()),
             shortSub: 'Project kick-off',
             topic: name,
             privateNote: true,
@@ -974,7 +1317,7 @@ export default function LabNotebookApp() {
             fitType: 'linear',
             file: '',
             sha256: '',
-            title: `${name} — Initial baseline & setup`,
+            title: `${name} — Baseline & experimental setup`,
             tags: [name],
             body: brainGoalDraft.trim() ? `Project goal: ${brainGoalDraft.trim()}\n` : '',
             pts: []
@@ -983,9 +1326,10 @@ export default function LabNotebookApp() {
         ];
       }
 
-      const nextTopics = (prev.topics || []).some(t => t.name === name)
-        ? prev.topics
-        : [...(prev.topics || []), { id: 't-' + Date.now(), name, sub: '1 note' }];
+      let nextTopics = (prev.topics || []).map(t => (renamed && t.name === oldName ? { ...t, name } : t));
+      if (!nextTopics.some(t => t.name === name)) {
+        nextTopics = [...nextTopics, { id: 't-' + Date.now(), name, sub: '1 note' }];
+      }
 
       if (createdNoteId) setActiveNoteId(createdNoteId);
       return { ...prev, projectBrains: brains, notes: nextNotes, topics: nextTopics };
@@ -993,13 +1337,39 @@ export default function LabNotebookApp() {
 
     setProjectFilter(name);
     setModal(null);
-    showToast(`Saved Project Brain: ${name} ✓`);
+    showToast(renamed ? `Renamed folder to "${name}" ✓` : `Saved Project Brain: ${name} ✓`);
   };
 
-  // Calendar Pivot Handler
+  const handleDeleteProjectFolder = () => {
+    if (!brainOriginalName || projects.length <= 1) return;
+    const target = brainOriginalName;
+    const fallbackProj = projects.find(p => p !== target) || 'Polymer Spectroscopy';
+
+    setWs(prev => {
+      const brains = { ...(prev.projectBrains || {}) };
+      delete brains[target];
+      Object.keys(brains).forEach(k => {
+        brains[k] = {
+          ...brains[k],
+          linkedProjects: (brains[k]?.linkedProjects || []).filter(x => x !== target)
+        };
+      });
+      const nextNotes = (prev.notes || []).map(n => (n.topic === target ? { ...n, topic: fallbackProj } : n));
+      const nextTopics = (prev.topics || []).filter(t => t.name !== target);
+      return { ...prev, projectBrains: brains, notes: nextNotes, topics: nextTopics };
+    });
+
+    setProjectFilter('ALL');
+    setModal(null);
+    showToast(`Removed folder "${target}" (notes moved to ${fallbackProj}) ✓`);
+  };
+
+  // Demo Calendar Pivot Handler
   const hasFailedExperiment = useMemo(
-    () => (ws.notes || []).some(n => n.failed) || (ws.calDays || []).some(d => (d.events || []).some(e => e.isFailed)),
-    [ws.notes, ws.calDays]
+    () =>
+      (ws.notes || []).some(n => n.failed) ||
+      (appMode === 'demo' && (ws.calDays || []).some(d => (d.events || []).some(e => e.isFailed))),
+    [ws.notes, ws.calDays, appMode]
   );
 
   const handleApplyPivot = choice => {
@@ -1024,6 +1394,7 @@ export default function LabNotebookApp() {
     } else if (choice === 'reprep') {
       setPivoted(true);
       openDeviceSlotPicker({
+        dateISO: todayISO,
         dayKey: 'tue',
         time: '09:00',
         equip: 'Spin Coater (Wet Bench)',
@@ -1103,7 +1474,6 @@ export default function LabNotebookApp() {
     showToast('Updated Team Map access wire ✓');
   };
 
-  // Outside Guest allowed instruments (strictly derived from PI Team Map wires!)
   const guestAllowedInstruments = useMemo(() => {
     const wiredIds = new Set(
       (ws.links || []).filter(l => l.from === 'p-kalina' && l.to.startsWith('i-')).map(l => l.to)
@@ -1115,7 +1485,12 @@ export default function LabNotebookApp() {
   const svgPlotData = useMemo(() => {
     if (!fitEval?.plot) return null;
     const { xs, ys, preds, xName, yName, summary } = fitEval.plot;
-    const W = 540, H = 165, padL = 54, padR = 18, padT = 18, padB = 30;
+    const W = 540,
+      H = 165,
+      padL = 54,
+      padR = 18,
+      padT = 18,
+      padB = 30;
     const minX = Math.min(...xs);
     const maxX = Math.max(...xs);
     const allY = [...ys, ...preds];
@@ -1142,31 +1517,35 @@ export default function LabNotebookApp() {
 
   return (
     <div>
-      {/* Slim 48px Single Top Bar */}
+      {/* Editorial Frosted Top Bar */}
       <header className="topbar no-print">
         <div className="topbar-inner">
           <div className="brand-row">
-            <div className="logo" aria-hidden="true">L</div>
+            <div className="logo" aria-hidden="true">
+              L
+            </div>
             <span className="brand-title">Lab Notebook</span>
 
-            <div className="ws-switch" role="group" aria-label="Workspace starter mode">
+            <div className="ws-switch" role="group" aria-label="Personal Lab or Sample Demo mode">
               <button
                 type="button"
-                id="btn-ws-sample"
+                id="btn-mode-personal"
                 className="ws-btn"
-                aria-selected={!ws.emptyWorkspace}
-                onClick={() => handleSwitchWorkspaceMode('sample')}
+                aria-selected={appMode === 'personal'}
+                onClick={() => handleSelectAppMode('personal')}
+                title="Your private daily research workspace (never overwritten by Sample Demo)"
               >
-                Sample Lab
+                My Lab
               </button>
               <button
                 type="button"
-                id="btn-ws-empty"
+                id="btn-mode-demo"
                 className="ws-btn"
-                aria-selected={Boolean(ws.emptyWorkspace)}
-                onClick={() => handleSwitchWorkspaceMode('empty')}
+                aria-selected={appMode === 'demo'}
+                onClick={() => handleSelectAppMode('demo')}
+                title="Interactive 4-role colleague tour & sample datasets"
               >
-                Start Empty
+                Sample Demo
               </button>
             </div>
 
@@ -1174,15 +1553,19 @@ export default function LabNotebookApp() {
               type="button"
               id="btn-sync-status"
               className="sync-pill"
-              onClick={() => refreshFromServer(true)}
-              title="Persistent server workspace status — click to refresh bench QR uploads"
-              style={{ border: 0, cursor: 'pointer' }}
+              onClick={() => (appMode === 'personal' ? setModal('vault') : refreshVault(true))}
+              title={
+                appMode === 'personal'
+                  ? 'Private browser vault — click to download/restore .json or Obsidian .md backup'
+                  : 'Sample Demo sandbox status'
+              }
+              style={{ cursor: 'pointer' }}
             >
-              {syncState}
+              {appMode === 'personal' ? `🔒 ${syncState}` : syncState}
             </button>
           </div>
 
-          {/* Role-Specific Center Segmented View Switcher */}
+          {/* Center View Switcher */}
           {role === 'researcher' && (
             <nav className="seg-group" role="tablist" aria-label="Researcher views">
               <button
@@ -1245,44 +1628,77 @@ export default function LabNotebookApp() {
             </nav>
           )}
 
+          {/* Calm Right Utilities: Personal Controls in My Lab vs 4-Role Tour in Sample Demo */}
           <div className="top-right">
-            <label htmlFor="role-select" className="sr-only">Active user role</label>
-            <select
-              id="role-select"
-              className="select"
-              value={role}
-              onChange={e => setRole(e.target.value)}
-              style={{ padding: '4px 9px', fontSize: 12, fontWeight: 580 }}
-            >
-              <option value="researcher">Researcher (M. Arshad)</option>
-              <option value="pi">PI / Group Leader</option>
-              <option value="manager">Lab Manager (P. Toman)</option>
-              <option value="guest">Outside Guest (Dr. Kalina)</option>
-            </select>
+            {appMode === 'personal' ? (
+              <>
+                <button
+                  type="button"
+                  id="btn-open-my-setups"
+                  className="btn"
+                  style={{ padding: '4.5px 10px', fontSize: 12 }}
+                  onClick={() => setModal('setups')}
+                  title="Customize your real lab instruments & print Bench QR stickers"
+                >
+                  ⚙ Setups ({(ws.instruments || []).length})
+                </button>
+                <button
+                  type="button"
+                  id="btn-open-vault"
+                  className="btn"
+                  style={{ padding: '4.5px 10px', fontSize: 12 }}
+                  onClick={() => {
+                    setConfirmResetVault(false);
+                    setModal('vault');
+                  }}
+                  title="1-click Full Vault .json Backup, Restore, & Complete Obsidian .md Export"
+                >
+                  🗄 Backup
+                </button>
+              </>
+            ) : (
+              <>
+                <label htmlFor="role-select" className="sr-only">
+                  Active demo role
+                </label>
+                <select
+                  id="role-select"
+                  className="select"
+                  value={role}
+                  onChange={e => setRole(e.target.value)}
+                  style={{ padding: '4px 9px', fontSize: 12, fontWeight: 560 }}
+                >
+                  <option value="researcher">Researcher (M. Arshad)</option>
+                  <option value="pi">PI / Group Leader</option>
+                  <option value="manager">Lab Manager (P. Toman)</option>
+                  <option value="guest">Outside Guest (Dr. Kalina)</option>
+                </select>
+                <button
+                  type="button"
+                  id="btn-open-welcome"
+                  className="icon-help-btn"
+                  title="5-second role tour"
+                  onClick={() => setModal('welcome')}
+                >
+                  ?
+                </button>
+                <button
+                  type="button"
+                  id="btn-open-feedback"
+                  className="btn pill"
+                  style={{ fontSize: 11.5 }}
+                  onClick={() => setModal('feedback')}
+                >
+                  Feedback
+                </button>
+              </>
+            )}
 
-            <button
-              type="button"
-              id="btn-open-welcome"
-              className="icon-help-btn"
-              title="5-second role tour"
-              onClick={() => setModal('welcome')}
-            >
-              ?
-            </button>
-            <button
-              type="button"
-              id="btn-open-feedback"
-              className="btn pill"
-              style={{ fontSize: 11.5 }}
-              onClick={() => setModal('feedback')}
-            >
-              Feedback
-            </button>
             <button
               type="button"
               id="btn-theme-toggle"
               className="icon-help-btn"
-              title="Toggle warm-paper / dark-slate theme"
+              title="Toggle daylight ivory / dark-room optics theme"
               onClick={toggleTheme}
             >
               {theme === 'dark' ? '☀' : '☾'}
@@ -1291,7 +1707,7 @@ export default function LabNotebookApp() {
         </div>
       </header>
 
-      {/* Hidden Raw Data File Input */}
+      {/* Hidden File Inputs */}
       <input
         ref={fileInputRef}
         id="raw-file-input"
@@ -1304,13 +1720,25 @@ export default function LabNotebookApp() {
           e.target.value = '';
         }}
       />
+      <input
+        ref={vaultImportRef}
+        id="vault-import-input"
+        type="file"
+        accept=".json,application/json"
+        className="hidden"
+        onChange={e => {
+          const f = e.target.files?.[0];
+          if (f) handleImportVaultJson(f);
+          e.target.value = '';
+        }}
+      />
 
       <div className="wrap">
         {/* ======================== 1. RESEARCHER: NOTES ======================== */}
         {role === 'researcher' && resTab === 'notes' && (
           <section className="sheet" aria-label="Researcher Lab Notes">
             <div className="notes-grid">
-              {/* Left Apple-Notes Sidebar */}
+              {/* Quiet Left Project Rail */}
               <aside className="sidebar no-print">
                 <div className="sidebar-top">
                   <button
@@ -1326,7 +1754,7 @@ export default function LabNotebookApp() {
                     type="button"
                     id="btn-open-brain-sidebar"
                     className="btn"
-                    title="Edit active Project Brain (goal, anchor DOIs & Cross-Brain links)"
+                    title="Edit or rename active Project Brain (goal, anchor DOIs & Cross-Brain links)"
                     onClick={() => openBrainModal('edit', activeTopic)}
                   >
                     🧠 Brain
@@ -1378,6 +1806,24 @@ export default function LabNotebookApp() {
                   </button>
                 </div>
 
+                {/* Undo Deleted Note Strip */}
+                {lastDeletedNote && (
+                  <div
+                    className="soft-warning row-between"
+                    style={{ padding: '6px 9px', borderRadius: 8, fontSize: 11.5 }}
+                  >
+                    <span>Note deleted</span>
+                    <button
+                      type="button"
+                      id="btn-undo-delete-note"
+                      className="text-btn primary-link"
+                      onClick={handleUndoDeleteNote}
+                    >
+                      Undo ↩
+                    </button>
+                  </div>
+                )}
+
                 {/* Notes List */}
                 <div className="note-list">
                   {filteredNotes.map(n => {
@@ -1392,7 +1838,7 @@ export default function LabNotebookApp() {
                       >
                         <div className="note-item-title">
                           {n.failed ? '⚠ ' : ''}
-                          {n.title?.trim() || 'Untitled note'}
+                          {n.title?.trim() || 'Untitled experiment'}
                         </div>
                         <div className="note-item-sub">
                           <span>
@@ -1406,7 +1852,7 @@ export default function LabNotebookApp() {
                 </div>
               </aside>
 
-              {/* Right Note Sheet */}
+              {/* Editorial Right Note Paper */}
               {activeNote && (
                 <div
                   className={`paper${dragOverPaper ? ' page-drop-active' : ''}`}
@@ -1425,9 +1871,11 @@ export default function LabNotebookApp() {
                   {/* Top Paper Meta Bar */}
                   <div className="paper-meta no-print">
                     <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
-                      <span>{activeNote.dateLabel}</span>
+                      <span className="mono-num">{activeNote.dateLabel}</span>
                       <span>·</span>
-                      <label htmlFor="note-topic-input" className="sr-only">Project folder</label>
+                      <label htmlFor="note-topic-input" className="sr-only">
+                        Project folder
+                      </label>
                       <input
                         id="note-topic-input"
                         className="topic-inline-input"
@@ -1444,8 +1892,7 @@ export default function LabNotebookApp() {
                         onClick={() => openBrainModal('edit', activeTopic)}
                       >
                         🧠 Brain ({(activeBrain.papers || []).length})
-                        {(activeBrain.linkedProjects || []).length > 0 &&
-                          ` · 🔗${activeBrain.linkedProjects.length}`}
+                        {(activeBrain.linkedProjects || []).length > 0 && ` · 🔗${activeBrain.linkedProjects.length}`}
                       </button>
                       <button
                         type="button"
@@ -1464,10 +1911,8 @@ export default function LabNotebookApp() {
                         id="btn-toggle-private"
                         className="chip"
                         aria-pressed={!activeNote.privateNote}
-                        onClick={() =>
-                          updateNote(activeNote.id, { privateNote: !activeNote.privateNote })
-                        }
-                        title="Private notes are visible ONLY to you (PI & Manager cannot read private drafts)"
+                        onClick={() => updateNote(activeNote.id, { privateNote: !activeNote.privateNote })}
+                        title="Private notes remain strictly private"
                       >
                         {activeNote.privateNote ? '🔒 Private' : '✓ Shared'}
                       </button>
@@ -1489,22 +1934,34 @@ export default function LabNotebookApp() {
                       >
                         Export .md
                       </button>
+                      {appMode === 'demo' && (
+                        <button
+                          type="button"
+                          id="btn-open-share-pi"
+                          className="btn"
+                          style={{ padding: '3px 9px', fontSize: 11.5 }}
+                          onClick={() => {
+                            setShareHeadline(activeNote.title || `${activeTopic} run summary`);
+                            setShareSummary(
+                              `${(activeNote.body || '').split('\n')[0].slice(0, 145)}${
+                                fitEval?.plot ? ` (${fitEval.plot.summary})` : ''
+                              }`
+                            );
+                            setModal('share');
+                          }}
+                        >
+                          Send to PI
+                        </button>
+                      )}
                       <button
                         type="button"
-                        id="btn-open-share-pi"
-                        className="btn"
-                        style={{ padding: '3px 9px', fontSize: 11.5 }}
-                        onClick={() => {
-                          setShareHeadline(activeNote.title || `${activeTopic} run summary`);
-                          setShareSummary(
-                            `${(activeNote.body || '').split('\n')[0].slice(0, 145)}${
-                              fitEval?.plot ? ` (${fitEval.plot.summary})` : ''
-                            }`
-                          );
-                          setModal('share');
-                        }}
+                        id="btn-delete-note"
+                        className="text-btn"
+                        style={{ marginLeft: 4 }}
+                        title="Delete this note (can undo)"
+                        onClick={handleDeleteActiveNote}
                       >
-                        Send to PI
+                        Delete
                       </button>
                     </div>
                   </div>
@@ -1514,11 +1971,7 @@ export default function LabNotebookApp() {
                     <div id="wikilink-popover" className="wikilink-popover no-print">
                       <div className="row-between">
                         <strong style={{ fontSize: 12 }}>Link another Lab Note [[…]]</strong>
-                        <button
-                          type="button"
-                          className="text-btn"
-                          onClick={() => setWikiPopoverOpen(false)}
-                        >
+                        <button type="button" className="text-btn" onClick={() => setWikiPopoverOpen(false)}>
                           ✕
                         </button>
                       </div>
@@ -1535,9 +1988,7 @@ export default function LabNotebookApp() {
                             n =>
                               n.id !== activeNote.id &&
                               (!wikiFilter.trim() ||
-                                `${n.title} ${n.topic}`
-                                  .toLowerCase()
-                                  .includes(wikiFilter.trim().toLowerCase()))
+                                `${n.title} ${n.topic}`.toLowerCase().includes(wikiFilter.trim().toLowerCase()))
                           )
                           .map(n => (
                             <button
@@ -1546,9 +1997,7 @@ export default function LabNotebookApp() {
                               className="wl-item"
                               onClick={() => insertWikiLinkTarget(n)}
                             >
-                              <span style={{ fontWeight: 600 }}>
-                                {n.title?.trim() || 'Untitled note'}
-                              </span>
+                              <span style={{ fontWeight: 600 }}>{n.title?.trim() || 'Untitled experiment'}</span>
                               <span style={{ fontSize: 11, color: 'var(--muted)' }}>
                                 {n.topic !== activeNote.topic ? `🔗 Cross-project (${n.topic})` : n.topic} ·{' '}
                                 {n.dateLabel}
@@ -1560,8 +2009,8 @@ export default function LabNotebookApp() {
                   )}
 
                   <div className="paper-body">
-                    {/* Targeted PI Check-In Request Banner */}
-                    {(ws.pendingRequests || []).length > 0 && (
+                    {/* Targeted PI Check-In Request Banner (Demo mode) */}
+                    {appMode === 'demo' && (ws.pendingRequests || []).length > 0 && (
                       <div
                         className="soft-warning no-print"
                         style={{ padding: '8px 12px', borderRadius: 10, fontSize: 12 }}
@@ -1604,24 +2053,46 @@ export default function LabNotebookApp() {
                       </div>
                     )}
 
-                    {/* Title & Metadata Tags */}
+                    {/* Editorial Serif Title & Interactive Specimen Tag Strip */}
                     <div>
                       <input
                         id="note-title-input"
                         className="note-title-input"
-                        placeholder="Experiment title or question (e.g. PBTTT spin-cast RPM series)…"
+                        placeholder="Experiment title or hypothesis (e.g. PBTTT-C14 spin-cast RPM & vibronic ratio)…"
                         value={activeNote.title || ''}
                         onChange={e => updateNote(activeNote.id, { title: e.target.value })}
                       />
-                      {(activeNote.tags || []).length > 0 && (
-                        <div className="note-tags-line">
-                          {(activeNote.tags || []).map((tag, idx) => (
-                            <span key={`${tag}-${idx}`} className="tag-badge">
-                              {tag}
-                            </span>
-                          ))}
-                        </div>
-                      )}
+                      <div className="note-tags-line">
+                        {(activeNote.tags || []).map((tag, idx) => (
+                          <span key={`${tag}-${idx}`} className="tag-badge">
+                            <span>{tag}</span>
+                            <button
+                              type="button"
+                              className="tag-remove-btn no-print"
+                              aria-label={`Remove tag ${tag}`}
+                              onClick={() => handleRemoveTag(tag)}
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ))}
+                        <input
+                          id="note-add-tag-input"
+                          className="tag-add-input no-print"
+                          placeholder="+ sample / tag"
+                          value={newTagInput}
+                          onChange={e => setNewTagInput(e.target.value)}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter' || e.key === ',') {
+                              e.preventDefault();
+                              handleAddTag(newTagInput);
+                            }
+                          }}
+                          onBlur={() => {
+                            if (newTagInput.trim()) handleAddTag(newTagInput);
+                          }}
+                        />
+                      </div>
                     </div>
 
                     {/* Calm Blank-Note Researcher Quick-Start Strip */}
@@ -1629,7 +2100,7 @@ export default function LabNotebookApp() {
                       <div
                         className="soft-box no-print"
                         style={{
-                          padding: '10px 12px',
+                          padding: '10px 13px',
                           borderRadius: 11,
                           border: '1px dashed var(--border)',
                           display: 'flex',
@@ -1641,7 +2112,8 @@ export default function LabNotebookApp() {
                         }}
                       >
                         <span style={{ color: 'var(--muted)' }}>
-                          Start by typing freely, dropping a raw file anywhere, or planning a 1-variable run:
+                          Type observations below, drop any raw <code>.csv / .txt / .xy</code> file onto this sheet, or
+                          plan a 1-variable matrix:
                         </span>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                           <button
@@ -1662,15 +2134,15 @@ export default function LabNotebookApp() {
                               runNotesAgent('plan', 'how to do spin casting');
                             }}
                           >
-                            💡 Brainstorm &amp; Plan Matrix
+                            💡 Plan 1-Variable Matrix
                           </button>
                           <button
                             type="button"
-                            id="btn-blank-sample-iv"
+                            id="btn-blank-book-cal"
                             className="btn"
-                            onClick={() => handleLoadSampleTemplate('decay')}
+                            onClick={() => openDeviceSlotPicker({ dateISO: todayISO, time: '14:00' })}
                           >
-                            Load Sample TA Decay
+                            📅 Book Setup
                           </button>
                         </div>
                       </div>
@@ -1681,8 +2153,8 @@ export default function LabNotebookApp() {
                       ref={noteTextareaRef}
                       id="note-body-textarea"
                       className="note-textarea"
-                      rows={isBlankNote ? 6 : 5}
-                      placeholder="Write observations, sample prep, or type [[ to link another note across projects…"
+                      rows={isBlankNote ? 7 : 6}
+                      placeholder="Record sample prep, concentrations, spin RPM, annealing ramp, laser fluence, or type [[ to link related notes across projects…"
                       value={activeNote.body || ''}
                       onChange={handleBodyChange}
                     />
@@ -1767,7 +2239,9 @@ export default function LabNotebookApp() {
                             className="no-print"
                             style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}
                           >
-                            <label htmlFor="fit-model-select" className="sr-only">Physical curve fit model</label>
+                            <label htmlFor="fit-model-select" className="sr-only">
+                              Physical curve fit model
+                            </label>
                             <select
                               id="fit-model-select"
                               className="select"
@@ -1891,7 +2365,7 @@ export default function LabNotebookApp() {
                     )}
                   </div>
 
-                  {/* Unified Bottom Co-Researcher Agent Dock */}
+                  {/* Floating Co-Researcher Prompt Composer Capsule */}
                   <div className="dock no-print">
                     {agentCard && (
                       <div className={`agent-answer ${agentCard.tone || 'soft-primary'}`}>
@@ -1901,11 +2375,7 @@ export default function LabNotebookApp() {
                               ? `${liveBrainstorm.profile.name} — Protocol & Tunable Parameters (${agentCard.llmProvider})`
                               : agentCard.title}
                           </strong>
-                          <button
-                            type="button"
-                            className="text-btn"
-                            onClick={() => setAgentCard(null)}
-                          >
+                          <button type="button" className="text-btn" onClick={() => setAgentCard(null)}>
                             ✕
                           </button>
                         </div>
@@ -1948,9 +2418,7 @@ export default function LabNotebookApp() {
                               <div>No papers pinned in {activeTopic} yet.</div>
                             )}
                             <div className="row-between" style={{ marginTop: 2 }}>
-                              <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>
-                                {agentCard.isolatedNote}
-                              </span>
+                              <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>{agentCard.isolatedNote}</span>
                               <button
                                 type="button"
                                 className="btn"
@@ -1976,15 +2444,18 @@ export default function LabNotebookApp() {
                                 type="button"
                                 className="btn btn-primary"
                                 style={{ padding: '4px 10px', fontSize: 11.5 }}
-                                onClick={() => setModal('share')}
+                                onClick={() => {
+                                  navigator.clipboard?.writeText(`${agentCard.headline}\n${agentCard.summary}`);
+                                  if (appMode === 'demo') setModal('share');
+                                  else showToast('Copied 3-line summary to clipboard ✓');
+                                }}
                               >
-                                Review &amp; Publish to PI Feed
+                                {appMode === 'demo' ? 'Review & Publish to PI Feed' : 'Copy 3-Line Summary ✓'}
                               </button>
                             </div>
                           </>
                         )}
 
-                        {/* Assumption-Free Technique Protocol & Tunable Parameter Explorer */}
                         {agentCard.kind === 'plan' && liveBrainstorm && (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                             {agentLoading && (
@@ -2034,7 +2505,6 @@ export default function LabNotebookApp() {
                               </div>
                             )}
 
-                            {/* Interactive Tunable Parameters — User chooses which variable to sweep! */}
                             <div>
                               <div style={{ fontWeight: 600, marginBottom: 4 }}>
                                 Choose 1 parameter to vary (everything else stays fixed):
@@ -2080,7 +2550,6 @@ export default function LabNotebookApp() {
                               ))}
                             </div>
 
-                            {/* Editable Target Device + Explicit Calendar Picker Button */}
                             <div className="row-between">
                               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                                 <label htmlFor="plan-device-select" style={{ fontWeight: 600, fontSize: 12 }}>
@@ -2094,10 +2563,7 @@ export default function LabNotebookApp() {
                                   onChange={e => setPlanCustomSetup(e.target.value)}
                                 >
                                   {Array.from(
-                                    new Set([
-                                      liveBrainstorm.setup1,
-                                      ...(ws.instruments || []).map(i => i.name)
-                                    ])
+                                    new Set([liveBrainstorm.setup1, ...(ws.instruments || []).map(i => i.name)])
                                   ).map(name => (
                                     <option key={name} value={name}>
                                       {name}
@@ -2123,6 +2589,7 @@ export default function LabNotebookApp() {
                                   style={{ padding: '4px 10px', fontSize: 11.5 }}
                                   onClick={() =>
                                     openDeviceSlotPicker({
+                                      dateISO: todayISO,
                                       dayKey: 'mon',
                                       time: '14:00',
                                       equip: liveBrainstorm.setup1,
@@ -2192,7 +2659,7 @@ export default function LabNotebookApp() {
                         className="chip"
                         onClick={() => runNotesAgent('pi-draft')}
                       >
-                        Draft PI update
+                        3-line summary
                       </button>
                       <button
                         type="button"
@@ -2208,7 +2675,7 @@ export default function LabNotebookApp() {
                       </button>
                     </div>
 
-                    {/* Bottom Input + Attachment Menu */}
+                    {/* Attachment Menu */}
                     {plusMenuOpen && (
                       <div className="plus-menu">
                         <button
@@ -2224,23 +2691,16 @@ export default function LabNotebookApp() {
                         <button
                           type="button"
                           className="menu-item"
-                          onClick={() => handleLoadSampleTemplate('iv')}
-                        >
-                          📈 Load sample I–V curve (Poole–Frenkel)
-                        </button>
-                        <button
-                          type="button"
-                          className="menu-item"
                           onClick={() => handleLoadSampleTemplate('decay')}
                         >
-                          ⏱ Load sample TA decay (τ lifetime)
+                          ⏱ Load example TA decay (τ lifetime)
                         </button>
                         <button
                           type="button"
                           className="menu-item"
-                          onClick={() => handleLoadSampleTemplate('lcr')}
+                          onClick={() => handleLoadSampleTemplate('iv')}
                         >
-                          ⚡ Load sample LCR sweep
+                          📈 Load example I–V curve (Poole–Frenkel)
                         </button>
                         <button
                           type="button"
@@ -2252,12 +2712,18 @@ export default function LabNotebookApp() {
                         >
                           🔗 Link another note [[wiki-link]]
                         </button>
+                        <button type="button" className="menu-item" onClick={handleExportMarkdown}>
+                          ⬇ Export note as Obsidian .md
+                        </button>
                         <button
                           type="button"
                           className="menu-item"
-                          onClick={handleExportMarkdown}
+                          onClick={() => {
+                            setPlusMenuOpen(false);
+                            setModal('vault');
+                          }}
                         >
-                          ⬇ Export portable Obsidian .md
+                          🗄 Full Vault Backup (.json / .md)
                         </button>
                       </div>
                     )}
@@ -2276,7 +2742,7 @@ export default function LabNotebookApp() {
                         ref={notesAgentInputRef}
                         id="notes-agent-input"
                         className="dock-input"
-                        placeholder="Ask Co-Researcher (e.g. how to do spin casting, TA fluence series, check fit)…"
+                        placeholder="Ask Co-Researcher (e.g. spin-cast PBTTT series, TA fluence sweep, check fit)…"
                         value={agentInput}
                         onChange={e => setAgentInput(e.target.value)}
                         onKeyDown={e => {
@@ -2325,26 +2791,71 @@ export default function LabNotebookApp() {
         {role === 'researcher' && resTab === 'calendar' && (
           <section className="sheet" aria-label="Lab Equipment Calendar">
             <div className="section-head">
-              <div>
-                <strong>5-Day Lab Equipment &amp; Wet-Bench Schedule</strong>
-                <span style={{ color: 'var(--muted)', marginLeft: 8 }}>
-                  Click any slot to edit/remove · QR bench uploads auto-mark slots Logged ✓
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <strong>
+                  {appMode === 'personal' ? realWeek.rangeLabel : '5-Day Demo Equipment Schedule'}
+                </strong>
+                {appMode === 'personal' && (
+                  <div style={{ display: 'inline-flex', gap: 4 }}>
+                    <button
+                      type="button"
+                      id="btn-cal-prev-week"
+                      className="btn"
+                      style={{ padding: '3px 9px', fontSize: 11.5 }}
+                      onClick={() => setWeekOffset(w => w - 1)}
+                    >
+                      ← Prev
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-cal-today"
+                      className="btn"
+                      style={{ padding: '3px 9px', fontSize: 11.5 }}
+                      onClick={() => setWeekOffset(0)}
+                    >
+                      Today
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-cal-next-week"
+                      className="btn"
+                      style={{ padding: '3px 9px', fontSize: 11.5 }}
+                      onClick={() => setWeekOffset(w => w + 1)}
+                    >
+                      Next →
+                    </button>
+                  </div>
+                )}
+                <span style={{ color: 'var(--muted)', fontSize: 12 }}>
+                  Click any booking to edit/remove · Configure setups via ⚙ Setups
                 </span>
               </div>
-              <button
-                type="button"
-                id="btn-book-slot-top"
-                className="btn btn-primary"
-                onClick={() => openDeviceSlotPicker({ dayKey: 'mon', time: '14:00' })}
-              >
-                + Book Device / Slot
-              </button>
+
+              <div style={{ display: 'flex', gap: 6 }}>
+                {appMode === 'personal' && (
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => setModal('setups')}
+                  >
+                    ⚙ My Setups
+                  </button>
+                )}
+                <button
+                  type="button"
+                  id="btn-book-slot-top"
+                  className="btn btn-primary"
+                  onClick={() => openDeviceSlotPicker({ dateISO: todayISO, dayKey: 'mon', time: '14:00' })}
+                >
+                  + Book Device / Slot
+                </button>
+              </div>
             </div>
 
-            {/* Failed-Run Schedule Pivot Banner */}
-            {hasFailedExperiment && !pivoted && (
-              <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--line)' }} className="soft-warning">
-                <div style={{ fontWeight: 650, marginBottom: 6 }}>
+            {/* Failed-Run Schedule Pivot Banner (Demo or flagged failed note) */}
+            {appMode === 'demo' && hasFailedExperiment && !pivoted && (
+              <div style={{ padding: '12px 18px', borderBottom: '1px solid var(--line)' }} className="soft-warning">
+                <div style={{ fontWeight: 600, marginBottom: 6 }}>
                   ⚠ Failed Run Detected — Adjust downstream bookings?
                 </div>
                 <div className="pivots-grid">
@@ -2379,10 +2890,10 @@ export default function LabNotebookApp() {
               </div>
             )}
 
-            {pivoted && (
+            {appMode === 'demo' && pivoted && (
               <div
                 className="soft-success row-between"
-                style={{ padding: '8px 16px', borderBottom: '1px solid var(--line)', fontSize: 12 }}
+                style={{ padding: '8px 18px', borderBottom: '1px solid var(--line)', fontSize: 12 }}
               >
                 <span>✓ Downstream schedule pivot applied.</span>
                 <button type="button" className="text-btn primary-link" onClick={handleUndoPivot}>
@@ -2391,69 +2902,135 @@ export default function LabNotebookApp() {
               </div>
             )}
 
+            {/* Real 7-Day ISO Calendar Week in My Lab vs 5-Day Grid in Sample Demo */}
             <div className="week-scroll">
-              <div className="week-grid">
-                {(ws.calDays || []).map(day => (
-                  <div key={day.key} className={`day-col${day.isToday ? ' today-col' : ''}`}>
-                    <div>
-                      <div className="row-between" style={{ marginBottom: 4 }}>
-                        <strong style={{ fontSize: 12.5 }}>{day.label}</strong>
-                        <span style={{ fontSize: 11, color: 'var(--muted)' }}>
-                          {(day.events || []).length} slots
-                        </span>
+              {appMode === 'personal' ? (
+                <div className="week-grid-7">
+                  {realWeek.days.map(day => (
+                    <div
+                      key={day.dateISO}
+                      className={`day-col${day.isToday ? ' today-col' : ''}${day.isWeekend ? ' weekend-col' : ''}`}
+                    >
+                      <div>
+                        <div className="row-between" style={{ marginBottom: 4 }}>
+                          <strong style={{ fontSize: 12.2 }}>{day.label}</strong>
+                          {(day.events || []).length > 0 && (
+                            <span className="eyebrow-mono">{day.events.length}</span>
+                          )}
+                        </div>
+
+                        {(day.events || []).map(ev => (
+                          <div
+                            key={ev.id}
+                            className={`ev-card ${ev.tone || ''}`}
+                            role="button"
+                            tabIndex={0}
+                            style={{ cursor: 'pointer' }}
+                            title="Click to change date, time, device, or remove booking"
+                            onClick={() =>
+                              openDeviceSlotPicker({
+                                dateISO: ev.dateISO,
+                                time: ev.time,
+                                equip: ev.equip,
+                                title: ev.title,
+                                editRef: { eventId: ev.id }
+                              })
+                            }
+                            onKeyDown={e => {
+                              if (e.key === 'Enter') {
+                                openDeviceSlotPicker({
+                                  dateISO: ev.dateISO,
+                                  time: ev.time,
+                                  equip: ev.equip,
+                                  title: ev.title,
+                                  editRef: { eventId: ev.id }
+                                });
+                              }
+                            }}
+                          >
+                            <div className="mono-num" style={{ fontWeight: 600, fontSize: 11.5 }}>
+                              {ev.time} · {ev.equip}
+                            </div>
+                            <div style={{ color: 'var(--muted)', marginTop: 2 }}>{ev.title}</div>
+                            <div className="mono-num" style={{ fontSize: 10.5, fontWeight: 600, marginTop: 3 }}>
+                              {ev.status}
+                            </div>
+                          </div>
+                        ))}
                       </div>
 
-                      {(day.events || []).map((ev, idx) => (
-                        <div
-                          key={`${ev.time}-${idx}`}
-                          className={`ev-card ${ev.tone || ''}`}
-                          role="button"
-                          tabIndex={0}
-                          style={{ cursor: 'pointer' }}
-                          title="Click to change device, time, or remove slot"
-                          onClick={() =>
-                            openDeviceSlotPicker({
-                              dayKey: day.key,
-                              time: ev.time,
-                              equip: ev.equip,
-                              title: ev.title,
-                              editRef: { dayKey: day.key, idx }
-                            })
-                          }
-                          onKeyDown={e => {
-                            if (e.key === 'Enter') {
+                      <button
+                        type="button"
+                        className="slot-add"
+                        onClick={() => openDeviceSlotPicker({ dateISO: day.dateISO, time: '14:00' })}
+                      >
+                        + Book slot
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="week-grid">
+                  {(ws.calDays || []).map(day => (
+                    <div key={day.key} className={`day-col${day.isToday ? ' today-col' : ''}`}>
+                      <div>
+                        <div className="row-between" style={{ marginBottom: 4 }}>
+                          <strong style={{ fontSize: 12.5 }}>{day.label}</strong>
+                          <span className="eyebrow-mono">{(day.events || []).length} slots</span>
+                        </div>
+
+                        {(day.events || []).map((ev, idx) => (
+                          <div
+                            key={`${ev.time}-${idx}`}
+                            className={`ev-card ${ev.tone || ''}`}
+                            role="button"
+                            tabIndex={0}
+                            style={{ cursor: 'pointer' }}
+                            title="Click to change device, time, or remove slot"
+                            onClick={() =>
                               openDeviceSlotPicker({
                                 dayKey: day.key,
                                 time: ev.time,
                                 equip: ev.equip,
                                 title: ev.title,
                                 editRef: { dayKey: day.key, idx }
-                              });
+                              })
                             }
-                          }}
-                        >
-                          <div style={{ fontWeight: 630 }}>
-                            {ev.time} · {ev.equip}
+                            onKeyDown={e => {
+                              if (e.key === 'Enter') {
+                                openDeviceSlotPicker({
+                                  dayKey: day.key,
+                                  time: ev.time,
+                                  equip: ev.equip,
+                                  title: ev.title,
+                                  editRef: { dayKey: day.key, idx }
+                                });
+                              }
+                            }}
+                          >
+                            <div style={{ fontWeight: 600 }}>
+                              {ev.time} · {ev.equip}
+                            </div>
+                            <div style={{ color: 'var(--muted)', marginTop: 1 }}>{ev.title}</div>
+                            <div style={{ fontSize: 11, fontWeight: 600, marginTop: 3 }}>{ev.status}</div>
                           </div>
-                          <div style={{ color: 'var(--muted)', marginTop: 1 }}>{ev.title}</div>
-                          <div style={{ fontSize: 11, fontWeight: 600, marginTop: 3 }}>{ev.status}</div>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
 
-                    <button
-                      type="button"
-                      className="slot-add"
-                      onClick={() => openDeviceSlotPicker({ dayKey: day.key, time: '14:00' })}
-                    >
-                      + Choose device &amp; slot
-                    </button>
-                  </div>
-                ))}
-              </div>
+                      <button
+                        type="button"
+                        className="slot-add"
+                        onClick={() => openDeviceSlotPicker({ dayKey: day.key, time: '14:00' })}
+                      >
+                        + Choose device &amp; slot
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
-            {/* Calendar Scheduling Agent Dock */}
+            {/* Calendar Scheduling Agent Capsule */}
             <div className="dock no-print">
               {calAgentMsg && (
                 <div className="agent-answer soft-primary">
@@ -2467,67 +3044,62 @@ export default function LabNotebookApp() {
                 </div>
               )}
               <div className="chips-strip">
-                <button
-                  type="button"
-                  className="chip"
-                  onClick={() =>
-                    openDeviceSlotPicker({
-                      dayKey: 'mon',
-                      time: '11:30',
-                      equip: 'Spin Coater (Wet Bench)',
-                      title: 'Spin-coating series'
-                    })
-                  }
-                >
-                  Book Spin Coater
-                </button>
-                <button
-                  type="button"
-                  className="chip"
-                  onClick={() =>
-                    openDeviceSlotPicker({
-                      dayKey: 'tue',
-                      time: '10:30',
-                      equip: 'UV-Vis / Pump-Probe',
-                      title: 'Optical spectrum & TA check'
-                    })
-                  }
-                >
-                  Book UV-Vis / Pump-Probe
-                </button>
+                {(ws.instruments || []).slice(0, 3).map(inst => (
+                  <button
+                    key={inst.id}
+                    type="button"
+                    className="chip"
+                    onClick={() =>
+                      openDeviceSlotPicker({
+                        dateISO: todayISO,
+                        dayKey: 'mon',
+                        time: '10:30',
+                        equip: inst.name,
+                        title: `${inst.name.split(' (')[0]} run`
+                      })
+                    }
+                  >
+                    Book {inst.name.split(' (')[0]}
+                  </button>
+                ))}
                 <button
                   type="button"
                   className="chip"
                   onClick={() => {
-                    const total = (ws.calDays || []).reduce((acc, d) => acc + (d.events || []).length, 0);
+                    const count =
+                      appMode === 'personal'
+                        ? realWeek.days.reduce((acc, d) => acc + d.events.length, 0)
+                        : (ws.calDays || []).reduce((acc, d) => acc + (d.events || []).length, 0);
                     const offline = (ws.instruments || []).filter(i => !i.online).map(i => i.name);
                     setCalAgentMsg(
-                      `Checked ${total} active bookings across 5 days. ${
-                        offline.length
-                          ? `Maintenance alert: ${offline.join(', ')} currently offline.`
-                          : 'All 6 setups are online with morning openings on Mon/Tue/Wed.'
+                      `${count} booking(s) scheduled in this week view across ${(ws.instruments || []).length} setups. ${
+                        offline.length ? `Maintenance: ${offline.join(', ')}.` : 'All configured setups are online.'
                       }`
                     );
                   }}
                 >
-                  Check device availability
+                  Week summary
                 </button>
               </div>
               <div className="dock-input-row">
                 <input
                   id="calendar-agent-input"
                   className="dock-input"
-                  placeholder="Ask to book a device (e.g. Spin Coater tomorrow 10:30, Hotplate anneal)…"
+                  placeholder="Type a run to schedule (e.g. Pump-probe tomorrow 10:30, Spin Coater 14:00)…"
                   value={calAgentInput}
                   onChange={e => setCalAgentInput(e.target.value)}
                   onKeyDown={e => {
                     if (e.key === 'Enter' && calAgentInput.trim()) {
                       const dev = inferSetupFromText(calAgentInput, ws.instruments);
+                      const [ay, am, ad] = todayISO.split('-').map(Number);
+                      const base = new Date(ay, am - 1, ad, 12, 0, 0);
+                      if (/tomorrow/i.test(calAgentInput)) base.setDate(base.getDate() + 1);
                       openDeviceSlotPicker({
-                        dayKey: /tue|tomorrow/i.test(calAgentInput) ? 'tue' : /wed/i.test(calAgentInput) ? 'wed' : 'mon',
+                        dateISO: formatLocalISODate(base),
+                        dayKey: /tomorrow|tue/i.test(calAgentInput) ? 'tue' : 'mon',
                         time: (calAgentInput.match(/\b(\d{1,2}:\d{2})\b/) || [])[1] || '10:30',
                         equip: dev,
-                        title: calAgentInput.trim().slice(0, 38)
+                        title: calAgentInput.trim().slice(0, 42)
                       });
                     }
                   }}
@@ -2538,11 +3110,15 @@ export default function LabNotebookApp() {
                   className="btn btn-primary pill"
                   onClick={() => {
                     const dev = inferSetupFromText(calAgentInput, ws.instruments);
+                    const [ay, am, ad] = todayISO.split('-').map(Number);
+                    const base = new Date(ay, am - 1, ad, 12, 0, 0);
+                    if (/tomorrow/i.test(calAgentInput)) base.setDate(base.getDate() + 1);
                     openDeviceSlotPicker({
-                      dayKey: /tue|tomorrow/i.test(calAgentInput) ? 'tue' : /wed/i.test(calAgentInput) ? 'wed' : 'mon',
+                      dateISO: formatLocalISODate(base),
+                      dayKey: /tomorrow|tue/i.test(calAgentInput) ? 'tue' : 'mon',
                       time: (calAgentInput.match(/\b(\d{1,2}:\d{2})\b/) || [])[1] || '10:30',
                       equip: dev,
-                      title: calAgentInput.trim().slice(0, 38) || 'Scheduled run'
+                      title: calAgentInput.trim().slice(0, 42) || 'Scheduled run'
                     });
                   }}
                 >
@@ -2565,10 +3141,9 @@ export default function LabNotebookApp() {
               </div>
             </div>
 
-            {/* Targeted Check-In Bar (Choose specific people — never spam everyone!) */}
             <div
               style={{
-                padding: '12px 16px',
+                padding: '12px 18px',
                 borderBottom: '1px solid var(--line)',
                 background: 'var(--elevated)',
                 display: 'flex',
@@ -2576,7 +3151,7 @@ export default function LabNotebookApp() {
                 gap: 8
               }}
             >
-              <div style={{ fontSize: 12, fontWeight: 620 }}>
+              <div style={{ fontSize: 12, fontWeight: 600 }}>
                 Ask a targeted 3-line update (select specific researcher):
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
@@ -2675,7 +3250,7 @@ export default function LabNotebookApp() {
                     setPiAgentMsg(
                       (ws.piFeed || []).length
                         ? `Weekly Opt-In Digest (${ws.piFeed.length} milestones):\n` +
-                          ws.piFeed.map(f => `• ${f.author} [${f.topic}]: ${f.headline}`).join('\n')
+                            ws.piFeed.map(f => `• ${f.author} [${f.topic}]: ${f.headline}`).join('\n')
                         : 'No opt-in updates published yet this week.'
                     )
                   }
@@ -2732,7 +3307,6 @@ export default function LabNotebookApp() {
                 </svg>
 
                 <div className="map-cols">
-                  {/* Column 1: People */}
                   <div className="map-col">
                     <div className="eyebrow-mono">01 / PEOPLE</div>
                     {(ws.people || []).map(p => (
@@ -2742,16 +3316,14 @@ export default function LabNotebookApp() {
                         draggable
                         onDragStart={() => setDragMapFrom(p.id)}
                         onClick={() =>
-                          selectedMapNode
-                            ? toggleMapConnection(selectedMapNode, p.id)
-                            : setSelectedMapNode(p.id)
+                          selectedMapNode ? toggleMapConnection(selectedMapNode, p.id) : setSelectedMapNode(p.id)
                         }
                         className={`map-node${selectedMapNode === p.id ? ' selected-node' : ''}`}
                         style={{ cursor: 'pointer' }}
                       >
                         <div className="row-between">
                           <strong>{p.name}</strong>
-                          <span style={{ fontSize: 11, color: 'var(--primary)', fontWeight: 600 }}>
+                          <span style={{ fontSize: 11, color: 'var(--accent-copper)', fontWeight: 600 }}>
                             {p.badge}
                           </span>
                         </div>
@@ -2760,11 +3332,8 @@ export default function LabNotebookApp() {
                     ))}
                   </div>
 
-                  {/* Column 2: Shared Topics / Projects */}
                   <div className="map-col">
-                    <div style={{ fontSize: 11.5, fontWeight: 650, color: 'var(--muted)' }}>
-                      2. PROJECT TOPICS
-                    </div>
+                    <div className="eyebrow-mono">02 / PROJECT TOPICS</div>
                     {(ws.topics || []).map(t => (
                       <div
                         key={t.id}
@@ -2775,9 +3344,7 @@ export default function LabNotebookApp() {
                           setDragMapFrom(null);
                         }}
                         onClick={() =>
-                          selectedMapNode
-                            ? toggleMapConnection(selectedMapNode, t.id)
-                            : setSelectedMapNode(t.id)
+                          selectedMapNode ? toggleMapConnection(selectedMapNode, t.id) : setSelectedMapNode(t.id)
                         }
                         className={`map-node${selectedMapNode === t.id ? ' selected-node' : ''}`}
                         style={{ cursor: 'pointer' }}
@@ -2788,11 +3355,8 @@ export default function LabNotebookApp() {
                     ))}
                   </div>
 
-                  {/* Column 3: Lab Setups (ID-based lookup so order never breaks!) */}
                   <div className="map-col">
-                    <div style={{ fontSize: 11.5, fontWeight: 650, color: 'var(--muted)' }}>
-                      3. SETUPS &amp; INSTRUMENTS
-                    </div>
+                    <div className="eyebrow-mono">03 / SETUPS &amp; INSTRUMENTS</div>
                     {(ws.instruments || []).map(inst => (
                       <div
                         key={inst.id}
@@ -2803,9 +3367,7 @@ export default function LabNotebookApp() {
                           setDragMapFrom(null);
                         }}
                         onClick={() =>
-                          selectedMapNode
-                            ? toggleMapConnection(selectedMapNode, inst.id)
-                            : setSelectedMapNode(inst.id)
+                          selectedMapNode ? toggleMapConnection(selectedMapNode, inst.id) : setSelectedMapNode(inst.id)
                         }
                         className={`map-node${selectedMapNode === inst.id ? ' selected-node' : ''}`}
                         style={{ cursor: 'pointer' }}
@@ -2840,19 +3402,19 @@ export default function LabNotebookApp() {
               </div>
             </div>
 
-            <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div className="setups-grid">
                 {(ws.instruments || []).map(inst => (
                   <div
                     key={inst.id}
                     style={{
-                      padding: 13,
-                      borderRadius: 12,
+                      padding: 14,
+                      borderRadius: 13,
                       border: '1px solid var(--border)',
-                      background: 'var(--soft)',
+                      background: 'var(--rail)',
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: 8
+                      gap: 9
                     }}
                   >
                     <div className="row-between">
@@ -2865,7 +3427,7 @@ export default function LabNotebookApp() {
                       <span
                         style={{
                           fontSize: 11.5,
-                          fontWeight: 620,
+                          fontWeight: 600,
                           padding: '2px 9px',
                           borderRadius: 999,
                           background: inst.online ? 'var(--success-soft)' : 'var(--warning-soft)',
@@ -2914,7 +3476,6 @@ export default function LabNotebookApp() {
                 ))}
               </div>
 
-              {/* Add New Setup */}
               <div
                 className="soft-box"
                 style={{
@@ -2986,7 +3547,7 @@ export default function LabNotebookApp() {
                 </div>
               </div>
 
-              <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {guestAllowedInstruments.length === 0 ? (
                   <div className="soft-warning" style={{ padding: 12, borderRadius: 10 }}>
                     No instruments are currently wired to Dr. Kalina. Switch to <strong>PI → Team Map</strong> and
@@ -2995,8 +3556,7 @@ export default function LabNotebookApp() {
                 ) : (
                   <>
                     <div className="soft-primary" style={{ padding: 11, borderRadius: 10, fontSize: 12.5 }}>
-                      <strong>Authorized Setup(s):</strong>{' '}
-                      {guestAllowedInstruments.map(i => i.name).join(', ')}
+                      <strong>Authorized Setup(s):</strong> {guestAllowedInstruments.map(i => i.name).join(', ')}
                     </div>
 
                     {!ws.guestApprovalDone ? (
@@ -3050,7 +3610,7 @@ export default function LabNotebookApp() {
 
       {/* ======================== MODALS ======================== */}
 
-      {/* 1. Interactive Device & Slot Picker Modal (Never auto-books 16:00 Keithley!) */}
+      {/* 1. Interactive Device & Slot Picker Modal (Real ISO Date & Time in My Lab!) */}
       {modal === 'book' && (
         <div className="backdrop" onClick={() => setModal(null)}>
           <div id="modal-book-slot" className="modal-box" onClick={e => e.stopPropagation()}>
@@ -3063,9 +3623,12 @@ export default function LabNotebookApp() {
               </button>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div>
-                <label htmlFor="slot-device-select" style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 3 }}>
+                <label
+                  htmlFor="slot-device-select"
+                  style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 3 }}
+                >
                   1. Instrument / Bench Setup
                 </label>
                 <select
@@ -3087,7 +3650,7 @@ export default function LabNotebookApp() {
                     id="slot-custom-device-input"
                     className="input"
                     style={{ width: '100%', marginTop: 6 }}
-                    placeholder="Type device name (e.g. Glovebox Spin Coater, Profilometer)…"
+                    placeholder="Type device name (e.g. Raman Microscope, Profilometer)…"
                     value={slotCustomEquip}
                     onChange={e => setSlotCustomEquip(e.target.value)}
                   />
@@ -3096,46 +3659,77 @@ export default function LabNotebookApp() {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                 <div>
-                  <label htmlFor="slot-day-select" style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 3 }}>
-                    2. Day
-                  </label>
-                  <select
-                    id="slot-day-select"
-                    className="select"
-                    style={{ width: '100%' }}
-                    value={slotDayKey}
-                    onChange={e => setSlotDayKey(e.target.value)}
+                  <label
+                    htmlFor="slot-date-input"
+                    style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 3 }}
                   >
-                    {(ws.calDays || []).map(d => (
-                      <option key={d.key} value={d.key}>
-                        {d.label}
-                      </option>
-                    ))}
-                  </select>
+                    2. {appMode === 'personal' ? 'Date' : 'Day'}
+                  </label>
+                  {appMode === 'personal' ? (
+                    <input
+                      id="slot-date-input"
+                      type="date"
+                      className="input mono-num"
+                      style={{ width: '100%' }}
+                      value={slotDateISO}
+                      onChange={e => setSlotDateISO(e.target.value)}
+                    />
+                  ) : (
+                    <select
+                      id="slot-date-input"
+                      className="select"
+                      style={{ width: '100%' }}
+                      value={slotDayKey}
+                      onChange={e => setSlotDayKey(e.target.value)}
+                    >
+                      {(ws.calDays || []).map(d => (
+                        <option key={d.key} value={d.key}>
+                          {d.label}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
 
                 <div>
-                  <label htmlFor="slot-time-select" style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 3 }}>
-                    3. Time Slot
+                  <label
+                    htmlFor="slot-time-input"
+                    style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 3 }}
+                  >
+                    3. Time
                   </label>
-                  <select
-                    id="slot-time-select"
-                    className="select"
+                  <input
+                    id="slot-time-input"
+                    type="time"
+                    className="input mono-num"
                     style={{ width: '100%' }}
                     value={slotTime}
                     onChange={e => setSlotTime(e.target.value)}
-                  >
-                    {Array.from(new Set([slotTime, ...TIME_CHOICES])).sort().map(t => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
               </div>
 
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, alignItems: 'center' }}>
+                <span className="eyebrow-mono">QUICK TIMES:</span>
+                {TIME_PRESETS.map(t => (
+                  <button
+                    key={t}
+                    type="button"
+                    className="chip mono-num"
+                    style={{ padding: '2px 8px', fontSize: 11 }}
+                    aria-pressed={slotTime === t}
+                    onClick={() => setSlotTime(t)}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+
               <div>
-                <label htmlFor="slot-title-input" style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 3 }}>
+                <label
+                  htmlFor="slot-title-input"
+                  style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 3 }}
+                >
                   4. Run Label / Sample Series
                 </label>
                 <input
@@ -3182,7 +3776,7 @@ export default function LabNotebookApp() {
         </div>
       )}
 
-      {/* 2. Project & 🧠 Brain Modal (OpenAlex DOI Lookup + Obsidian Cross-Brain Links) */}
+      {/* 2. Project & 🧠 Brain Modal (Supports Renaming & Deleting Project Folders!) */}
       {modal === 'brain' && (
         <div className="backdrop" onClick={() => setModal(null)}>
           <div id="modal-project-brain" className="modal-box" onClick={e => e.stopPropagation()}>
@@ -3190,7 +3784,7 @@ export default function LabNotebookApp() {
               <strong className="modal-title-serif">
                 {brainModalMode === 'create'
                   ? 'New Project Folder & Project Brain'
-                  : `Project Brain — ${brainNameDraft}`}
+                  : `Project Brain — ${brainOriginalName}`}
               </strong>
               <button type="button" className="text-btn" onClick={() => setModal(null)}>
                 ✕
@@ -3203,22 +3797,27 @@ export default function LabNotebookApp() {
             </div>
 
             <div>
-              <label htmlFor="brain-name-input" style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 3 }}>
-                Project Folder Name
+              <label
+                htmlFor="brain-name-input"
+                style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 3 }}
+              >
+                Project Folder Name {brainModalMode === 'edit' && '(editable to rename folder)'}
               </label>
               <input
                 id="brain-name-input"
                 className="input"
                 style={{ width: '100%' }}
-                disabled={brainModalMode === 'edit'}
-                placeholder="e.g. PBTTT Spin-Coating, Perovskite PL, Sol-Gel Oxides"
+                placeholder="e.g. PBTTT Spin-Coating, Transient Absorption, Perovskite PL"
                 value={brainNameDraft}
                 onChange={e => setBrainNameDraft(e.target.value)}
               />
             </div>
 
             <div>
-              <label htmlFor="brain-goal-input" style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 3 }}>
+              <label
+                htmlFor="brain-goal-input"
+                style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 3 }}
+              >
                 Project Goal / Core Hypothesis (optional)
               </label>
               <textarea
@@ -3261,9 +3860,7 @@ export default function LabNotebookApp() {
                       <button
                         type="button"
                         className="text-btn"
-                        onClick={() =>
-                          setBrainPapersDraft(prev => prev.filter((_, i) => i !== idx))
-                        }
+                        onClick={() => setBrainPapersDraft(prev => prev.filter((_, i) => i !== idx))}
                       >
                         ✕
                       </button>
@@ -3295,15 +3892,14 @@ export default function LabNotebookApp() {
               </div>
             </div>
 
-            {/* Opt-In Obsidian Cross-Brain Connections */}
-            {projects.filter(p => p !== brainNameDraft).length > 0 && (
+            {projects.filter(p => p !== brainOriginalName && p !== brainNameDraft).length > 0 && (
               <div className="soft-box" style={{ padding: 10, borderRadius: 10 }}>
                 <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 5 }}>
                   🔗 Connect Across Other Project Brains (Obsidian Graph Mode)
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                   {projects
-                    .filter(p => p !== brainNameDraft)
+                    .filter(p => p !== brainOriginalName && p !== brainNameDraft)
                     .map(other => {
                       const checked = brainLinksDraft.includes(other);
                       return (
@@ -3328,9 +3924,18 @@ export default function LabNotebookApp() {
             )}
 
             <div className="row-between">
-              <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>
-                Saved directly to persistent workspace
-              </span>
+              {brainModalMode === 'edit' && projects.length > 1 ? (
+                <button
+                  type="button"
+                  id="btn-delete-project-folder"
+                  className="text-btn"
+                  onClick={handleDeleteProjectFolder}
+                >
+                  Remove folder
+                </button>
+              ) : (
+                <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>Saved to your workspace</span>
+              )}
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="btn" onClick={() => setModal(null)}>
                   Cancel
@@ -3349,7 +3954,280 @@ export default function LabNotebookApp() {
         </div>
       )}
 
-      {/* 3. Opt-In Send to PI Preview Modal */}
+      {/* 3. ⚙ My Lab Setups Manager Modal (Customize Your Real Instruments & Print QR Stickers!) */}
+      {modal === 'setups' && (
+        <div className="backdrop" onClick={() => setModal(null)}>
+          <div id="modal-my-setups" className="modal-box" style={{ maxWidth: 580 }} onClick={e => e.stopPropagation()}>
+            <div className="row-between">
+              <div>
+                <strong className="modal-title-serif">My Lab Setups &amp; Bench QR Stickers</strong>
+                <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                  Customize your real instruments for Calendar booking, Co-Researcher protocols &amp; QR logging
+                </div>
+              </div>
+              <button type="button" className="text-btn" onClick={() => setModal(null)}>
+                ✕
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 7, maxHeight: 340, overflowY: 'auto' }}>
+              {(ws.instruments || []).map(inst => (
+                <div
+                  key={inst.id}
+                  className="soft-box row-between"
+                  style={{ padding: '8px 10px', borderRadius: 10, gap: 8 }}
+                >
+                  <div style={{ display: 'flex', gap: 6, flex: 1, minWidth: 210, flexWrap: 'wrap' }}>
+                    <input
+                      className="input"
+                      style={{ flex: '1 1 160px', padding: '4px 8px', fontSize: 12 }}
+                      value={inst.name}
+                      aria-label="Setup name"
+                      onChange={e =>
+                        setWs(prev => ({
+                          ...prev,
+                          instruments: (prev.instruments || []).map(x =>
+                            x.id === inst.id ? { ...x, name: e.target.value } : x
+                          )
+                        }))
+                      }
+                    />
+                    <input
+                      className="input"
+                      style={{ width: 125, padding: '4px 8px', fontSize: 11.5 }}
+                      value={inst.sub || ''}
+                      placeholder="Room / Bay"
+                      aria-label="Setup room or category"
+                      onChange={e =>
+                        setWs(prev => ({
+                          ...prev,
+                          instruments: (prev.instruments || []).map(x =>
+                            x.id === inst.id ? { ...x, sub: e.target.value } : x
+                          )
+                        }))
+                      }
+                    />
+                  </div>
+                  <div style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{ padding: '4px 8px', fontSize: 11.5 }}
+                      onClick={() => {
+                        setQrInstrument(inst);
+                        setModal('qr');
+                      }}
+                      title="Print bench QR sticker"
+                    >
+                      🖨 QR
+                    </button>
+                    <button
+                      type="button"
+                      className="text-btn"
+                      title="Remove setup"
+                      onClick={() => {
+                        if ((ws.instruments || []).length <= 1) {
+                          showToast('Keep at least 1 setup');
+                          return;
+                        }
+                        setWs(prev => ({
+                          ...prev,
+                          instruments: (prev.instruments || []).filter(x => x.id !== inst.id)
+                        }));
+                      }}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div
+              className="soft-box"
+              style={{
+                padding: 10,
+                borderRadius: 10,
+                border: '1px dashed var(--border-strong)',
+                display: 'flex',
+                gap: 6,
+                flexWrap: 'wrap'
+              }}
+            >
+              <input
+                id="personal-new-inst-name"
+                className="input"
+                style={{ flex: '1 1 180px' }}
+                placeholder="Add setup (e.g. Raman Microscope, AFM, Glovebox)…"
+                value={newInstName}
+                onChange={e => setNewInstName(e.target.value)}
+              />
+              <input
+                id="personal-new-inst-sub"
+                className="input"
+                style={{ width: 130 }}
+                placeholder="Room / Table"
+                value={newInstSub}
+                onChange={e => setNewInstSub(e.target.value)}
+              />
+              <button
+                type="button"
+                id="btn-personal-add-inst"
+                className="btn btn-primary"
+                onClick={() => {
+                  if (!newInstName.trim()) return;
+                  setWs(prev => ({
+                    ...prev,
+                    instruments: [
+                      ...(prev.instruments || []),
+                      {
+                        id: 'i-' + Date.now(),
+                        name: newInstName.trim(),
+                        sub: newInstSub.trim() || 'Lab',
+                        hours: '0 h/mo',
+                        online: true
+                      }
+                    ]
+                  }));
+                  setNewInstName('');
+                  setNewInstSub('');
+                  showToast('Added custom lab setup ✓');
+                }}
+              >
+                + Add
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="button" className="btn btn-primary" onClick={() => setModal(null)}>
+                Done ✓
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 4. 🗄 Personal Vault Backup & Restore Modal (.json Snapshot + Full Obsidian .md Lab Book) */}
+      {modal === 'vault' && (
+        <div className="backdrop" onClick={() => setModal(null)}>
+          <div id="modal-vault-backup" className="modal-box" onClick={e => e.stopPropagation()}>
+            <div className="row-between">
+              <div>
+                <strong className="modal-title-serif">My Lab Vault &amp; 1-Click Backup</strong>
+                <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                  100% data ownership — private to your browser{!isServerlessPublic ? ' + local ./data disk' : ''},
+                  portable anywhere
+                </div>
+              </div>
+              <button type="button" className="text-btn" onClick={() => setModal(null)}>
+                ✕
+              </button>
+            </div>
+
+            <div className="soft-success" style={{ padding: '10px 12px', borderRadius: 10, fontSize: 12.2 }}>
+              <div className="mono-num" style={{ fontWeight: 600 }}>
+                🔒 {(personalWs.notes || []).length} Note(s) · {Object.keys(personalWs.projectBrains || {}).length}{' '}
+                Project Brain(s) · {(personalWs.calEvents || []).length} Scheduled Run(s)
+              </div>
+              <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 3 }}>
+                Stored privately in your device&rsquo;s <code>localStorage</code> (never exposed to public visitors).
+                Download a snapshot anytime to back up or move between your lab PC and laptop.
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <button
+                type="button"
+                id="btn-vault-download-json"
+                className="btn btn-primary"
+                style={{ justifyContent: 'space-between', padding: '10px 14px' }}
+                onClick={handleDownloadVaultJson}
+              >
+                <span>⬇ Download Full Vault Backup (.json)</span>
+                <span className="mono-num" style={{ fontSize: 11, opacity: 0.8 }}>
+                  All notes, raw points &amp; bookings
+                </span>
+              </button>
+
+              <button
+                type="button"
+                id="btn-vault-restore-json"
+                className="btn"
+                style={{ justifyContent: 'space-between', padding: '10px 14px' }}
+                onClick={() => vaultImportRef.current?.click()}
+              >
+                <span>📂 Restore / Import Vault Snapshot (.json)</span>
+                <span className="mono-num" style={{ fontSize: 11, color: 'var(--muted)' }}>
+                  Load backup from disk
+                </span>
+              </button>
+
+              <button
+                type="button"
+                id="btn-vault-export-all-md"
+                className="btn"
+                style={{ justifyContent: 'space-between', padding: '10px 14px' }}
+                onClick={handleExportCompleteLabBookMd}
+              >
+                <span>📓 Export Complete Obsidian Lab Book (.md)</span>
+                <span className="mono-num" style={{ fontSize: 11, color: 'var(--muted)' }}>
+                  Markdown + equations + DOIs
+                </span>
+              </button>
+            </div>
+
+            <div className="row-between" style={{ paddingTop: 6, borderTop: '1px solid var(--line)' }}>
+              {!confirmResetVault ? (
+                <button
+                  type="button"
+                  id="btn-vault-reset-prompt"
+                  className="text-btn"
+                  onClick={() => setConfirmResetVault(true)}
+                >
+                  Reset My Lab to clean blank state…
+                </button>
+              ) : (
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <span style={{ fontSize: 11.5, color: 'var(--warning)', fontWeight: 600 }}>
+                    Erase current browser vault?
+                  </span>
+                  <button
+                    type="button"
+                    id="btn-vault-reset-confirm"
+                    className="btn"
+                    style={{ padding: '3px 9px', fontSize: 11.5 }}
+                    onClick={() => {
+                      const fresh = createPersonalWorkspace(formatNoteTimestamp(new Date()));
+                      fresh.updatedAt = new Date().toISOString();
+                      setPersonalWs(fresh);
+                      setAppMode('personal');
+                      setProjectFilter('ALL');
+                      setActiveNoteId(fresh.notes[0].id);
+                      try {
+                        localStorage.setItem('ln_personal_vault_v1', JSON.stringify(fresh));
+                      } catch (_) {}
+                      setConfirmResetVault(false);
+                      setModal(null);
+                      showToast('Reset My Lab to a fresh blank vault ✓');
+                    }}
+                  >
+                    Yes, Reset
+                  </button>
+                  <button type="button" className="text-btn" onClick={() => setConfirmResetVault(false)}>
+                    Cancel
+                  </button>
+                </div>
+              )}
+
+              <button type="button" className="btn" onClick={() => setModal(null)}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 5. Opt-In Send to PI Preview Modal */}
       {modal === 'share' && (
         <div className="backdrop" onClick={() => setModal(null)}>
           <div id="modal-share-pi" className="modal-box" onClick={e => e.stopPropagation()}>
@@ -3412,7 +4290,7 @@ export default function LabNotebookApp() {
         </div>
       )}
 
-      {/* 4. Printable Bench QR Sticker Modal */}
+      {/* 6. Printable Bench QR Sticker Modal */}
       {modal === 'qr' && qrInstrument && (
         <div className="backdrop" onClick={() => setModal(null)}>
           <div id="modal-qr-sticker" className="modal-box" onClick={e => e.stopPropagation()}>
@@ -3439,11 +4317,11 @@ export default function LabNotebookApp() {
                 <div className="eyebrow-mono" style={{ color: 'var(--accent-copper)' }}>
                   SCAN AT BENCH TO LOG RUN
                 </div>
-                <div className="serif-heading" style={{ fontSize: 18, marginTop: 3 }}>{qrInstrument.name}</div>
+                <div className="serif-heading" style={{ fontSize: 18, marginTop: 3 }}>
+                  {qrInstrument.name}
+                </div>
                 <div style={{ fontSize: 12, color: 'var(--muted)' }}>{qrInstrument.sub}</div>
-                <code style={{ display: 'block', marginTop: 8, fontSize: 11.5 }}>
-                  /qr/{qrInstrument.id}
-                </code>
+                <code style={{ display: 'block', marginTop: 8, fontSize: 11.5 }}>/qr/{qrInstrument.id}</code>
               </div>
             </div>
             <div className="row-between no-print">
@@ -3463,7 +4341,7 @@ export default function LabNotebookApp() {
         </div>
       )}
 
-      {/* 5. User-Owned BYOK Gemini / OpenAI API Key Modal */}
+      {/* 7. User-Owned BYOK Gemini / OpenAI API Key Modal */}
       {modal === 'ai' && (
         <div className="backdrop" onClick={() => setModal(null)}>
           <div id="modal-ai-settings" className="modal-box" onClick={e => e.stopPropagation()}>
@@ -3479,7 +4357,6 @@ export default function LabNotebookApp() {
               </button>
             </div>
 
-            {/* Step 1: Direct 1-Click Create Key Link */}
             <div
               className="soft-primary"
               style={{
@@ -3491,9 +4368,7 @@ export default function LabNotebookApp() {
                 gap: 8
               }}
             >
-              <div style={{ fontWeight: 650 }}>
-                Step 1 — Create a free API key in a new project (takes ~10 sec):
-              </div>
+              <div style={{ fontWeight: 650 }}>Step 1 — Create a free API key in a new project (takes ~10 sec):</div>
               {localAiProvider === 'openai' ? (
                 <a
                   id="link-create-ai-key"
@@ -3519,7 +4394,9 @@ export default function LabNotebookApp() {
               )}
               <div style={{ fontSize: 11.5, color: 'var(--muted)', lineHeight: 1.45 }}>
                 {localAiProvider === 'openai' ? (
-                  <>Create a new project key on OpenAI Platform, copy the <code>sk-...</code> key, and paste it below.</>
+                  <>
+                    Create a new project key on OpenAI Platform, copy the <code>sk-...</code> key, and paste it below.
+                  </>
                 ) : (
                   <>
                     Tip: In Google AI Studio, click <strong>&ldquo;Create API key&rdquo;</strong> →{' '}
@@ -3530,7 +4407,6 @@ export default function LabNotebookApp() {
               </div>
             </div>
 
-            {/* Step 2: Paste & Connect Locally */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
               <label htmlFor="ai-provider-select" style={{ fontSize: 12, fontWeight: 650 }}>
                 Step 2 — Paste your key below:
@@ -3551,7 +4427,9 @@ export default function LabNotebookApp() {
                   type={showAiKey ? 'text' : 'password'}
                   className="input"
                   style={{ flex: 1 }}
-                  placeholder={localAiProvider === 'openai' ? 'Paste your sk-... key here' : 'Paste your AIza... Gemini key here'}
+                  placeholder={
+                    localAiProvider === 'openai' ? 'Paste your sk-... key here' : 'Paste your AIza... Gemini key here'
+                  }
                   value={localAiKey}
                   onChange={e => setLocalAiKey(e.target.value)}
                   autoComplete="off"
@@ -3604,9 +4482,7 @@ export default function LabNotebookApp() {
                     localStorage.setItem('ln_ai_key', clean);
                   } catch (_) {}
                   setModal(null);
-                  showToast(
-                    `Connected your ${localAiProvider === 'openai' ? 'OpenAI' : 'Gemini'} key in this browser ✓`
-                  );
+                  showToast(`Connected your ${localAiProvider === 'openai' ? 'OpenAI' : 'Gemini'} key ✓`);
                 }}
               >
                 Connect My Key ✓
@@ -3616,19 +4492,19 @@ export default function LabNotebookApp() {
         </div>
       )}
 
-      {/* 6. 5-Second Welcome Role Picker Modal */}
+      {/* 8. 5-Second Demo Role Picker Modal */}
       {modal === 'welcome' && (
         <div className="backdrop" onClick={() => setModal(null)}>
           <div id="modal-welcome" className="modal-box" onClick={e => e.stopPropagation()}>
             <div className="row-between">
-              <strong className="modal-title-serif">Welcome to Lab Notebook</strong>
+              <strong className="modal-title-serif">Sample Demo — 4 Lab Perspectives</strong>
               <button type="button" className="text-btn" onClick={() => setModal(null)}>
                 ✕
               </button>
             </div>
             <div style={{ fontSize: 12.8, color: 'var(--muted)', lineHeight: 1.5 }}>
-              Editorial calm like a physical research journal, connected across projects like Obsidian, built for daily
-              wet-bench &amp; spectroscopy work. Pick a role view (or toggle <strong>Start Empty</strong> anytime):
+              You are previewing the shared <strong>Sample Demo</strong> sandbox. Switch back to{' '}
+              <strong>My Lab</strong> in the top bar anytime for your private daily research vault:
             </div>
 
             <div className="welcome-grid">
@@ -3706,7 +4582,7 @@ export default function LabNotebookApp() {
         </div>
       )}
 
-      {/* 7. 10-Second Colleague Feedback Modal */}
+      {/* 9. 10-Second Colleague Feedback Modal */}
       {modal === 'feedback' && (
         <div className="backdrop" onClick={() => setModal(null)}>
           <div id="modal-feedback" className="modal-box" onClick={e => e.stopPropagation()}>

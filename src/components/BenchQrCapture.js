@@ -2,35 +2,64 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { formatLocalISODate, formatNoteTimestamp } from '@/lib/seedData';
 
 export default function BenchQrCapture({ instrumentId }) {
   const [instName, setInstName] = useState(instrumentId);
-  const [projects, setProjects] = useState(['My Research']);
-  const [topic, setTopic] = useState('My Research');
+  const [projects, setProjects] = useState(['Polymer Spectroscopy']);
+  const [topic, setTopic] = useState('Polymer Spectroscopy');
   const [quickNote, setQuickNote] = useState('');
   const [fileObj, setFileObj] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
+  const [isPersonalVault, setIsPersonalVault] = useState(true);
 
   useEffect(() => {
-    fetch('/api/workspace')
-      .then(r => r.json())
-      .then(data => {
-        const ws = data?.workspace;
-        if (!ws) return;
-        const found = (ws.instruments || []).find(i => i.id === instrumentId);
-        if (found) setInstName(found.name);
-        const pSet = new Set([
-          ...Object.keys(ws.projectBrains || {}),
-          ...(ws.notes || []).map(n => n.topic).filter(Boolean)
-        ]);
-        const list = Array.from(pSet);
-        if (list.length) {
-          setProjects(list);
-          setTopic(list[0]);
+    let usedPersonal = false;
+    try {
+      const mode = localStorage.getItem('ln_app_mode') || 'personal';
+      const rawPersonal = localStorage.getItem('ln_personal_vault_v1');
+      if (mode === 'personal' && rawPersonal) {
+        const pws = JSON.parse(rawPersonal);
+        if (pws && Array.isArray(pws.notes)) {
+          usedPersonal = true;
+          setIsPersonalVault(true);
+          const found = (pws.instruments || []).find(i => i.id === instrumentId);
+          if (found) setInstName(found.name);
+          const pSet = new Set([
+            ...Object.keys(pws.projectBrains || {}),
+            ...(pws.notes || []).map(n => n.topic).filter(Boolean)
+          ]);
+          const list = Array.from(pSet);
+          if (list.length) {
+            setProjects(list);
+            setTopic(list[0]);
+          }
         }
-      })
-      .catch(() => {});
+      }
+    } catch (_) {}
+
+    if (!usedPersonal) {
+      setIsPersonalVault(false);
+      fetch('/api/workspace')
+        .then(r => r.json())
+        .then(data => {
+          const ws = data?.workspace;
+          if (!ws) return;
+          const found = (ws.instruments || []).find(i => i.id === instrumentId);
+          if (found) setInstName(found.name);
+          const pSet = new Set([
+            ...Object.keys(ws.projectBrains || {}),
+            ...(ws.notes || []).map(n => n.topic).filter(Boolean)
+          ]);
+          const list = Array.from(pSet);
+          if (list.length) {
+            setProjects(list);
+            setTopic(list[0]);
+          }
+        })
+        .catch(() => {});
+    }
   }, [instrumentId]);
 
   async function handleSubmit(e) {
@@ -38,13 +67,66 @@ export default function BenchQrCapture({ instrumentId }) {
     setSubmitting(true);
     try {
       const form = new FormData();
-      form.append('instrumentId', instrumentId);
+      // Only let server mutate shared demo workspace when NOT in personal browser vault
+      if (!isPersonalVault) form.append('instrumentId', instrumentId);
       form.append('topic', topic);
       form.append('quickNote', quickNote);
       if (fileObj) form.append('file', fileObj);
+
       const resp = await fetch('/api/ingest', { method: 'POST', body: form });
       const data = await resp.json();
-      setResult(data);
+
+      if (isPersonalVault && data?.ok) {
+        const now = new Date();
+        const todayISO = formatLocalISODate(now);
+        const parsed = data.parsed || { pts: [], xLabel: 'X', yLabel: 'Signal', extractedTags: [] };
+        const bestKey = data.fitResult?.bestModel?.key || 'linear';
+        const cleanStem = fileObj?.name
+          ? fileObj.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')
+          : `${instName} bench log`;
+
+        const newNote = {
+          id: 'n-qr-' + Date.now(),
+          dateLabel: `${formatNoteTimestamp(now)} (QR)`,
+          shortSub: parsed.pts?.length >= 2 ? `${parsed.pts.length} pts (QR)` : 'QR bench note',
+          topic,
+          privateNote: true,
+          failed: false,
+          kind: 'custom',
+          fitType: bestKey,
+          file: fileObj?.name || '',
+          sha256: data.archive?.sha256 || '',
+          customMeta: parsed.pts?.length >= 2 ? { isCustom: true, xLabel: parsed.xLabel, yLabel: parsed.yLabel } : null,
+          title: cleanStem,
+          tags: [
+            instName,
+            ...(parsed.extractedTags || []),
+            ...(parsed.pts?.length >= 2 ? [`${parsed.pts.length} pts`] : ['Bench QR'])
+          ],
+          body: quickNote.trim() || `Captured via ${instName} bench QR sticker.`,
+          pts: parsed.pts || []
+        };
+
+        try {
+          const rawPersonal = localStorage.getItem('ln_personal_vault_v1');
+          if (rawPersonal) {
+            const pws = JSON.parse(rawPersonal);
+            pws.notes = [newNote, ...(pws.notes || [])];
+            const firstWord = instName.split(' ')[0].toLowerCase();
+            pws.calEvents = (pws.calEvents || []).map(ev =>
+              ev.dateISO === todayISO && String(ev.equip || '').toLowerCase().includes(firstWord)
+                ? { ...ev, status: 'Logged via QR ✓', tone: 'soft-success' }
+                : ev
+            );
+            pws.updatedAt = now.toISOString();
+            localStorage.setItem('ln_personal_vault_v1', JSON.stringify(pws));
+          }
+        } catch (_) {}
+
+        setResult({ ...data, note: newNote });
+      } else {
+        setResult(data);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -57,7 +139,9 @@ export default function BenchQrCapture({ instrumentId }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div className="logo">L</div>
             <div>
-              <div className="eyebrow-mono">BENCH QR CAPTURE</div>
+              <div className="eyebrow-mono">
+                BENCH QR CAPTURE · {isPersonalVault ? 'MY LAB VAULT' : 'DEMO SANDBOX'}
+              </div>
               <h1 className="serif-heading" style={{ fontSize: 20 }}>
                 {instName}
               </h1>
@@ -150,10 +234,10 @@ export default function BenchQrCapture({ instrumentId }) {
 
               <div className="row-between" style={{ paddingTop: 6, borderTop: '1px solid var(--line)' }}>
                 <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>
-                  Immutable raw copy archived automatically
+                  Immutable SHA-256 raw checksum computed automatically
                 </span>
                 <button id="btn-qr-submit" type="submit" className="btn btn-primary" disabled={submitting}>
-                  {submitting ? 'Uploading…' : 'Send to Today’s Note ✓'}
+                  {submitting ? 'Uploading…' : 'Send to My Notebook ✓'}
                 </button>
               </div>
             </form>
