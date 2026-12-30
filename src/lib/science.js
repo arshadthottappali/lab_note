@@ -297,3 +297,112 @@ export function evaluateCurveFits(pts = [], meta = null, requestedModel = 'pf') 
     plot: active
   };
 }
+
+// Quantitative Research Data Analysis Engine: residuals, sign-run curvature, outlier z-score, & sibling-run comparison
+export function analyzeResearchDataset(activeNote, projectNotes = [], existingFitEval = null) {
+  const pts = Array.isArray(activeNote?.pts) ? activeNote.pts : [];
+  const defaultMeta =
+    activeNote?.customMeta ||
+    (activeNote?.kind === 'lcr' ? { xLabel: 'Freq (kHz)', yLabel: 'C (pF)' } : { xLabel: 'Bias (V)', yLabel: 'Current (A)' });
+
+  const fit =
+    existingFitEval || (pts.length >= 2 ? evaluateCurveFits(pts, defaultMeta, activeNote?.fitType || 'pf') : null);
+
+  // Compare all runs with >=2 points in the same project folder
+  const siblingRuns = (projectNotes || [])
+    .filter(n => Array.isArray(n.pts) && n.pts.length >= 2)
+    .map(n => {
+      const mMeta =
+        n.customMeta ||
+        (n.kind === 'lcr' ? { xLabel: 'Freq (kHz)', yLabel: 'C (pF)' } : { xLabel: 'Bias (V)', yLabel: 'Current (A)' });
+      const nf = evaluateCurveFits(n.pts, mMeta, n.fitType || 'pf');
+      return {
+        id: n.id,
+        isCurrent: n.id === activeNote?.id,
+        title: (n.title || n.file || 'Untitled run').trim(),
+        failed: Boolean(n.failed),
+        points: n.pts.length,
+        bestModel: nf?.bestModel?.name || 'Linear',
+        activeSummary: nf?.plot?.summary || '',
+        r2Pct: ((nf?.plot?.r2 || 0) * 100).toFixed(2)
+      };
+    });
+
+  if (!fit?.plot || pts.length < 2) {
+    return {
+      hasCurve: false,
+      siblingRuns,
+      reportLines: [
+        siblingRuns.length > 0
+          ? `This note has no numeric curve attached yet, while ${siblingRuns.length} other run(s) in "${activeNote?.topic || 'this folder'}" contain fitted curves.`
+          : 'No raw curve attached to this note yet — drop a .csv / .txt / .xy file (or type /csv or /example) to run residual & 6-model physics diagnostics.'
+      ]
+    };
+  }
+
+  const { xs, ys, preds, name, summary, equation } = fit.plot;
+  const n = ys.length;
+  const residuals = ys.map((y, i) => y - preds[i]);
+  const rmse = Math.sqrt(residuals.reduce((acc, r) => acc + r * r, 0) / Math.max(n, 1));
+
+  // Outlier z-score in transformed plot space
+  let maxIdx = 0;
+  for (let i = 1; i < n; i++) {
+    if (Math.abs(residuals[i]) > Math.abs(residuals[maxIdx])) maxIdx = i;
+  }
+  const maxZ = rmse > 1e-18 ? Math.abs(residuals[maxIdx]) / rmse : 0;
+  const rawOutlierPt = pts[maxIdx] || [xs[maxIdx], ys[maxIdx]];
+
+  // Wald–Wolfowitz sign-run check for systematic unmodeled curvature (e.g. bi-exponential tail or series resistance)
+  let signChanges = 0;
+  let prevSign = 0;
+  for (const r of residuals) {
+    const s = Math.abs(r) < rmse * 0.05 ? 0 : r > 0 ? 1 : -1;
+    if (s !== 0 && prevSign !== 0 && s !== prevSign) signChanges++;
+    if (s !== 0) prevSign = s;
+  }
+  const systematicCurvature = n >= 6 && signChanges <= Math.max(1, Math.floor(n * 0.22));
+
+  // Model discrimination margin ΔR²
+  const deltaR2Pct = ((fit.bestModel.r2 - fit.runnerUp.r2) * 100);
+  const discriminationVerdict =
+    deltaR2Pct >= 2.0
+      ? `Decisive separation (+${deltaR2Pct.toFixed(2)}% R² over runner-up ${fit.runnerUp.name})`
+      : `Close competition (ΔR² = ${deltaR2Pct.toFixed(2)}% vs ${fit.runnerUp.name}) — extend dynamic range to separate mechanisms unambiguously`;
+
+  const xRaw = pts.map(p => Number(p[0]));
+  const yRaw = pts.map(p => Number(p[1]));
+  const xMin = Math.min(...xRaw);
+  const xMax = Math.max(...xRaw);
+  const yRatio =
+    Math.min(...yRaw.map(v => Math.abs(v)).filter(v => v > 0)) > 0
+      ? Math.max(...yRaw.map(v => Math.abs(v))) / Math.min(...yRaw.map(v => Math.abs(v)).filter(v => v > 0))
+      : 1;
+
+  const residualVerdict = systematicCurvature
+    ? `Systematic residual clustering detected (${signChanges} sign crossings across ${n} pts) — suggests a secondary physical regime (e.g. bi-exponential long-lived trap tail or contact/series resistance at high bias).`
+    : `Residuals alternate cleanly (${signChanges} sign crossings across ${n} pts, RMSE = ${fmt(rmse)}) — consistent with random measurement noise rather than an unmodeled regime.`;
+
+  const outlierVerdict =
+    maxZ >= 2.15
+      ? `Potential outlier at (${fmt(rawOutlierPt[0])}, ${fmt(rawOutlierPt[1])}) with |z| = ${maxZ.toFixed(2)}σ — verify baseline subtraction or probe contact on that point.`
+      : `No severe single-point outliers (max deviation |z| = ${maxZ.toFixed(2)}σ at X = ${fmt(rawOutlierPt[0])}).`;
+
+  return {
+    hasCurve: true,
+    nPoints: n,
+    xSpanLabel: `${fmt(xMin)} → ${fmt(xMax)}`,
+    dynamicRangeDecades: Math.log10(Math.max(yRatio, 1)).toFixed(2),
+    activeModelName: name,
+    activeSummary: summary,
+    equation,
+    bestModel: fit.bestModel,
+    runnerUp: fit.runnerUp,
+    deltaR2Pct,
+    discriminationVerdict,
+    residualVerdict,
+    outlierVerdict,
+    systematicCurvature,
+    siblingRuns
+  };
+}
