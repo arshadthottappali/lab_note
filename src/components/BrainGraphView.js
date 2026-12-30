@@ -90,6 +90,7 @@ export default function BrainGraphView({
   const [selectedId, setSelectedId] = useState(null);
   const [hoverId, setHoverId] = useState(null);
   const [positions, setPositions] = useState({});
+  const [graphAgentOpen, setGraphAgentOpen] = useState(false);
   const [agentMode, setAgentMode] = useState(null);
   const [agentInput, setAgentInput] = useState('');
   const [customSynthLabel, setCustomSynthLabel] = useState('');
@@ -587,146 +588,178 @@ export default function BrainGraphView({
         )}
       </div>
 
-      <div className="dock">
-        {agentMode && (
-          <div className="agent-answer soft-primary">
-            {agentMode === 'bridges' ? (
-              projects.length >= 2 ? (
-                <>
-                  <div>
-                    <strong>
-                      🔗 Cross-Project Bridge ({projects[0]} ⇄ {projects[1]}):
-                    </strong>{' '}
-                    Shared via{' '}
-                    <strong>
-                      {concepts.filter(c => c.isCrossBridge).map(c => c.label).join(' & ') || 'thin-film thermal & structural ordering'}
-                    </strong>
-                    . Connect both Project Brains so insights synthesize across folders?
-                  </div>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {!areBrainsLinked(projects[0], projects[1]) && (
+      {!graphAgentOpen && !agentMode ? (
+        <div
+          style={{
+            padding: '10px 20px 14px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            flexWrap: 'wrap'
+          }}
+        >
+          <span style={{ fontSize: 12, color: 'var(--subtle)' }}>
+            Drag one note or project node onto another to connect them
+          </span>
+          <button
+            type="button"
+            id="btn-toggle-graph-agent"
+            className="co-researcher-pill"
+            onClick={() => setGraphAgentOpen(true)}
+          >
+            <span>✨ Cross-Brain Synthesis</span>
+          </button>
+        </div>
+      ) : (
+        <div className="dock">
+          {agentMode && (
+            <div className="agent-answer soft-primary">
+              {agentMode === 'bridges' ? (
+                projects.length >= 2 ? (
+                  <>
+                    <div>
+                      <strong>
+                        🔗 Cross-Project Bridge ({projects[0]} ⇄ {projects[1]}):
+                      </strong>{' '}
+                      Shared via{' '}
+                      <strong>
+                        {concepts.filter(c => c.isCrossBridge).map(c => c.label).join(' & ') ||
+                          'thin-film thermal & structural ordering'}
+                      </strong>
+                      . Connect both Project Brains so insights synthesize across folders?
+                    </div>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {!areBrainsLinked(projects[0], projects[1]) && (
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          onClick={() => onToggleBrainsLinked(projects[0], projects[1])}
+                        >
+                          🔗 Connect {projects[0]} ⇄ {projects[1]}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() => {
+                          const nA = notes.find(n => n.topic === projects[0]);
+                          const nB = notes.find(n => n.topic === projects[1]);
+                          if (nA && nB) onLinkTwoNotes(nA.id, nB.id);
+                        }}
+                      >
+                        + Insert Cross-Project [[Wiki-Link]]
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div>Create a second project folder to bridge concepts across two Project Brains.</div>
+                    <div>
+                      <button type="button" className="btn btn-primary" onClick={onCreateProject}>
+                        + Create 2nd Project
+                      </button>
+                    </div>
+                  </>
+                )
+              ) : agentMode === 'autolink' ? (
+                unlinkedNotePair ? (
+                  <>
+                    <div>
+                      <strong>🕸️ Suggested Connection:</strong> Link{' '}
+                      <strong>&ldquo;{unlinkedNotePair[0].title || unlinkedNotePair[0].topic}&rdquo;</strong> →{' '}
+                      <code>[[{unlinkedNotePair[1].title || unlinkedNotePair[1].topic}]]</code>?
+                    </div>
+                    <div>
                       <button
                         type="button"
                         className="btn btn-primary"
-                        onClick={() => onToggleBrainsLinked(projects[0], projects[1])}
+                        onClick={() => {
+                          onLinkTwoNotes(unlinkedNotePair[0].id, unlinkedNotePair[1].id);
+                          setAgentMode(null);
+                        }}
                       >
-                        🔗 Connect {projects[0]} ⇄ {projects[1]}
+                        Insert [[Wiki-Link]] ✓
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      className="btn"
-                      onClick={() => {
-                        const nA = notes.find(n => n.topic === projects[0]);
-                        const nB = notes.find(n => n.topic === projects[1]);
-                        if (nA && nB) onLinkTwoNotes(nA.id, nB.id);
-                      }}
-                    >
-                      + Insert Cross-Project [[Wiki-Link]]
-                    </button>
-                  </div>
-                </>
+                    </div>
+                  </>
+                ) : (
+                  <div>All notes in your workspace already have connected [[wiki-link]] paths ✓</div>
+                )
               ) : (
                 <>
-                  <div>Create a second project folder to bridge concepts across two Project Brains.</div>
                   <div>
-                    <button type="button" className="btn btn-primary" onClick={onCreateProject}>
-                      + Create 2nd Project
-                    </button>
-                  </div>
-                </>
-              )
-            ) : agentMode === 'autolink' ? (
-              unlinkedNotePair ? (
-                <>
-                  <div>
-                    <strong>🕸️ Suggested Connection:</strong> Link{' '}
-                    <strong>&ldquo;{unlinkedNotePair[0].title || unlinkedNotePair[0].topic}&rdquo;</strong> →{' '}
-                    <code>[[{unlinkedNotePair[1].title || unlinkedNotePair[1].topic}]]</code>?
+                    <strong>
+                      ✨ Cross-Brain Hypothesis ({customSynthLabel || projects.slice(0, 2).join(' + ')}):
+                    </strong>{' '}
+                    Test controlled 2 °C/min slow-cooling ramps across connected film batches to correlate trap
+                    suppression with optical/structural ordering.
                   </div>
                   <div>
                     <button
                       type="button"
                       className="btn btn-primary"
-                      onClick={() => {
-                        onLinkTwoNotes(unlinkedNotePair[0].id, unlinkedNotePair[1].id);
-                        setAgentMode(null);
-                      }}
+                      onClick={() => onSpawnCrossBrainPlan(customSynthLabel)}
                     >
-                      Insert [[Wiki-Link]] ✓
+                      Create Connected Plan Note →
                     </button>
                   </div>
                 </>
-              ) : (
-                <div>All notes in your workspace already have connected [[wiki-link]] paths ✓</div>
-              )
-            ) : (
-              <>
-                <div>
-                  <strong>
-                    ✨ Cross-Brain Hypothesis ({customSynthLabel || projects.slice(0, 2).join(' + ')}):
-                  </strong>{' '}
-                  Test controlled 2 °C/min slow-cooling ramps across connected film batches to correlate trap suppression with optical/structural ordering.
-                </div>
-                <div>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => onSpawnCrossBrainPlan(customSynthLabel)}
-                  >
-                    Create Connected Plan Note →
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        )}
-
-        <div className="row-between">
-          <div className="chips-strip">
-            {[
-              ['bridges', 'Find Cross-Project Bridges'],
-              ['autolink', 'Link Related Notes'],
-              ['synthesize', 'Cross-Brain Hypothesis']
-            ].map(([k, lbl]) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={agentMode === k}
-                className="chip"
-                onClick={() => setAgentMode(agentMode === k ? null : k)}
-              >
-                {lbl}
-              </button>
-            ))}
-          </div>
-          {agentMode && (
-            <button type="button" className="text-btn" onClick={() => setAgentMode(null)}>
-              ✕
-            </button>
+              )}
+            </div>
           )}
-        </div>
 
-        <div className="dock-input-row">
-          <label htmlFor="graph-agent-input" className="sr-only">
-            Ask Brain Graph Agent
-          </label>
-          <input
-            id="graph-agent-input"
-            type="text"
-            className="dock-input"
-            placeholder="Ask Brain Agent: 'What connects my projects?' or 'Link related notes'..."
-            value={agentInput}
-            onChange={e => setAgentInput(e.target.value)}
-            onKeyDown={e => {
-              if (e.key === 'Enter') handleGraphAsk();
-            }}
-          />
-          <button id="btn-graph-ask" type="button" className="btn btn-primary pill" onClick={handleGraphAsk}>
-            Ask
-          </button>
+          <div className="row-between">
+            <div className="chips-strip">
+              {[
+                ['bridges', 'Find Cross-Project Bridges'],
+                ['autolink', 'Link Related Notes'],
+                ['synthesize', 'Cross-Brain Hypothesis']
+              ].map(([k, lbl]) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={agentMode === k}
+                  className="chip"
+                  onClick={() => setAgentMode(agentMode === k ? null : k)}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="text-btn"
+              onClick={() => {
+                setAgentMode(null);
+                setGraphAgentOpen(false);
+              }}
+            >
+              Hide ✕
+            </button>
+          </div>
+
+          <div className="dock-input-row">
+            <label htmlFor="graph-agent-input" className="sr-only">
+              Ask Brain Graph Agent
+            </label>
+            <input
+              id="graph-agent-input"
+              type="text"
+              className="dock-input"
+              placeholder="Ask Brain Agent: 'What connects my projects?' or 'Link related notes'..."
+              value={agentInput}
+              onChange={e => setAgentInput(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === 'Enter') handleGraphAsk();
+              }}
+            />
+            <button id="btn-graph-ask" type="button" className="btn btn-primary pill" onClick={handleGraphAsk}>
+              Ask
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }

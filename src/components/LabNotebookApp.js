@@ -37,7 +37,7 @@ export default function LabNotebookApp() {
   const [piTab, setPiTab] = useState('updates'); // updates | map
   const [theme, setTheme] = useState('light');
 
-  // Researcher Notes state
+  // Researcher Notes & Calm Progressive-Disclosure UI state
   const [activeNoteId, setActiveNoteId] = useState('n-personal-1');
   const [projectFilter, setProjectFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -45,14 +45,23 @@ export default function LabNotebookApp() {
   const [lastDeletedNote, setLastDeletedNote] = useState(null);
   const [showMath, setShowMath] = useState(false);
   const [dragOverPaper, setDragOverPaper] = useState(false);
-  const [plusMenuOpen, setPlusMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [collapsedFolders, setCollapsedFolders] = useState({});
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+
+  // Notion-style `/` Slash Command Palette state
+  const [slashOpen, setSlashOpen] = useState(false);
+  const [slashQuery, setSlashQuery] = useState('');
+  const [slashIdx, setSlashIdx] = useState(0);
+  const [slashRange, setSlashRange] = useState(null);
 
   // Obsidian [[Wiki-Link]] autocomplete state
   const [wikiPopoverOpen, setWikiPopoverOpen] = useState(false);
   const [wikiFilter, setWikiFilter] = useState('');
   const [wikiTriggerPos, setWikiTriggerPos] = useState(null);
 
-  // Bottom Co-Researcher Agent Dock state
+  // On-Demand Co-Researcher Agent Drawer state (tucked into ✨ pill until needed)
+  const [agentOpen, setAgentOpen] = useState(false);
   const [agentInput, setAgentInput] = useState('');
   const [agentLoading, setAgentLoading] = useState(false);
   const [agentCard, setAgentCard] = useState(null);
@@ -61,9 +70,10 @@ export default function LabNotebookApp() {
   const [planCustomParam, setPlanCustomParam] = useState('');
   const [planCustomSetup, setPlanCustomSetup] = useState('');
 
-  // Demo Calendar Pivot state
+  // Demo Calendar Pivot & Collapsible Quick Scheduler state
   const [pivoted, setPivoted] = useState(false);
   const [calBackup, setCalBackup] = useState(null);
+  const [calAgentOpen, setCalAgentOpen] = useState(false);
   const [calAgentInput, setCalAgentInput] = useState('');
   const [calAgentMsg, setCalAgentMsg] = useState('');
 
@@ -117,6 +127,7 @@ export default function LabNotebookApp() {
   const vaultImportRef = useRef(null);
   const noteTextareaRef = useRef(null);
   const notesAgentInputRef = useRef(null);
+  const moreMenuRef = useRef(null);
   const mapStageRef = useRef(null);
   const saveTimerRef = useRef(null);
   const skipNextSaveRef = useRef(true);
@@ -647,7 +658,8 @@ export default function LabNotebookApp() {
       shortSub: `${tpl.pts.length} pts (${tpl.file})`,
       title: n.title?.trim() ? n.title : tpl.file.replace(/\.csv$/i, '').replace(/_/g, ' ')
     }));
-    setPlusMenuOpen(false);
+    setSlashOpen(false);
+    setMoreMenuOpen(false);
     showToast(`Loaded ${tpl.file} curve ✓`);
   };
 
@@ -708,7 +720,8 @@ export default function LabNotebookApp() {
     a.download = `${slug}.md`;
     a.click();
     URL.revokeObjectURL(url);
-    setPlusMenuOpen(false);
+    setSlashOpen(false);
+    setMoreMenuOpen(false);
     showToast(`Exported ${slug}.md ✓`);
   };
 
@@ -810,7 +823,7 @@ export default function LabNotebookApp() {
     showToast(`Exported complete Obsidian Lab Book (.md) ✓`);
   };
 
-  // Detect typing `[[` in textarea for Obsidian Wiki-Link autocomplete
+  // Detect typing `[[` (Obsidian Wiki-Link) or `/` (Notion Slash Command — safe around units like mg/mL!)
   const handleBodyChange = e => {
     const val = e.target.value;
     const caret = e.target.selectionStart || 0;
@@ -826,9 +839,26 @@ export default function LabNotebookApp() {
       setWikiTriggerPos(caret - openMatch[0].length);
       setWikiFilter(openMatch[1]);
       setWikiPopoverOpen(true);
-    } else if (wikiTriggerPos !== null) {
+      setSlashOpen(false);
+      setSlashRange(null);
+      return;
+    }
+    if (wikiTriggerPos !== null) {
       setWikiPopoverOpen(false);
       setWikiTriggerPos(null);
+    }
+
+    const slashMatch = before.match(/(?:^|\n|\s)\/([a-zA-Z0-9-]{0,18})$/);
+    if (slashMatch) {
+      const q = slashMatch[1] || '';
+      const slashStart = caret - q.length - 1;
+      setSlashQuery(q);
+      setSlashIdx(0);
+      setSlashRange({ start: slashStart, end: caret });
+      setSlashOpen(true);
+    } else if (slashRange !== null) {
+      setSlashOpen(false);
+      setSlashRange(null);
     }
   };
 
@@ -1012,13 +1042,14 @@ export default function LabNotebookApp() {
 
   // Co-Researcher Agent Actions
   const runNotesAgent = async (mode, customPrompt = '') => {
+    setAgentOpen(true);
     if (mode === 'fit') {
       if (!fitEval || !fitEval.plot) {
         setAgentCard({
           kind: 'text',
           tone: 'soft-warning',
           title: 'Curve-Fit Verifier — Need ≥ 2 data points',
-          body: 'Drop a raw .csv / .txt / .xy file onto this note (or load a sample curve from +) so I can evaluate 6 physical models (Poole–Frenkel, Exponential Decay τ, Gaussian FWHM, Power-Law SCLC, Semi-Log, Linear).'
+          body: 'Drop a raw .csv / .txt / .xy file onto this note (or type /csv or /example) so I can evaluate 6 physical models (Poole–Frenkel, Exponential Decay τ, Gaussian FWHM, Power-Law SCLC, Semi-Log, Linear).'
         });
         return;
       }
@@ -1229,6 +1260,8 @@ export default function LabNotebookApp() {
 
   // Open Project Brain Modal (Create OR Edit + Rename / Delete folder)
   const openBrainModal = (mode = 'edit', targetProj = activeTopic) => {
+    setMoreMenuOpen(false);
+    setSlashOpen(false);
     setBrainModalMode(mode);
     if (mode === 'create') {
       setBrainOriginalName('');
@@ -1247,6 +1280,187 @@ export default function LabNotebookApp() {
     setBrainNewPaper('');
     setModal('brain');
   };
+
+  // Collapsible Folder Tree Toggle (Obsidian File Explorer pattern)
+  const toggleFolderCollapsed = projName => {
+    setCollapsedFolders(prev => ({ ...prev, [projName]: !prev[projName] }));
+  };
+
+  // Focused 8-Item Researcher Slash Command Menu (Notion Progressive Disclosure)
+  const slashCommands = useMemo(
+    () => [
+      {
+        id: 'csv',
+        cmd: '/csv',
+        title: 'Upload raw data & curve fit',
+        desc: 'Parse .csv / .txt / .xy, SHA-256 & 6 physical models',
+        keywords: 'csv txt xy data upload plot fit curve raw'
+      },
+      {
+        id: 'plan',
+        cmd: '/plan',
+        title: 'Plan 1-variable matrix',
+        desc: 'Step-by-step protocol & single-parameter sweep',
+        keywords: 'plan protocol matrix experiment variable brainstorm'
+      },
+      {
+        id: 'ai',
+        cmd: '/ai',
+        title: 'Ask Co-Researcher',
+        desc: 'Protocol help, fit check, literature, or 3-line summary',
+        keywords: 'ai ask gemini assistant co-researcher summary'
+      },
+      {
+        id: 'book',
+        cmd: '/book',
+        title: 'Book lab setup & time slot',
+        desc: 'Schedule instrument on the lab calendar',
+        keywords: 'book calendar slot setup instrument device schedule'
+      },
+      {
+        id: 'brain',
+        cmd: '/brain',
+        title: 'Project Brain & OpenAlex DOIs',
+        desc: 'Hypothesis, anchor papers & cross-project links',
+        keywords: 'brain project papers doi literature folder'
+      },
+      {
+        id: 'link',
+        cmd: '/link',
+        title: 'Link another note [[Note]]',
+        desc: 'Connect notes across your Knowledge Graph',
+        keywords: 'link wiki backlink graph connect note'
+      },
+      {
+        id: 'example',
+        cmd: '/example',
+        title: 'Load example spectroscopy curve',
+        desc: 'Test 6-model exponential τ / Poole–Frenkel fitter',
+        keywords: 'example sample demo decay iv curve template'
+      },
+      {
+        id: 'export',
+        cmd: '/export',
+        title: 'Export note as Markdown (.md)',
+        desc: 'Portable Obsidian frontmatter + fitted equation',
+        keywords: 'export markdown md download save obsidian'
+      }
+    ],
+    []
+  );
+
+  const filteredSlashCommands = useMemo(() => {
+    const q = slashQuery.trim().toLowerCase();
+    if (!q) return slashCommands;
+    return slashCommands.filter(
+      c =>
+        c.id.includes(q) ||
+        c.title.toLowerCase().includes(q) ||
+        c.keywords.includes(q)
+    );
+  }, [slashCommands, slashQuery]);
+
+  const executeSlashCommand = cmdItem => {
+    if (!cmdItem) return;
+    if (activeNote && slashRange && typeof slashRange.start === 'number') {
+      const curBody = activeNote.body || '';
+      const cleaned = `${curBody.slice(0, slashRange.start)}${curBody.slice(slashRange.end)}`;
+      updateNote(activeNote.id, {
+        body: cleaned,
+        shortSub: activeNote.pts?.length >= 2 ? activeNote.shortSub : cleaned.trim().slice(0, 26) || 'Ready for notes'
+      });
+    }
+    setSlashOpen(false);
+    setSlashRange(null);
+    setSlashQuery('');
+
+    if (cmdItem.id === 'csv') {
+      fileInputRef.current?.click();
+    } else if (cmdItem.id === 'plan') {
+      const seed = activeNote?.title?.trim() || agentInput.trim() || 'how to do spin casting';
+      setAgentInput(seed);
+      setAgentOpen(true);
+      runNotesAgent('plan', seed);
+      setTimeout(() => notesAgentInputRef.current?.focus(), 40);
+    } else if (cmdItem.id === 'ai') {
+      setAgentOpen(true);
+      setTimeout(() => notesAgentInputRef.current?.focus(), 40);
+    } else if (cmdItem.id === 'book') {
+      openDeviceSlotPicker({ dateISO: todayISO, time: '14:00' });
+    } else if (cmdItem.id === 'brain') {
+      openBrainModal('edit', activeTopic);
+    } else if (cmdItem.id === 'link') {
+      setWikiFilter('');
+      setWikiPopoverOpen(true);
+    } else if (cmdItem.id === 'example') {
+      handleLoadSampleTemplate(activeNote?.kind === 'decay' ? 'iv' : 'decay');
+    } else if (cmdItem.id === 'export') {
+      handleExportMarkdown();
+    }
+  };
+
+  const handleBodyKeyDown = e => {
+    if (slashOpen && filteredSlashCommands.length > 0) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setSlashIdx(i => (i + 1) % filteredSlashCommands.length);
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setSlashIdx(i => (i - 1 + filteredSlashCommands.length) % filteredSlashCommands.length);
+        return;
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        executeSlashCommand(filteredSlashCommands[slashIdx] || filteredSlashCommands[0]);
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setSlashOpen(false);
+        setSlashRange(null);
+        return;
+      }
+    }
+    if (wikiPopoverOpen && e.key === 'Escape') {
+      e.preventDefault();
+      setWikiPopoverOpen(false);
+      setWikiTriggerPos(null);
+    }
+  };
+
+  // Global Keyboard Shortcuts (⌘\ sidebar focus, ⌘J Co-Researcher, Esc close popovers) & Click-Outside
+  useEffect(() => {
+    const onKeyDown = e => {
+      if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
+        e.preventDefault();
+        setSidebarCollapsed(v => !v);
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        setAgentOpen(prev => {
+          const next = !prev;
+          if (next) setTimeout(() => notesAgentInputRef.current?.focus(), 40);
+          return next;
+        });
+      } else if (e.key === 'Escape') {
+        setMoreMenuOpen(false);
+        setSlashOpen(false);
+        setWikiPopoverOpen(false);
+      }
+    };
+    const onMouseDown = e => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setMoreMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onMouseDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onMouseDown);
+    };
+  }, []);
 
   const handleFetchOpenAlexPapers = async () => {
     const query = `${brainNameDraft} ${brainGoalDraft}`.trim() || activeTopic;
@@ -1517,52 +1731,57 @@ export default function LabNotebookApp() {
 
   return (
     <div>
-      {/* Editorial Frosted Top Bar */}
+      {/* Ultra-Calm Frosted Top Bar (4 focal points + single ⋯ menu) */}
       <header className="topbar no-print">
         <div className="topbar-inner">
           <div className="brand-row">
+            {role === 'researcher' && resTab === 'notes' && (
+              <button
+                type="button"
+                id="btn-toggle-sidebar"
+                className="sidebar-toggle-btn"
+                aria-expanded={!sidebarCollapsed}
+                title="Hide or show project folder tree (⌘\ / Ctrl+\)"
+                onClick={() => setSidebarCollapsed(v => !v)}
+              >
+                ◧
+              </button>
+            )}
+
             <div className="logo" aria-hidden="true">
               L
             </div>
-            <span className="brand-title">Lab Notebook</span>
 
-            <div className="ws-switch" role="group" aria-label="Personal Lab or Sample Demo mode">
-              <button
-                type="button"
-                id="btn-mode-personal"
-                className="ws-btn"
-                aria-selected={appMode === 'personal'}
-                onClick={() => handleSelectAppMode('personal')}
-                title="Your private daily research workspace (never overwritten by Sample Demo)"
-              >
-                My Lab
-              </button>
-              <button
-                type="button"
-                id="btn-mode-demo"
-                className="ws-btn"
-                aria-selected={appMode === 'demo'}
-                onClick={() => handleSelectAppMode('demo')}
-                title="Interactive 4-role colleague tour & sample datasets"
-              >
-                Sample Demo
-              </button>
+            <div className="breadcrumb-trail">
+              <span className="brand-title">Lab Notebook</span>
+              {role === 'researcher' && (
+                <>
+                  <span className="breadcrumb-sep">/</span>
+                  <button
+                    type="button"
+                    id="btn-breadcrumb-brain"
+                    className="breadcrumb-folder-btn"
+                    title="Edit Project Brain, hypothesis & OpenAlex DOIs"
+                    onClick={() => openBrainModal('edit', activeTopic)}
+                  >
+                    {activeTopic}
+                  </button>
+                </>
+              )}
             </div>
 
-            <button
-              type="button"
-              id="btn-sync-status"
-              className="sync-pill"
-              onClick={() => (appMode === 'personal' ? setModal('vault') : refreshVault(true))}
-              title={
-                appMode === 'personal'
-                  ? 'Private browser vault — click to download/restore .json or Obsidian .md backup'
-                  : 'Sample Demo sandbox status'
-              }
-              style={{ cursor: 'pointer' }}
-            >
-              {appMode === 'personal' ? `🔒 ${syncState}` : syncState}
-            </button>
+            {appMode === 'demo' && (
+              <button
+                type="button"
+                id="btn-return-personal"
+                className="chip"
+                style={{ fontSize: 11.2, padding: '2.5px 9px' }}
+                onClick={() => handleSelectAppMode('personal')}
+                title="Exit Sample Demo and return to your private My Lab vault"
+              >
+                🎓 Demo · ← My Lab
+              </button>
+            )}
           </div>
 
           {/* Center View Switcher */}
@@ -1628,35 +1847,9 @@ export default function LabNotebookApp() {
             </nav>
           )}
 
-          {/* Calm Right Utilities: Personal Controls in My Lab vs 4-Role Tour in Sample Demo */}
+          {/* Quiet Right Utilities: Saved Status, Theme, & Single ⋯ Overflow Menu */}
           <div className="top-right">
-            {appMode === 'personal' ? (
-              <>
-                <button
-                  type="button"
-                  id="btn-open-my-setups"
-                  className="btn"
-                  style={{ padding: '4.5px 10px', fontSize: 12 }}
-                  onClick={() => setModal('setups')}
-                  title="Customize your real lab instruments & print Bench QR stickers"
-                >
-                  ⚙ Setups ({(ws.instruments || []).length})
-                </button>
-                <button
-                  type="button"
-                  id="btn-open-vault"
-                  className="btn"
-                  style={{ padding: '4.5px 10px', fontSize: 12 }}
-                  onClick={() => {
-                    setConfirmResetVault(false);
-                    setModal('vault');
-                  }}
-                  title="1-click Full Vault .json Backup, Restore, & Complete Obsidian .md Export"
-                >
-                  🗄 Backup
-                </button>
-              </>
-            ) : (
+            {appMode === 'demo' && (
               <>
                 <label htmlFor="role-select" className="sr-only">
                   Active demo role
@@ -1682,17 +1875,29 @@ export default function LabNotebookApp() {
                 >
                   ?
                 </button>
-                <button
-                  type="button"
-                  id="btn-open-feedback"
-                  className="btn pill"
-                  style={{ fontSize: 11.5 }}
-                  onClick={() => setModal('feedback')}
-                >
-                  Feedback
-                </button>
               </>
             )}
+
+            <button
+              type="button"
+              id="btn-sync-status"
+              className="sync-status-quiet"
+              onClick={() => {
+                if (appMode === 'personal') {
+                  setConfirmResetVault(false);
+                  setModal('vault');
+                } else {
+                  refreshVault(true);
+                }
+              }}
+              title={
+                appMode === 'personal'
+                  ? 'Private browser vault — click for .json / Obsidian .md backup'
+                  : 'Sample Demo sandbox status'
+              }
+            >
+              {syncState}
+            </button>
 
             <button
               type="button"
@@ -1703,6 +1908,174 @@ export default function LabNotebookApp() {
             >
               {theme === 'dark' ? '☀' : '☾'}
             </button>
+
+            {/* Single Notion-Style ⋯ Page & Workspace Overflow Menu */}
+            <div className="more-menu-wrap" ref={moreMenuRef}>
+              <button
+                type="button"
+                id="btn-more-menu"
+                className="more-trigger-btn"
+                aria-label="Note and workspace actions"
+                aria-expanded={moreMenuOpen}
+                title="Actions, Export, Vault Backup, Setups & Settings"
+                onClick={() => setMoreMenuOpen(v => !v)}
+              >
+                ⋯
+              </button>
+
+              {moreMenuOpen && (
+                <div id="more-actions-popover" className="more-popover" role="menu">
+                  {role === 'researcher' && resTab === 'notes' && activeNote && (
+                    <>
+                      <div className="menu-group-label">Current Note</div>
+                      <button
+                        type="button"
+                        className="menu-item-row"
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          fileInputRef.current?.click();
+                        }}
+                      >
+                        <span>📂 Upload raw data &amp; fit</span>
+                        <span className="menu-item-meta">/csv</span>
+                      </button>
+                      <button type="button" className="menu-item-row" onClick={handleExportMarkdown}>
+                        <span>⬇ Export note as Markdown</span>
+                        <span className="menu-item-meta">.md</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="menu-item-row"
+                        onClick={() => {
+                          updateNote(activeNote.id, { failed: !activeNote.failed });
+                          setMoreMenuOpen(false);
+                        }}
+                      >
+                        <span>{activeNote.failed ? '✓ Clear failed-run flag' : '⚠ Flag run as failed'}</span>
+                        <span className="menu-item-meta">Pivot</span>
+                      </button>
+                      {appMode === 'demo' && (
+                        <button
+                          type="button"
+                          className="menu-item-row"
+                          onClick={() => {
+                            setMoreMenuOpen(false);
+                            setShareHeadline(activeNote.title || `${activeTopic} run summary`);
+                            setShareSummary(
+                              `${(activeNote.body || '').split('\n')[0].slice(0, 145)}${
+                                fitEval?.plot ? ` (${fitEval.plot.summary})` : ''
+                              }`
+                            );
+                            setModal('share');
+                          }}
+                        >
+                          <span>📤 Send 3-line summary to PI</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        id="btn-delete-note"
+                        className="menu-item-row menu-item-danger"
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          handleDeleteActiveNote();
+                        }}
+                      >
+                        <span>🗑 Delete note</span>
+                        <span className="menu-item-meta">Undoable</span>
+                      </button>
+                      <div className="menu-divider" />
+                    </>
+                  )}
+
+                  <div className="menu-group-label">Lab Workspace</div>
+                  <button
+                    type="button"
+                    className="menu-item-row"
+                    onClick={() => openBrainModal('edit', activeTopic)}
+                  >
+                    <span>🧠 Project Brain &amp; DOIs</span>
+                    <span className="menu-item-meta">{(activeBrain.papers || []).length} papers</span>
+                  </button>
+                  <button
+                    type="button"
+                    id="btn-open-my-setups"
+                    className="menu-item-row"
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      setModal('setups');
+                    }}
+                  >
+                    <span>⚙ Lab Setups &amp; QR Stickers</span>
+                    <span className="menu-item-meta">{(ws.instruments || []).length}</span>
+                  </button>
+                  <button
+                    type="button"
+                    id="btn-open-vault"
+                    className="menu-item-row"
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      setConfirmResetVault(false);
+                      setModal('vault');
+                    }}
+                  >
+                    <span>🗄 Vault Backup &amp; Restore</span>
+                    <span className="menu-item-meta">.json / .md</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="menu-item-row"
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      setModal('ai');
+                    }}
+                  >
+                    <span>🔑 Gemini / OpenAI Key</span>
+                    <span className="menu-item-meta">{localAiKey.trim() ? 'Connected ✓' : 'BYOK'}</span>
+                  </button>
+
+                  <div className="menu-divider" />
+                  {appMode === 'personal' ? (
+                    <button
+                      type="button"
+                      id="btn-mode-demo"
+                      className="menu-item-row"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        handleSelectAppMode('demo');
+                      }}
+                    >
+                      <span>🎓 Sample Demo (4-Role Tour)</span>
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        id="btn-mode-personal"
+                        className="menu-item-row"
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          handleSelectAppMode('personal');
+                        }}
+                      >
+                        <span>🔒 Back to My Lab Vault</span>
+                      </button>
+                      <button
+                        type="button"
+                        id="btn-open-feedback"
+                        className="menu-item-row"
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          setModal('feedback');
+                        }}
+                      >
+                        <span>💬 Colleague Tour Feedback</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </header>
@@ -1737,122 +2110,163 @@ export default function LabNotebookApp() {
         {/* ======================== 1. RESEARCHER: NOTES ======================== */}
         {role === 'researcher' && resTab === 'notes' && (
           <section className="sheet" aria-label="Researcher Lab Notes">
-            <div className="notes-grid">
-              {/* Quiet Left Project Rail */}
-              <aside className="sidebar no-print">
-                <div className="sidebar-top">
-                  <button
-                    type="button"
-                    id="btn-new-note"
-                    className="btn btn-primary"
-                    style={{ flex: 1 }}
-                    onClick={() => handleCreateNote()}
-                  >
-                    + New Note
-                  </button>
-                  <button
-                    type="button"
-                    id="btn-open-brain-sidebar"
-                    className="btn"
-                    title="Edit or rename active Project Brain (goal, anchor DOIs & Cross-Brain links)"
-                    onClick={() => openBrainModal('edit', activeTopic)}
-                  >
-                    🧠 Brain
-                  </button>
-                </div>
-
-                <input
-                  id="note-search-input"
-                  type="search"
-                  className="input"
-                  placeholder="Filter notes, tags, files…"
-                  value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
-                />
-
-                {/* Project Folder Pills */}
-                <div className="proj-pills" role="group" aria-label="Project folders">
-                  <button
-                    type="button"
-                    id="proj-pill-all"
-                    className="proj-pill"
-                    aria-pressed={projectFilter === 'ALL'}
-                    onClick={() => setProjectFilter('ALL')}
-                  >
-                    All ({(ws.notes || []).length})
-                  </button>
-                  {projects.map(p => (
-                    <button
-                      key={p}
-                      type="button"
-                      className="proj-pill"
-                      aria-pressed={projectFilter === p}
-                      onClick={() => {
-                        setProjectFilter(p);
-                        const firstInProj = (ws.notes || []).find(n => n.topic === p);
-                        if (firstInProj) setActiveNoteId(firstInProj.id);
-                      }}
-                    >
-                      {p}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    id="btn-new-project"
-                    className="proj-pill proj-pill-add"
-                    onClick={() => openBrainModal('create')}
-                  >
-                    + Project
-                  </button>
-                </div>
-
-                {/* Undo Deleted Note Strip */}
-                {lastDeletedNote && (
-                  <div
-                    className="soft-warning row-between"
-                    style={{ padding: '6px 9px', borderRadius: 8, fontSize: 11.5 }}
-                  >
-                    <span>Note deleted</span>
+            <div className={`notes-grid${sidebarCollapsed ? ' sidebar-collapsed' : ''}`}>
+              {/* Obsidian-Style Collapsible Folder Tree Sidebar */}
+              {!sidebarCollapsed && (
+                <aside className="sidebar no-print">
+                  <div className="sidebar-top">
                     <button
                       type="button"
-                      id="btn-undo-delete-note"
-                      className="text-btn primary-link"
-                      onClick={handleUndoDeleteNote}
+                      id="btn-new-note"
+                      className="sidebar-new-btn"
+                      onClick={() => handleCreateNote({ topic: activeTopic })}
                     >
-                      Undo ↩
+                      <span>+ New Note</span>
+                      <span className="eyebrow-mono" style={{ fontSize: 10 }}>
+                        Today
+                      </span>
                     </button>
                   </div>
-                )}
 
-                {/* Notes List */}
-                <div className="note-list">
-                  {filteredNotes.map(n => {
-                    const linkCount = extractOutgoingNotes(n, ws.notes || []).length;
-                    return (
+                  <input
+                    id="note-search-input"
+                    type="search"
+                    className="sidebar-search"
+                    placeholder="Search notes, tags, files…"
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                  />
+
+                  {/* Undo Deleted Note Strip */}
+                  {lastDeletedNote && (
+                    <div
+                      className="soft-warning row-between"
+                      style={{ padding: '6px 9px', borderRadius: 8, fontSize: 11.5 }}
+                    >
+                      <span>Note deleted</span>
                       <button
-                        key={n.id}
                         type="button"
-                        className="note-item"
-                        aria-current={activeNote?.id === n.id}
-                        onClick={() => setActiveNoteId(n.id)}
+                        id="btn-undo-delete-note"
+                        className="text-btn primary-link"
+                        onClick={handleUndoDeleteNote}
                       >
-                        <div className="note-item-title">
-                          {n.failed ? '⚠ ' : ''}
-                          {n.title?.trim() || 'Untitled experiment'}
-                        </div>
-                        <div className="note-item-sub">
-                          <span>
-                            {n.privateNote ? '🔒' : '✓'} {n.topic} · {n.shortSub || n.dateLabel}
-                          </span>
-                          {linkCount > 0 && <span>[[{linkCount}]]</span>}
-                        </div>
+                        Undo ↩
                       </button>
-                    );
-                  })}
-                </div>
-              </aside>
+                    </div>
+                  )}
 
-              {/* Editorial Right Note Paper */}
+                  <div className="tree-section-head">
+                    <span className="eyebrow-mono">Folders</span>
+                    <button
+                      type="button"
+                      id="btn-new-project"
+                      className="text-btn"
+                      style={{ fontSize: 11.5 }}
+                      onClick={() => openBrainModal('create')}
+                    >
+                      + Folder
+                    </button>
+                  </div>
+
+                  {/* Hierarchical Project Folder Tree (No wrapping pill wall!) */}
+                  <div className="folder-tree">
+                    {projects.map(proj => {
+                      const q = searchQuery.trim().toLowerCase();
+                      const projNotes = (ws.notes || []).filter(n => {
+                        if ((n.topic || 'Polymer Spectroscopy') !== proj) return false;
+                        if (!q) return true;
+                        return `${n.title} ${n.body} ${n.file} ${(n.tags || []).join(' ')}`
+                          .toLowerCase()
+                          .includes(q);
+                      });
+                      if (q && projNotes.length === 0) return null;
+                      const isCollapsed = !q && Boolean(collapsedFolders[proj]);
+                      const pBrain = ws.projectBrains?.[proj];
+                      const hasBrainInfo = Boolean(
+                        pBrain?.goal || pBrain?.papers?.length || pBrain?.linkedProjects?.length
+                      );
+
+                      return (
+                        <div key={proj} className="folder-group">
+                          <div className="folder-header-row">
+                            <button
+                              type="button"
+                              className="folder-toggle-btn"
+                              aria-expanded={!isCollapsed}
+                              onClick={() => toggleFolderCollapsed(proj)}
+                            >
+                              <span className="folder-chevron">{isCollapsed ? '▸' : '▾'}</span>
+                              <span className="folder-name-text">{proj}</span>
+                              <span className="folder-count">{projNotes.length}</span>
+                            </button>
+                            <div className="folder-actions">
+                              <button
+                                type="button"
+                                className="folder-icon-btn"
+                                title={`Project Brain & DOIs for ${proj}`}
+                                style={hasBrainInfo ? { color: 'var(--accent-teal)' } : undefined}
+                                onClick={() => openBrainModal('edit', proj)}
+                              >
+                                🧠
+                              </button>
+                              <button
+                                type="button"
+                                className="folder-icon-btn"
+                                title={`New note in ${proj}`}
+                                onClick={() => {
+                                  setCollapsedFolders(prev => ({ ...prev, [proj]: false }));
+                                  handleCreateNote({ topic: proj });
+                                }}
+                              >
+                                +
+                              </button>
+                            </div>
+                          </div>
+
+                          {!isCollapsed && (
+                            <div className="folder-children">
+                              {projNotes.length === 0 ? (
+                                <button
+                                  type="button"
+                                  className="text-btn"
+                                  style={{ textAlign: 'left', padding: '5px 8px', fontSize: 11.5 }}
+                                  onClick={() => handleCreateNote({ topic: proj })}
+                                >
+                                  + Add note…
+                                </button>
+                              ) : (
+                                projNotes.map(n => {
+                                  const linkCount = extractOutgoingNotes(n, ws.notes || []).length;
+                                  return (
+                                    <button
+                                      key={n.id}
+                                      type="button"
+                                      className="note-item"
+                                      aria-current={activeNote?.id === n.id}
+                                      onClick={() => setActiveNoteId(n.id)}
+                                    >
+                                      <div className="note-item-title">
+                                        {n.failed ? '⚠ ' : ''}
+                                        {n.title?.trim() || 'Untitled experiment'}
+                                      </div>
+                                      <div className="note-item-sub">
+                                        <span>{n.shortSub || n.dateLabel}</span>
+                                        {linkCount > 0 && <span>[[{linkCount}]]</span>}
+                                      </div>
+                                    </button>
+                                  );
+                                })
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </aside>
+              )}
+
+              {/* Notion-Style Zero-Button Writing Paper */}
               {activeNote && (
                 <div
                   className={`paper${dragOverPaper ? ' page-drop-active' : ''}`}
@@ -1868,148 +2282,8 @@ export default function LabNotebookApp() {
                     if (f) handleIngestFile(f);
                   }}
                 >
-                  {/* Top Paper Meta Bar */}
-                  <div className="paper-meta no-print">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
-                      <span className="mono-num">{activeNote.dateLabel}</span>
-                      <span>·</span>
-                      <label htmlFor="note-topic-input" className="sr-only">
-                        Project folder
-                      </label>
-                      <input
-                        id="note-topic-input"
-                        className="topic-inline-input"
-                        value={activeNote.topic || ''}
-                        placeholder="Project folder"
-                        title="Project folder name"
-                        onChange={e => updateNote(activeNote.id, { topic: e.target.value })}
-                      />
-                      <button
-                        type="button"
-                        id="btn-open-brain"
-                        className="chip"
-                        style={{ fontSize: 11.5, padding: '2px 9px' }}
-                        onClick={() => openBrainModal('edit', activeTopic)}
-                      >
-                        🧠 Brain ({(activeBrain.papers || []).length})
-                        {(activeBrain.linkedProjects || []).length > 0 && ` · 🔗${activeBrain.linkedProjects.length}`}
-                      </button>
-                      <button
-                        type="button"
-                        id="btn-insert-wikilink"
-                        className="chip"
-                        style={{ fontSize: 11.5, padding: '2px 9px' }}
-                        onClick={() => setWikiPopoverOpen(v => !v)}
-                      >
-                        [[Link]]
-                      </button>
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                      <button
-                        type="button"
-                        id="btn-toggle-private"
-                        className="chip"
-                        aria-pressed={!activeNote.privateNote}
-                        onClick={() => updateNote(activeNote.id, { privateNote: !activeNote.privateNote })}
-                        title="Private notes remain strictly private"
-                      >
-                        {activeNote.privateNote ? '🔒 Private' : '✓ Shared'}
-                      </button>
-                      <button
-                        type="button"
-                        id="btn-toggle-failed"
-                        className="chip"
-                        aria-pressed={Boolean(activeNote.failed)}
-                        onClick={() => updateNote(activeNote.id, { failed: !activeNote.failed })}
-                      >
-                        {activeNote.failed ? '⚠ Failed (Pivot)' : 'Flag failed'}
-                      </button>
-                      <button
-                        type="button"
-                        id="btn-export-md"
-                        className="btn"
-                        style={{ padding: '3px 9px', fontSize: 11.5 }}
-                        onClick={handleExportMarkdown}
-                      >
-                        Export .md
-                      </button>
-                      {appMode === 'demo' && (
-                        <button
-                          type="button"
-                          id="btn-open-share-pi"
-                          className="btn"
-                          style={{ padding: '3px 9px', fontSize: 11.5 }}
-                          onClick={() => {
-                            setShareHeadline(activeNote.title || `${activeTopic} run summary`);
-                            setShareSummary(
-                              `${(activeNote.body || '').split('\n')[0].slice(0, 145)}${
-                                fitEval?.plot ? ` (${fitEval.plot.summary})` : ''
-                              }`
-                            );
-                            setModal('share');
-                          }}
-                        >
-                          Send to PI
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        id="btn-delete-note"
-                        className="text-btn"
-                        style={{ marginLeft: 4 }}
-                        title="Delete this note (can undo)"
-                        onClick={handleDeleteActiveNote}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Obsidian [[Wiki-Link]] Autocomplete Popover */}
-                  {wikiPopoverOpen && (
-                    <div id="wikilink-popover" className="wikilink-popover no-print">
-                      <div className="row-between">
-                        <strong style={{ fontSize: 12 }}>Link another Lab Note [[…]]</strong>
-                        <button type="button" className="text-btn" onClick={() => setWikiPopoverOpen(false)}>
-                          ✕
-                        </button>
-                      </div>
-                      <input
-                        id="wikilink-filter-input"
-                        className="input"
-                        placeholder="Search notes across projects…"
-                        value={wikiFilter}
-                        onChange={e => setWikiFilter(e.target.value)}
-                      />
-                      <div className="wl-list">
-                        {(ws.notes || [])
-                          .filter(
-                            n =>
-                              n.id !== activeNote.id &&
-                              (!wikiFilter.trim() ||
-                                `${n.title} ${n.topic}`.toLowerCase().includes(wikiFilter.trim().toLowerCase()))
-                          )
-                          .map(n => (
-                            <button
-                              key={n.id}
-                              type="button"
-                              className="wl-item"
-                              onClick={() => insertWikiLinkTarget(n)}
-                            >
-                              <span style={{ fontWeight: 600 }}>{n.title?.trim() || 'Untitled experiment'}</span>
-                              <span style={{ fontSize: 11, color: 'var(--muted)' }}>
-                                {n.topic !== activeNote.topic ? `🔗 Cross-project (${n.topic})` : n.topic} ·{' '}
-                                {n.dateLabel}
-                              </span>
-                            </button>
-                          ))}
-                      </div>
-                    </div>
-                  )}
-
                   <div className="paper-body">
-                    {/* Targeted PI Check-In Request Banner (Demo mode) */}
+                    {/* Targeted PI Check-In Request Banner (Demo mode only) */}
                     {appMode === 'demo' && (ws.pendingRequests || []).length > 0 && (
                       <div
                         className="soft-warning no-print"
@@ -2053,22 +2327,71 @@ export default function LabNotebookApp() {
                       </div>
                     )}
 
-                    {/* Editorial Serif Title & Interactive Specimen Tag Strip */}
+                    {/* Editorial Serif Title + Single Whisper-Quiet Property Line */}
                     <div>
                       <input
                         id="note-title-input"
                         className="note-title-input"
-                        placeholder="Experiment title or hypothesis (e.g. PBTTT-C14 spin-cast RPM & vibronic ratio)…"
+                        placeholder="Untitled experiment…"
                         value={activeNote.title || ''}
                         onChange={e => updateNote(activeNote.id, { title: e.target.value })}
                       />
-                      <div className="note-tags-line">
+
+                      <div className="quiet-props-line no-print">
+                        <span>{activeNote.dateLabel}</span>
+                        <span className="quiet-prop-sep">·</span>
+                        <label htmlFor="note-folder-select" className="sr-only">
+                          Project folder
+                        </label>
+                        <select
+                          id="note-folder-select"
+                          className="quiet-folder-select"
+                          value={activeNote.topic || projects[0] || 'Polymer Spectroscopy'}
+                          title="Move note to project folder"
+                          onChange={e => {
+                            if (e.target.value === '__new_folder__') {
+                              openBrainModal('create');
+                            } else {
+                              updateNote(activeNote.id, { topic: e.target.value });
+                            }
+                          }}
+                        >
+                          {projects.map(p => (
+                            <option key={p} value={p}>
+                              {p}
+                            </option>
+                          ))}
+                          <option value="__new_folder__">+ New folder…</option>
+                        </select>
+
+                        <span className="quiet-prop-sep">·</span>
+                        <button
+                          type="button"
+                          id="btn-toggle-private"
+                          className="quiet-prop-btn"
+                          onClick={() => updateNote(activeNote.id, { privateNote: !activeNote.privateNote })}
+                          title="Toggle private vs opt-in shared status"
+                        >
+                          {activeNote.privateNote ? '🔒 Private' : '✓ Shared'}
+                        </button>
+
+                        {activeNote.failed && (
+                          <button
+                            type="button"
+                            className="quiet-failed-badge"
+                            title="Click to clear failed-run flag"
+                            onClick={() => updateNote(activeNote.id, { failed: false })}
+                          >
+                            ⚠ Failed run ×
+                          </button>
+                        )}
+
                         {(activeNote.tags || []).map((tag, idx) => (
                           <span key={`${tag}-${idx}`} className="tag-badge">
-                            <span>{tag}</span>
+                            <span>#{tag}</span>
                             <button
                               type="button"
-                              className="tag-remove-btn no-print"
+                              className="tag-remove-btn"
                               aria-label={`Remove tag ${tag}`}
                               onClick={() => handleRemoveTag(tag)}
                             >
@@ -2076,10 +2399,11 @@ export default function LabNotebookApp() {
                             </button>
                           </span>
                         ))}
+
                         <input
                           id="note-add-tag-input"
-                          className="tag-add-input no-print"
-                          placeholder="+ sample / tag"
+                          className="tag-add-input"
+                          placeholder="+ tag"
                           value={newTagInput}
                           onChange={e => setNewTagInput(e.target.value)}
                           onKeyDown={e => {
@@ -2095,69 +2419,101 @@ export default function LabNotebookApp() {
                       </div>
                     </div>
 
-                    {/* Calm Blank-Note Researcher Quick-Start Strip */}
-                    {isBlankNote && (
-                      <div
-                        className="soft-box no-print"
-                        style={{
-                          padding: '10px 13px',
-                          borderRadius: 11,
-                          border: '1px dashed var(--border)',
-                          display: 'flex',
-                          flexWrap: 'wrap',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 8,
-                          fontSize: 12
-                        }}
-                      >
-                        <span style={{ color: 'var(--muted)' }}>
-                          Type observations below, drop any raw <code>.csv / .txt / .xy</code> file onto this sheet, or
-                          plan a 1-variable matrix:
-                        </span>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                          <button
-                            type="button"
-                            id="btn-blank-upload"
-                            className="btn"
-                            onClick={() => fileInputRef.current?.click()}
-                          >
-                            📂 Upload Raw (.csv / .txt)
-                          </button>
-                          <button
-                            type="button"
-                            id="btn-blank-brainstorm"
-                            className="btn btn-primary"
-                            onClick={() => {
-                              setAgentInput('how to do spin casting');
-                              notesAgentInputRef.current?.focus();
-                              runNotesAgent('plan', 'how to do spin casting');
-                            }}
-                          >
-                            💡 Plan 1-Variable Matrix
-                          </button>
-                          <button
-                            type="button"
-                            id="btn-blank-book-cal"
-                            className="btn"
-                            onClick={() => openDeviceSlotPicker({ dateISO: todayISO, time: '14:00' })}
-                          >
-                            📅 Book Setup
-                          </button>
+                    {/* Pure Writing Canvas + Inline `/` Slash Menu + `[[` Wiki-Link Menu */}
+                    <div className="editor-canvas-wrap">
+                      {slashOpen && (
+                        <div id="slash-command-popover" className="slash-popover no-print" role="listbox">
+                          <div className="slash-head">
+                            <span className="eyebrow-mono">
+                              Commands {slashQuery ? `· /${slashQuery}` : '· ↑↓ Enter'}
+                            </span>
+                            <button
+                              type="button"
+                              className="text-btn"
+                              onClick={() => {
+                                setSlashOpen(false);
+                                setSlashRange(null);
+                              }}
+                            >
+                              ✕
+                            </button>
+                          </div>
+                          {filteredSlashCommands.length === 0 ? (
+                            <div style={{ padding: '8px 10px', fontSize: 12, color: 'var(--muted)' }}>
+                              No matching command — press Esc to continue typing
+                            </div>
+                          ) : (
+                            filteredSlashCommands.map((c, idx) => (
+                              <button
+                                key={c.id}
+                                type="button"
+                                className="slash-item"
+                                data-active={idx === slashIdx}
+                                onMouseEnter={() => setSlashIdx(idx)}
+                                onClick={() => executeSlashCommand(c)}
+                              >
+                                <span className="slash-cmd-key">{c.cmd}</span>
+                                <span className="slash-cmd-text">
+                                  <span className="slash-cmd-title">{c.title}</span>
+                                  <span className="slash-cmd-desc">{c.desc}</span>
+                                </span>
+                              </button>
+                            ))
+                          )}
                         </div>
-                      </div>
-                    )}
+                      )}
 
-                    {/* Free-Form Note Body */}
-                    <textarea
-                      ref={noteTextareaRef}
-                      id="note-body-textarea"
-                      className="note-textarea"
-                      rows={isBlankNote ? 7 : 6}
-                      placeholder="Record sample prep, concentrations, spin RPM, annealing ramp, laser fluence, or type [[ to link related notes across projects…"
-                      value={activeNote.body || ''}
-                      onChange={handleBodyChange}
-                    />
+                      {wikiPopoverOpen && (
+                        <div id="wikilink-popover" className="wikilink-popover no-print">
+                          <div className="row-between">
+                            <strong style={{ fontSize: 12 }}>Link Lab Note [[…]]</strong>
+                            <button type="button" className="text-btn" onClick={() => setWikiPopoverOpen(false)}>
+                              ✕
+                            </button>
+                          </div>
+                          <input
+                            id="wikilink-filter-input"
+                            className="input"
+                            placeholder="Search notes across folders…"
+                            value={wikiFilter}
+                            onChange={e => setWikiFilter(e.target.value)}
+                          />
+                          <div className="wl-list">
+                            {(ws.notes || [])
+                              .filter(
+                                n =>
+                                  n.id !== activeNote.id &&
+                                  (!wikiFilter.trim() ||
+                                    `${n.title} ${n.topic}`.toLowerCase().includes(wikiFilter.trim().toLowerCase()))
+                              )
+                              .map(n => (
+                                <button
+                                  key={n.id}
+                                  type="button"
+                                  className="wl-item"
+                                  onClick={() => insertWikiLinkTarget(n)}
+                                >
+                                  <span style={{ fontWeight: 600 }}>{n.title?.trim() || 'Untitled experiment'}</span>
+                                  <span style={{ fontSize: 11, color: 'var(--muted)' }}>
+                                    {n.topic !== activeNote.topic ? `🔗 ${n.topic}` : n.topic} · {n.dateLabel}
+                                  </span>
+                                </button>
+                              ))}
+                          </div>
+                        </div>
+                      )}
+
+                      <textarea
+                        ref={noteTextareaRef}
+                        id="note-body-textarea"
+                        className="note-textarea"
+                        rows={isBlankNote ? 10 : 8}
+                        placeholder="Write observations, type / for commands (upload CSV, plan matrix, book setup, ask AI), [[ to link notes, or drop any .csv / .txt file…"
+                        value={activeNote.body || ''}
+                        onChange={handleBodyChange}
+                        onKeyDown={handleBodyKeyDown}
+                      />
+                    </div>
 
                     {/* Obsidian Connections & Two-Way Backlinks Strip */}
                     {(outgoingNotes.length > 0 ||
@@ -2363,403 +2719,396 @@ export default function LabNotebookApp() {
                         )}
                       </div>
                     )}
-                  </div>
 
-                  {/* Floating Co-Researcher Prompt Composer Capsule */}
-                  <div className="dock no-print">
-                    {agentCard && (
-                      <div className={`agent-answer ${agentCard.tone || 'soft-primary'}`}>
-                        <div className="row-between">
-                          <strong>
-                            {agentCard.kind === 'plan' && liveBrainstorm
-                              ? `${liveBrainstorm.profile.name} — Protocol & Tunable Parameters (${agentCard.llmProvider})`
-                              : agentCard.title}
-                          </strong>
-                          <button type="button" className="text-btn" onClick={() => setAgentCard(null)}>
-                            ✕
-                          </button>
-                        </div>
+                    {/* Quiet On-Demand Co-Researcher Pill vs Expanded Drawer (Zero permanent bottom clutter!) */}
+                    {!agentOpen && !agentCard ? (
+                      <div className="paper-footer-quiet no-print">
+                        <button
+                          type="button"
+                          id="btn-open-slash-footer"
+                          className="quiet-slash-trigger"
+                          onClick={() => {
+                            setSlashQuery('');
+                            setSlashIdx(0);
+                            setSlashRange(null);
+                            setSlashOpen(v => !v);
+                          }}
+                        >
+                          <span>+ Command</span>
+                          <span className="quiet-kbd">/</span>
+                        </button>
 
-                        {agentCard.kind === 'text' && <div>{agentCard.body}</div>}
-
-                        {agentCard.kind === 'fit' && (
-                          <>
-                            <div style={{ whiteSpace: 'pre-line' }}>{agentCard.body}</div>
-                            <div>
-                              <button
-                                type="button"
-                                className="btn btn-primary"
-                                style={{ padding: '4px 10px', fontSize: 11.5 }}
-                                onClick={() => {
-                                  updateNote(activeNote.id, n => ({
-                                    body: `${(n.body || '').trim()}\n\n${agentCard.insertText}`.trim()
-                                  }));
-                                  showToast('Inserted verified curve-fit summary ✓');
-                                }}
-                              >
-                                + Insert fit equation into note
+                        <button
+                          type="button"
+                          id="btn-toggle-agent"
+                          className="co-researcher-pill"
+                          onClick={() => {
+                            setAgentOpen(true);
+                            setTimeout(() => notesAgentInputRef.current?.focus(), 40);
+                          }}
+                          title="Open Co-Researcher assistant (⌘J / Ctrl+J)"
+                        >
+                          {localAiKey.trim() && <span className="ai-status-dot" title="Personal AI key connected" />}
+                          <span>✨ Co-Researcher</span>
+                          <span className="quiet-kbd">⌘J</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="agent-drawer no-print">
+                        {agentCard && (
+                          <div className={`agent-answer ${agentCard.tone || 'soft-primary'}`}>
+                            <div className="row-between">
+                              <strong>
+                                {agentCard.kind === 'plan' && liveBrainstorm
+                                  ? `${liveBrainstorm.profile.name} — Protocol & Tunable Parameters (${agentCard.llmProvider})`
+                                  : agentCard.title}
+                              </strong>
+                              <button type="button" className="text-btn" onClick={() => setAgentCard(null)}>
+                                ✕
                               </button>
                             </div>
-                          </>
-                        )}
 
-                        {agentCard.kind === 'papers' && (
-                          <>
-                            <div>
-                              <strong>Hypothesis:</strong> {agentCard.goal}
-                            </div>
-                            {agentCard.papers.length > 0 ? (
-                              <ul style={{ margin: '2px 0 2px 18px', padding: 0 }}>
-                                {agentCard.papers.map((p, idx) => (
-                                  <li key={idx}>{p}</li>
-                                ))}
-                              </ul>
-                            ) : (
-                              <div>No papers pinned in {activeTopic} yet.</div>
-                            )}
-                            <div className="row-between" style={{ marginTop: 2 }}>
-                              <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>{agentCard.isolatedNote}</span>
-                              <button
-                                type="button"
-                                className="btn"
-                                style={{ padding: '3px 9px', fontSize: 11.5 }}
-                                onClick={() => openBrainModal('edit', activeTopic)}
-                              >
-                                🧠 Manage Brain &amp; OpenAlex DOIs
-                              </button>
-                            </div>
-                          </>
-                        )}
+                            {agentCard.kind === 'text' && <div>{agentCard.body}</div>}
 
-                        {agentCard.kind === 'pi-draft' && (
-                          <>
-                            <div>
-                              <strong>Headline:</strong> {agentCard.headline}
-                            </div>
-                            <div>
-                              <strong>3-Line Summary:</strong> {agentCard.summary}
-                            </div>
-                            <div>
-                              <button
-                                type="button"
-                                className="btn btn-primary"
-                                style={{ padding: '4px 10px', fontSize: 11.5 }}
-                                onClick={() => {
-                                  navigator.clipboard?.writeText(`${agentCard.headline}\n${agentCard.summary}`);
-                                  if (appMode === 'demo') setModal('share');
-                                  else showToast('Copied 3-line summary to clipboard ✓');
-                                }}
-                              >
-                                {appMode === 'demo' ? 'Review & Publish to PI Feed' : 'Copy 3-Line Summary ✓'}
-                              </button>
-                            </div>
-                          </>
-                        )}
-
-                        {agentCard.kind === 'plan' && liveBrainstorm && (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                            {agentLoading && (
-                              <div style={{ fontSize: 11.5, color: 'var(--muted)' }}>
-                                Consulting your {localAiProvider === 'openai' ? 'OpenAI' : 'Gemini'} key…
-                              </div>
-                            )}
-
-                            {agentCard.llmError && (
-                              <div
-                                className="soft-warning row-between"
-                                style={{ padding: '6px 10px', borderRadius: 8, fontSize: 11.5 }}
-                              >
-                                <span>⚠ API Key Error: {agentCard.llmError}</span>
-                                <button
-                                  type="button"
-                                  className="text-btn primary-link"
-                                  onClick={() => setModal('ai')}
-                                >
-                                  🔑 Check / create new Gemini key →
-                                </button>
-                              </div>
-                            )}
-
-                            {agentCard.llmText ? (
-                              <div
-                                style={{
-                                  whiteSpace: 'pre-line',
-                                  background: 'var(--card)',
-                                  padding: '8px 10px',
-                                  borderRadius: 8,
-                                  border: '1px solid var(--line)'
-                                }}
-                              >
-                                {agentCard.llmText}
-                              </div>
-                            ) : (
-                              <div>
-                                <div style={{ fontWeight: 600, marginBottom: 3 }}>
-                                  Bench Protocol (zero unasked assumptions):
-                                </div>
-                                <ol style={{ margin: '0 0 0 18px', padding: 0 }}>
-                                  {liveBrainstorm.profile.protocol.map((step, i) => (
-                                    <li key={i}>{step}</li>
-                                  ))}
-                                </ol>
-                              </div>
-                            )}
-
-                            <div>
-                              <div style={{ fontWeight: 600, marginBottom: 4 }}>
-                                Choose 1 parameter to vary (everything else stays fixed):
-                              </div>
-                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-                                {liveBrainstorm.profile.params.map((p, idx) => (
+                            {agentCard.kind === 'fit' && (
+                              <>
+                                <div style={{ whiteSpace: 'pre-line' }}>{agentCard.body}</div>
+                                <div>
                                   <button
-                                    key={p.label}
                                     type="button"
-                                    className="chip"
-                                    style={{ fontSize: 11.5, padding: '2px 9px' }}
-                                    aria-pressed={!planCustomParam && liveBrainstorm.paramIdx === idx}
+                                    className="btn btn-primary"
+                                    style={{ padding: '4px 10px', fontSize: 11.5 }}
                                     onClick={() => {
-                                      setPlanParamIdx(idx);
-                                      setPlanCustomParam('');
+                                      updateNote(activeNote.id, n => ({
+                                        body: `${(n.body || '').trim()}\n\n${agentCard.insertText}`.trim()
+                                      }));
+                                      showToast('Inserted verified curve-fit summary ✓');
                                     }}
                                   >
-                                    {p.label} ({p.range})
+                                    + Insert fit equation into note
                                   </button>
-                                ))}
-                                <input
-                                  id="plan-custom-param-input"
-                                  className="input"
-                                  style={{ padding: '2px 8px', fontSize: 11.5, width: 165 }}
-                                  placeholder="Or custom parameter…"
-                                  value={planCustomParam}
-                                  onChange={e => setPlanCustomParam(e.target.value)}
-                                />
-                              </div>
-                            </div>
+                                </div>
+                              </>
+                            )}
 
-                            <div
-                              style={{
-                                background: 'var(--card)',
-                                padding: '7px 10px',
-                                borderRadius: 8,
-                                border: '1px solid var(--line)',
-                                fontSize: 12
-                              }}
-                            >
-                              {liveBrainstorm.steps.map((s, idx) => (
-                                <div key={idx}>• {s}</div>
-                              ))}
-                            </div>
+                            {agentCard.kind === 'papers' && (
+                              <>
+                                <div>
+                                  <strong>Hypothesis:</strong> {agentCard.goal}
+                                </div>
+                                {agentCard.papers.length > 0 ? (
+                                  <ul style={{ margin: '2px 0 2px 18px', padding: 0 }}>
+                                    {agentCard.papers.map((p, idx) => (
+                                      <li key={idx}>{p}</li>
+                                    ))}
+                                  </ul>
+                                ) : (
+                                  <div>No papers pinned in {activeTopic} yet.</div>
+                                )}
+                                <div className="row-between" style={{ marginTop: 2 }}>
+                                  <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>{agentCard.isolatedNote}</span>
+                                  <button
+                                    type="button"
+                                    className="btn"
+                                    style={{ padding: '3px 9px', fontSize: 11.5 }}
+                                    onClick={() => openBrainModal('edit', activeTopic)}
+                                  >
+                                    🧠 Manage Brain &amp; OpenAlex DOIs
+                                  </button>
+                                </div>
+                              </>
+                            )}
 
-                            <div className="row-between">
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                                <label htmlFor="plan-device-select" style={{ fontWeight: 600, fontSize: 12 }}>
-                                  Device:
-                                </label>
-                                <select
-                                  id="plan-device-select"
-                                  className="select"
-                                  style={{ padding: '3px 8px', fontSize: 12 }}
-                                  value={liveBrainstorm.setup1}
-                                  onChange={e => setPlanCustomSetup(e.target.value)}
+                            {agentCard.kind === 'pi-draft' && (
+                              <>
+                                <div>
+                                  <strong>Headline:</strong> {agentCard.headline}
+                                </div>
+                                <div>
+                                  <strong>3-Line Summary:</strong> {agentCard.summary}
+                                </div>
+                                <div>
+                                  <button
+                                    type="button"
+                                    className="btn btn-primary"
+                                    style={{ padding: '4px 10px', fontSize: 11.5 }}
+                                    onClick={() => {
+                                      navigator.clipboard?.writeText(`${agentCard.headline}\n${agentCard.summary}`);
+                                      if (appMode === 'demo') setModal('share');
+                                      else showToast('Copied 3-line summary to clipboard ✓');
+                                    }}
+                                  >
+                                    {appMode === 'demo' ? 'Review & Publish to PI Feed' : 'Copy 3-Line Summary ✓'}
+                                  </button>
+                                </div>
+                              </>
+                            )}
+
+                            {agentCard.kind === 'plan' && liveBrainstorm && (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                {agentLoading && (
+                                  <div style={{ fontSize: 11.5, color: 'var(--muted)' }}>
+                                    Consulting your {localAiProvider === 'openai' ? 'OpenAI' : 'Gemini'} key…
+                                  </div>
+                                )}
+
+                                {agentCard.llmError && (
+                                  <div
+                                    className="soft-warning row-between"
+                                    style={{ padding: '6px 10px', borderRadius: 8, fontSize: 11.5 }}
+                                  >
+                                    <span>⚠ API Key Error: {agentCard.llmError}</span>
+                                    <button
+                                      type="button"
+                                      className="text-btn primary-link"
+                                      onClick={() => setModal('ai')}
+                                    >
+                                      🔑 Check / create new Gemini key →
+                                    </button>
+                                  </div>
+                                )}
+
+                                {agentCard.llmText ? (
+                                  <div
+                                    style={{
+                                      whiteSpace: 'pre-line',
+                                      background: 'var(--card)',
+                                      padding: '8px 10px',
+                                      borderRadius: 8,
+                                      border: '1px solid var(--line)'
+                                    }}
+                                  >
+                                    {agentCard.llmText}
+                                  </div>
+                                ) : (
+                                  <div>
+                                    <div style={{ fontWeight: 600, marginBottom: 3 }}>
+                                      Bench Protocol (zero unasked assumptions):
+                                    </div>
+                                    <ol style={{ margin: '0 0 0 18px', padding: 0 }}>
+                                      {liveBrainstorm.profile.protocol.map((step, i) => (
+                                        <li key={i}>{step}</li>
+                                      ))}
+                                    </ol>
+                                  </div>
+                                )}
+
+                                <div>
+                                  <div style={{ fontWeight: 600, marginBottom: 4 }}>
+                                    Choose 1 parameter to vary (everything else stays fixed):
+                                  </div>
+                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                                    {liveBrainstorm.profile.params.map((p, idx) => (
+                                      <button
+                                        key={p.label}
+                                        type="button"
+                                        className="chip"
+                                        style={{ fontSize: 11.5, padding: '2px 9px' }}
+                                        aria-pressed={!planCustomParam && liveBrainstorm.paramIdx === idx}
+                                        onClick={() => {
+                                          setPlanParamIdx(idx);
+                                          setPlanCustomParam('');
+                                        }}
+                                      >
+                                        {p.label} ({p.range})
+                                      </button>
+                                    ))}
+                                    <input
+                                      id="plan-custom-param-input"
+                                      className="input"
+                                      style={{ padding: '2px 8px', fontSize: 11.5, width: 165 }}
+                                      placeholder="Or custom parameter…"
+                                      value={planCustomParam}
+                                      onChange={e => setPlanCustomParam(e.target.value)}
+                                    />
+                                  </div>
+                                </div>
+
+                                <div
+                                  style={{
+                                    background: 'var(--card)',
+                                    padding: '7px 10px',
+                                    borderRadius: 8,
+                                    border: '1px solid var(--line)',
+                                    fontSize: 12
+                                  }}
                                 >
-                                  {Array.from(
-                                    new Set([liveBrainstorm.setup1, ...(ws.instruments || []).map(i => i.name)])
-                                  ).map(name => (
-                                    <option key={name} value={name}>
-                                      {name}
-                                    </option>
+                                  {liveBrainstorm.steps.map((s, idx) => (
+                                    <div key={idx}>• {s}</div>
                                   ))}
-                                </select>
-                              </div>
+                                </div>
 
-                              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                                <button
-                                  type="button"
-                                  id="btn-insert-plan-note"
-                                  className="btn btn-primary"
-                                  style={{ padding: '4px 10px', fontSize: 11.5 }}
-                                  onClick={handleInsertBrainstormIntoNote}
-                                >
-                                  + Insert Protocol &amp; Matrix
-                                </button>
-                                <button
-                                  type="button"
-                                  id="btn-plan-choose-slot"
-                                  className="btn"
-                                  style={{ padding: '4px 10px', fontSize: 11.5 }}
-                                  onClick={() =>
-                                    openDeviceSlotPicker({
-                                      dateISO: todayISO,
-                                      dayKey: 'mon',
-                                      time: '14:00',
-                                      equip: liveBrainstorm.setup1,
-                                      title: liveBrainstorm.shortTitle
-                                    })
-                                  }
-                                >
-                                  📅 Choose Device &amp; Slot…
-                                </button>
-                              </div>
-                            </div>
+                                <div className="row-between">
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                    <label htmlFor="plan-device-select" style={{ fontWeight: 600, fontSize: 12 }}>
+                                      Device:
+                                    </label>
+                                    <select
+                                      id="plan-device-select"
+                                      className="select"
+                                      style={{ padding: '3px 8px', fontSize: 12 }}
+                                      value={liveBrainstorm.setup1}
+                                      onChange={e => setPlanCustomSetup(e.target.value)}
+                                    >
+                                      {Array.from(
+                                        new Set([liveBrainstorm.setup1, ...(ws.instruments || []).map(i => i.name)])
+                                      ).map(name => (
+                                        <option key={name} value={name}>
+                                          {name}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </div>
 
-                            {!localAiKey.trim() && (
-                              <div
-                                style={{
-                                  fontSize: 11.5,
-                                  color: 'var(--muted)',
-                                  borderTop: '1px dashed var(--line)',
-                                  paddingTop: 6
-                                }}
-                              >
-                                Running Built-in Lab KB ·{' '}
-                                <button
-                                  type="button"
-                                  id="btn-inline-connect-gemini"
-                                  className="text-btn primary-link"
-                                  onClick={() => setModal('ai')}
-                                >
-                                  🔑 Click here to create &amp; add your free Gemini API key →
-                                </button>
+                                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                                    <button
+                                      type="button"
+                                      id="btn-insert-plan-note"
+                                      className="btn btn-primary"
+                                      style={{ padding: '4px 10px', fontSize: 11.5 }}
+                                      onClick={handleInsertBrainstormIntoNote}
+                                    >
+                                      + Insert Protocol &amp; Matrix
+                                    </button>
+                                    <button
+                                      type="button"
+                                      id="btn-plan-choose-slot"
+                                      className="btn"
+                                      style={{ padding: '4px 10px', fontSize: 11.5 }}
+                                      onClick={() =>
+                                        openDeviceSlotPicker({
+                                          dateISO: todayISO,
+                                          dayKey: 'mon',
+                                          time: '14:00',
+                                          equip: liveBrainstorm.setup1,
+                                          title: liveBrainstorm.shortTitle
+                                        })
+                                      }
+                                    >
+                                      📅 Choose Device &amp; Slot…
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {!localAiKey.trim() && (
+                                  <div
+                                    style={{
+                                      fontSize: 11.5,
+                                      color: 'var(--muted)',
+                                      borderTop: '1px dashed var(--line)',
+                                      paddingTop: 6
+                                    }}
+                                  >
+                                    Running Built-in Lab KB ·{' '}
+                                    <button
+                                      type="button"
+                                      id="btn-inline-connect-gemini"
+                                      className="text-btn primary-link"
+                                      onClick={() => setModal('ai')}
+                                    >
+                                      🔑 Click here to create &amp; add your free Gemini API key →
+                                    </button>
+                                  </div>
+                                )}
                               </div>
                             )}
                           </div>
                         )}
+
+                        <div className="chips-strip">
+                          <button
+                            type="button"
+                            id="chip-plan-experiment"
+                            className="chip"
+                            onClick={() =>
+                              runNotesAgent(
+                                'plan',
+                                agentInput.trim() || activeNote.title?.trim() || 'how to do spin casting'
+                              )
+                            }
+                          >
+                            Plan matrix
+                          </button>
+                          <button
+                            type="button"
+                            id="chip-check-fit"
+                            className="chip"
+                            onClick={() => runNotesAgent('fit')}
+                          >
+                            Verify fit
+                          </button>
+                          <button
+                            type="button"
+                            id="chip-compare-papers"
+                            className="chip"
+                            onClick={() => runNotesAgent('papers')}
+                          >
+                            Brain papers
+                          </button>
+                          <button
+                            type="button"
+                            id="chip-draft-pi"
+                            className="chip"
+                            onClick={() => runNotesAgent('pi-draft')}
+                          >
+                            3-line summary
+                          </button>
+                          <button
+                            type="button"
+                            id="btn-ai-settings"
+                            className="chip"
+                            aria-pressed={Boolean(localAiKey.trim())}
+                            onClick={() => setModal('ai')}
+                          >
+                            {localAiKey.trim()
+                              ? `🟢 ${localAiProvider === 'openai' ? 'OpenAI' : 'Gemini'}`
+                              : '🔑 Gemini Key'}
+                          </button>
+                          <button
+                            type="button"
+                            id="btn-collapse-agent"
+                            className="text-btn"
+                            style={{ marginLeft: 'auto', padding: '0 6px' }}
+                            title="Minimize Co-Researcher (Esc)"
+                            onClick={() => {
+                              setAgentOpen(false);
+                              setAgentCard(null);
+                            }}
+                          >
+                            Hide ✕
+                          </button>
+                        </div>
+
+                        <div className="dock-input-row">
+                          <input
+                            ref={notesAgentInputRef}
+                            id="notes-agent-input"
+                            className="dock-input"
+                            placeholder="Ask Co-Researcher (protocol, parameter sweep, fit check)…"
+                            value={agentInput}
+                            onChange={e => setAgentInput(e.target.value)}
+                            onKeyDown={e => {
+                              if (e.key === 'Enter' && agentInput.trim()) {
+                                runNotesAgent('plan', agentInput.trim());
+                              }
+                            }}
+                          />
+                          <button
+                            type="button"
+                            id="btn-notes-ask"
+                            className="btn btn-primary pill"
+                            onClick={() =>
+                              runNotesAgent(
+                                'plan',
+                                agentInput.trim() || activeNote.title?.trim() || 'how to do spin casting'
+                              )
+                            }
+                          >
+                            Ask
+                          </button>
+                        </div>
                       </div>
                     )}
-
-                    {/* Quick Agent Chips Strip */}
-                    <div className="chips-strip">
-                      <button
-                        type="button"
-                        id="chip-plan-experiment"
-                        className="chip"
-                        onClick={() => runNotesAgent('plan', agentInput || 'how to do spin casting')}
-                      >
-                        💡 Plan experiment
-                      </button>
-                      <button
-                        type="button"
-                        id="chip-check-fit"
-                        className="chip"
-                        onClick={() => runNotesAgent('fit')}
-                      >
-                        Check 6-model fit
-                      </button>
-                      <button
-                        type="button"
-                        id="chip-compare-papers"
-                        className="chip"
-                        onClick={() => runNotesAgent('papers')}
-                      >
-                        Compare Brain papers
-                      </button>
-                      <button
-                        type="button"
-                        id="chip-draft-pi"
-                        className="chip"
-                        onClick={() => runNotesAgent('pi-draft')}
-                      >
-                        3-line summary
-                      </button>
-                      <button
-                        type="button"
-                        id="btn-ai-settings"
-                        className="chip"
-                        style={{ marginLeft: 'auto' }}
-                        aria-pressed={Boolean(localAiKey.trim())}
-                        onClick={() => setModal('ai')}
-                      >
-                        {localAiKey.trim()
-                          ? `🟢 ${localAiProvider === 'openai' ? 'OpenAI' : 'Gemini'} Connected`
-                          : '🔑 Add Your Gemini API'}
-                      </button>
-                    </div>
-
-                    {/* Attachment Menu */}
-                    {plusMenuOpen && (
-                      <div className="plus-menu">
-                        <button
-                          type="button"
-                          className="menu-item"
-                          onClick={() => {
-                            setPlusMenuOpen(false);
-                            fileInputRef.current?.click();
-                          }}
-                        >
-                          📂 Upload raw data (.csv / .txt / .xy)
-                        </button>
-                        <button
-                          type="button"
-                          className="menu-item"
-                          onClick={() => handleLoadSampleTemplate('decay')}
-                        >
-                          ⏱ Load example TA decay (τ lifetime)
-                        </button>
-                        <button
-                          type="button"
-                          className="menu-item"
-                          onClick={() => handleLoadSampleTemplate('iv')}
-                        >
-                          📈 Load example I–V curve (Poole–Frenkel)
-                        </button>
-                        <button
-                          type="button"
-                          className="menu-item"
-                          onClick={() => {
-                            setPlusMenuOpen(false);
-                            setWikiPopoverOpen(true);
-                          }}
-                        >
-                          🔗 Link another note [[wiki-link]]
-                        </button>
-                        <button type="button" className="menu-item" onClick={handleExportMarkdown}>
-                          ⬇ Export note as Obsidian .md
-                        </button>
-                        <button
-                          type="button"
-                          className="menu-item"
-                          onClick={() => {
-                            setPlusMenuOpen(false);
-                            setModal('vault');
-                          }}
-                        >
-                          🗄 Full Vault Backup (.json / .md)
-                        </button>
-                      </div>
-                    )}
-
-                    <div className="dock-input-row">
-                      <button
-                        type="button"
-                        id="btn-plus-menu"
-                        className="plus-btn"
-                        aria-label="Attach raw data or template"
-                        onClick={() => setPlusMenuOpen(v => !v)}
-                      >
-                        +
-                      </button>
-                      <input
-                        ref={notesAgentInputRef}
-                        id="notes-agent-input"
-                        className="dock-input"
-                        placeholder="Ask Co-Researcher (e.g. spin-cast PBTTT series, TA fluence sweep, check fit)…"
-                        value={agentInput}
-                        onChange={e => setAgentInput(e.target.value)}
-                        onKeyDown={e => {
-                          if (e.key === 'Enter' && agentInput.trim()) {
-                            runNotesAgent('plan', agentInput.trim());
-                          }
-                        }}
-                      />
-                      <button
-                        type="button"
-                        id="btn-notes-ask"
-                        className="btn btn-primary pill"
-                        onClick={() => runNotesAgent('plan', agentInput.trim() || 'how to do spin casting')}
-                      >
-                        Ask
-                      </button>
-                    </div>
                   </div>
                 </div>
               )}
@@ -3030,66 +3379,121 @@ export default function LabNotebookApp() {
               )}
             </div>
 
-            {/* Calendar Scheduling Agent Capsule */}
-            <div className="dock no-print">
-              {calAgentMsg && (
-                <div className="agent-answer soft-primary">
-                  <div className="row-between">
-                    <strong>Calendar Assistant</strong>
-                    <button type="button" className="text-btn" onClick={() => setCalAgentMsg('')}>
-                      ✕
-                    </button>
-                  </div>
-                  <div>{calAgentMsg}</div>
-                </div>
-              )}
-              <div className="chips-strip">
-                {(ws.instruments || []).slice(0, 3).map(inst => (
-                  <button
-                    key={inst.id}
-                    type="button"
-                    className="chip"
-                    onClick={() =>
-                      openDeviceSlotPicker({
-                        dateISO: todayISO,
-                        dayKey: 'mon',
-                        time: '10:30',
-                        equip: inst.name,
-                        title: `${inst.name.split(' (')[0]} run`
-                      })
-                    }
-                  >
-                    Book {inst.name.split(' (')[0]}
-                  </button>
-                ))}
+            {/* Quiet Collapsible Calendar Scheduling Assistant */}
+            {!calAgentOpen && !calAgentMsg ? (
+              <div
+                className="no-print"
+                style={{
+                  padding: '0 20px 16px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  flexWrap: 'wrap'
+                }}
+              >
+                <span style={{ fontSize: 12, color: 'var(--subtle)' }}>
+                  Click any day&rsquo;s <strong>+ Book slot</strong> or any booking card to edit
+                </span>
                 <button
                   type="button"
-                  className="chip"
-                  onClick={() => {
-                    const count =
-                      appMode === 'personal'
-                        ? realWeek.days.reduce((acc, d) => acc + d.events.length, 0)
-                        : (ws.calDays || []).reduce((acc, d) => acc + (d.events || []).length, 0);
-                    const offline = (ws.instruments || []).filter(i => !i.online).map(i => i.name);
-                    setCalAgentMsg(
-                      `${count} booking(s) scheduled in this week view across ${(ws.instruments || []).length} setups. ${
-                        offline.length ? `Maintenance: ${offline.join(', ')}.` : 'All configured setups are online.'
-                      }`
-                    );
-                  }}
+                  id="btn-toggle-cal-agent"
+                  className="co-researcher-pill"
+                  onClick={() => setCalAgentOpen(true)}
                 >
-                  Week summary
+                  <span>✨ Quick schedule by text</span>
                 </button>
               </div>
-              <div className="dock-input-row">
-                <input
-                  id="calendar-agent-input"
-                  className="dock-input"
-                  placeholder="Type a run to schedule (e.g. Pump-probe tomorrow 10:30, Spin Coater 14:00)…"
-                  value={calAgentInput}
-                  onChange={e => setCalAgentInput(e.target.value)}
-                  onKeyDown={e => {
-                    if (e.key === 'Enter' && calAgentInput.trim()) {
+            ) : (
+              <div className="dock no-print">
+                {calAgentMsg && (
+                  <div className="agent-answer soft-primary">
+                    <div className="row-between">
+                      <strong>Calendar Assistant</strong>
+                      <button type="button" className="text-btn" onClick={() => setCalAgentMsg('')}>
+                        ✕
+                      </button>
+                    </div>
+                    <div>{calAgentMsg}</div>
+                  </div>
+                )}
+                <div className="chips-strip">
+                  {(ws.instruments || []).slice(0, 3).map(inst => (
+                    <button
+                      key={inst.id}
+                      type="button"
+                      className="chip"
+                      onClick={() =>
+                        openDeviceSlotPicker({
+                          dateISO: todayISO,
+                          dayKey: 'mon',
+                          time: '10:30',
+                          equip: inst.name,
+                          title: `${inst.name.split(' (')[0]} run`
+                        })
+                      }
+                    >
+                      Book {inst.name.split(' (')[0]}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="chip"
+                    onClick={() => {
+                      const count =
+                        appMode === 'personal'
+                          ? realWeek.days.reduce((acc, d) => acc + d.events.length, 0)
+                          : (ws.calDays || []).reduce((acc, d) => acc + (d.events || []).length, 0);
+                      const offline = (ws.instruments || []).filter(i => !i.online).map(i => i.name);
+                      setCalAgentMsg(
+                        `${count} booking(s) scheduled in this week view across ${(ws.instruments || []).length} setups. ${
+                          offline.length ? `Maintenance: ${offline.join(', ')}.` : 'All configured setups are online.'
+                        }`
+                      );
+                    }}
+                  >
+                    Week summary
+                  </button>
+                  <button
+                    type="button"
+                    className="text-btn"
+                    style={{ marginLeft: 'auto', padding: '0 6px' }}
+                    onClick={() => {
+                      setCalAgentOpen(false);
+                      setCalAgentMsg('');
+                    }}
+                  >
+                    Hide ✕
+                  </button>
+                </div>
+                <div className="dock-input-row">
+                  <input
+                    id="calendar-agent-input"
+                    className="dock-input"
+                    placeholder="Type a run to schedule (e.g. Pump-probe tomorrow 10:30, Spin Coater 14:00)…"
+                    value={calAgentInput}
+                    onChange={e => setCalAgentInput(e.target.value)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' && calAgentInput.trim()) {
+                        const dev = inferSetupFromText(calAgentInput, ws.instruments);
+                        const [ay, am, ad] = todayISO.split('-').map(Number);
+                        const base = new Date(ay, am - 1, ad, 12, 0, 0);
+                        if (/tomorrow/i.test(calAgentInput)) base.setDate(base.getDate() + 1);
+                        openDeviceSlotPicker({
+                          dateISO: formatLocalISODate(base),
+                          dayKey: /tomorrow|tue/i.test(calAgentInput) ? 'tue' : 'mon',
+                          time: (calAgentInput.match(/\b(\d{1,2}:\d{2})\b/) || [])[1] || '10:30',
+                          equip: dev,
+                          title: calAgentInput.trim().slice(0, 42)
+                        });
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    id="btn-calendar-ask"
+                    className="btn btn-primary pill"
+                    onClick={() => {
                       const dev = inferSetupFromText(calAgentInput, ws.instruments);
                       const [ay, am, ad] = todayISO.split('-').map(Number);
                       const base = new Date(ay, am - 1, ad, 12, 0, 0);
@@ -3099,33 +3503,15 @@ export default function LabNotebookApp() {
                         dayKey: /tomorrow|tue/i.test(calAgentInput) ? 'tue' : 'mon',
                         time: (calAgentInput.match(/\b(\d{1,2}:\d{2})\b/) || [])[1] || '10:30',
                         equip: dev,
-                        title: calAgentInput.trim().slice(0, 42)
+                        title: calAgentInput.trim().slice(0, 42) || 'Scheduled run'
                       });
-                    }
-                  }}
-                />
-                <button
-                  type="button"
-                  id="btn-calendar-ask"
-                  className="btn btn-primary pill"
-                  onClick={() => {
-                    const dev = inferSetupFromText(calAgentInput, ws.instruments);
-                    const [ay, am, ad] = todayISO.split('-').map(Number);
-                    const base = new Date(ay, am - 1, ad, 12, 0, 0);
-                    if (/tomorrow/i.test(calAgentInput)) base.setDate(base.getDate() + 1);
-                    openDeviceSlotPicker({
-                      dateISO: formatLocalISODate(base),
-                      dayKey: /tomorrow|tue/i.test(calAgentInput) ? 'tue' : 'mon',
-                      time: (calAgentInput.match(/\b(\d{1,2}:\d{2})\b/) || [])[1] || '10:30',
-                      equip: dev,
-                      title: calAgentInput.trim().slice(0, 42) || 'Scheduled run'
-                    });
-                  }}
-                >
-                  Pick Slot…
-                </button>
+                    }}
+                  >
+                    Pick Slot…
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
           </section>
         )}
 
