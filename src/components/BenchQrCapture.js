@@ -2,7 +2,17 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { formatLocalISODate, formatNoteTimestamp } from '@/lib/seedData';
+import {
+  isCloudConfigComplete,
+  loadCloudVaultConfig,
+  parseDevicePairingHash,
+  pullWorkspaceFromSupabase,
+  pushRevisionToSupabase,
+  pushWorkspaceToSupabase,
+  recordLocalRevision,
+  saveCloudVaultConfig
+} from '@/lib/cloudVault';
+import { createPersonalWorkspace, formatLocalISODate, formatNoteTimestamp } from '@/lib/seedData';
 
 export default function BenchQrCapture({ instrumentId }) {
   const [instName, setInstName] = useState(instrumentId);
@@ -13,53 +23,94 @@ export default function BenchQrCapture({ instrumentId }) {
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
   const [isPersonalVault, setIsPersonalVault] = useState(true);
+  const [cloudSynced, setCloudSynced] = useState(false);
 
   useEffect(() => {
-    let usedPersonal = false;
-    try {
-      const mode = localStorage.getItem('ln_app_mode') || 'personal';
-      const rawPersonal = localStorage.getItem('ln_personal_vault_v1');
-      if (mode === 'personal' && rawPersonal) {
-        const pws = JSON.parse(rawPersonal);
-        if (pws && Array.isArray(pws.notes)) {
-          usedPersonal = true;
-          setIsPersonalVault(true);
-          const found = (pws.instruments || []).find(i => i.id === instrumentId);
-          if (found) setInstName(found.name);
-          const pSet = new Set([
-            ...Object.keys(pws.projectBrains || {}),
-            ...(pws.notes || []).map(n => n.topic).filter(Boolean)
-          ]);
-          const list = Array.from(pSet);
-          if (list.length) {
-            setProjects(list);
-            setTopic(list[0]);
+    let cancelled = false;
+    async function bootQr() {
+      let cfg = loadCloudVaultConfig();
+      const paired = parseDevicePairingHash(window.location.hash);
+      if (paired) {
+        cfg = saveCloudVaultConfig(paired);
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+
+      const cloudActive = cfg.enabled && isCloudConfigComplete(cfg);
+      if (cloudActive) {
+        setCloudSynced(true);
+        setIsPersonalVault(true);
+        try {
+          const remote = await pullWorkspaceFromSupabase(cfg);
+          if (!cancelled && remote?.workspace && Array.isArray(remote.workspace.notes)) {
+            const rws = remote.workspace;
+            localStorage.setItem('ln_personal_vault_v1', JSON.stringify(rws));
+            const found = (rws.instruments || []).find(i => i.id === instrumentId);
+            if (found) setInstName(found.name);
+            const pSet = new Set([
+              ...Object.keys(rws.projectBrains || {}),
+              ...(rws.notes || []).map(n => n.topic).filter(Boolean)
+            ]);
+            const list = Array.from(pSet);
+            if (list.length) {
+              setProjects(list);
+              setTopic(list[0]);
+            }
+            return;
+          }
+        } catch (_) {}
+      }
+
+      let usedPersonal = false;
+      try {
+        const mode = localStorage.getItem('ln_app_mode') || 'personal';
+        const rawPersonal = localStorage.getItem('ln_personal_vault_v1');
+        if (mode === 'personal' && rawPersonal) {
+          const pws = JSON.parse(rawPersonal);
+          if (pws && Array.isArray(pws.notes)) {
+            usedPersonal = true;
+            setIsPersonalVault(true);
+            const found = (pws.instruments || []).find(i => i.id === instrumentId);
+            if (found) setInstName(found.name);
+            const pSet = new Set([
+              ...Object.keys(pws.projectBrains || {}),
+              ...(pws.notes || []).map(n => n.topic).filter(Boolean)
+            ]);
+            const list = Array.from(pSet);
+            if (list.length) {
+              setProjects(list);
+              setTopic(list[0]);
+            }
           }
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
 
-    if (!usedPersonal) {
-      setIsPersonalVault(false);
-      fetch('/api/workspace')
-        .then(r => r.json())
-        .then(data => {
-          const ws = data?.workspace;
-          if (!ws) return;
-          const found = (ws.instruments || []).find(i => i.id === instrumentId);
-          if (found) setInstName(found.name);
-          const pSet = new Set([
-            ...Object.keys(ws.projectBrains || {}),
-            ...(ws.notes || []).map(n => n.topic).filter(Boolean)
-          ]);
-          const list = Array.from(pSet);
-          if (list.length) {
-            setProjects(list);
-            setTopic(list[0]);
-          }
-        })
-        .catch(() => {});
+      if (!usedPersonal && !cloudActive) {
+        setIsPersonalVault(false);
+        fetch('/api/workspace')
+          .then(r => r.json())
+          .then(data => {
+            if (cancelled) return;
+            const ws = data?.workspace;
+            if (!ws) return;
+            const found = (ws.instruments || []).find(i => i.id === instrumentId);
+            if (found) setInstName(found.name);
+            const pSet = new Set([
+              ...Object.keys(ws.projectBrains || {}),
+              ...(ws.notes || []).map(n => n.topic).filter(Boolean)
+            ]);
+            const list = Array.from(pSet);
+            if (list.length) {
+              setProjects(list);
+              setTopic(list[0]);
+            }
+          })
+          .catch(() => {});
+      }
     }
+    bootQr();
+    return () => {
+      cancelled = true;
+    };
   }, [instrumentId]);
 
   async function handleSubmit(e) {
@@ -67,7 +118,6 @@ export default function BenchQrCapture({ instrumentId }) {
     setSubmitting(true);
     try {
       const form = new FormData();
-      // Only let server mutate shared demo workspace when NOT in personal browser vault
       if (!isPersonalVault) form.append('instrumentId', instrumentId);
       form.append('topic', topic);
       form.append('quickNote', quickNote);
@@ -108,18 +158,40 @@ export default function BenchQrCapture({ instrumentId }) {
         };
 
         try {
-          const rawPersonal = localStorage.getItem('ln_personal_vault_v1');
-          if (rawPersonal) {
-            const pws = JSON.parse(rawPersonal);
-            pws.notes = [newNote, ...(pws.notes || [])];
-            const firstWord = instName.split(' ')[0].toLowerCase();
-            pws.calEvents = (pws.calEvents || []).map(ev =>
-              ev.dateISO === todayISO && String(ev.equip || '').toLowerCase().includes(firstWord)
-                ? { ...ev, status: 'Logged via QR ✓', tone: 'soft-success' }
-                : ev
-            );
-            pws.updatedAt = now.toISOString();
-            localStorage.setItem('ln_personal_vault_v1', JSON.stringify(pws));
+          const cfg = loadCloudVaultConfig();
+          const cloudActive = cfg.enabled && isCloudConfigComplete(cfg);
+          let pws = null;
+          if (cloudActive) {
+            const remote = await pullWorkspaceFromSupabase(cfg).catch(() => null);
+            if (remote?.workspace && Array.isArray(remote.workspace.notes)) {
+              pws = remote.workspace;
+            }
+          }
+          if (!pws) {
+            const rawPersonal = localStorage.getItem('ln_personal_vault_v1');
+            pws = rawPersonal ? JSON.parse(rawPersonal) : createPersonalWorkspace(formatNoteTimestamp(now));
+          }
+
+          const { entry } = recordLocalRevision({
+            actor: 'human',
+            label: `Bench QR upload (${instName}: ${newNote.title})`,
+            noteId: newNote.id,
+            beforeWorkspace: pws
+          });
+
+          pws.notes = [newNote, ...(pws.notes || [])];
+          const firstWord = instName.split(' ')[0].toLowerCase();
+          pws.calEvents = (pws.calEvents || []).map(ev =>
+            ev.dateISO === todayISO && String(ev.equip || '').toLowerCase().includes(firstWord)
+              ? { ...ev, status: 'Logged via QR ✓', tone: 'soft-success' }
+              : ev
+          );
+          pws.updatedAt = now.toISOString();
+          localStorage.setItem('ln_personal_vault_v1', JSON.stringify(pws));
+
+          if (cloudActive) {
+            await pushWorkspaceToSupabase(cfg, pws);
+            if (entry) await pushRevisionToSupabase(cfg, entry);
           }
         } catch (_) {}
 
@@ -140,7 +212,8 @@ export default function BenchQrCapture({ instrumentId }) {
             <div className="logo">L</div>
             <div>
               <div className="eyebrow-mono">
-                BENCH QR CAPTURE · {isPersonalVault ? 'MY LAB VAULT' : 'DEMO SANDBOX'}
+                BENCH QR CAPTURE ·{' '}
+                {cloudSynced ? '☁ SUPABASE CLOUD VAULT' : isPersonalVault ? 'MY LAB VAULT' : 'DEMO SANDBOX'}
               </div>
               <h1 className="serif-heading" style={{ fontSize: 20 }}>
                 {instName}

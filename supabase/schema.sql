@@ -169,3 +169,37 @@ create policy "Members see wired instruments"
         )
     )
   );
+
+-- ============================================================================
+-- Personal Multi-Device Cloud Vault + `jj`-Style Operation & Revision Undo Log
+-- Used by Lab PC ⇄ Laptop ⇄ Bench Phone QR Scanner sync
+-- ============================================================================
+create table if not exists public.lab_vaults (
+  vault_key text primary key,
+  workspace jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.lab_vault_revisions (
+  id text primary key,
+  vault_key text not null,
+  actor text not null default 'human',
+  op_label text not null,
+  note_id text not null default '',
+  snapshot jsonb not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_lab_vault_rev_key
+  on public.lab_vault_revisions (vault_key, created_at desc);
+
+alter table public.lab_vaults enable row level security;
+alter table public.lab_vault_revisions enable row level security;
+
+drop policy if exists "Vault key access" on public.lab_vaults;
+create policy "Vault key access" on public.lab_vaults
+  for all using (true) with check (length(vault_key) >= 16);
+
+drop policy if exists "Vault revisions access" on public.lab_vault_revisions;
+create policy "Vault revisions access" on public.lab_vault_revisions
+  for all using (true) with check (length(vault_key) >= 16);

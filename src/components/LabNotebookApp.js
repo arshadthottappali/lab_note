@@ -3,7 +3,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import BrainGraphView, { extractBacklinkNotes, extractOutgoingNotes } from './BrainGraphView';
 import QrMatrixSvg from './QrMatrixSvg';
-import { evaluateCurveFits } from '@/lib/science';
+import {
+  CLOUD_VAULT_SQL_SETUP,
+  buildDevicePairingUrl,
+  generateVaultSecretKey,
+  isCloudConfigComplete,
+  loadCloudVaultConfig,
+  loadLocalRevisions,
+  parseDevicePairingHash,
+  pullRevisionsFromSupabase,
+  pullWorkspaceFromSupabase,
+  pushRevisionToSupabase,
+  pushWorkspaceToSupabase,
+  recordLocalRevision,
+  saveCloudVaultConfig
+} from '@/lib/cloudVault';
+import { analyzeResearchDataset, evaluateCurveFits } from '@/lib/science';
 import {
   SAMPLE_TEMPLATES,
   buildBrainstormPlan,
@@ -26,6 +41,14 @@ export default function LabNotebookApp() {
   const [loaded, setLoaded] = useState(false);
   const [isServerlessPublic, setIsServerlessPublic] = useState(true);
   const [syncState, setSyncState] = useState('Vault Ready ✓');
+
+  // Option 1: Private Multi-Device Supabase Cloud Vault + `jj`-Style Operation & Revision Undo History
+  const [cloudCfg, setCloudCfg] = useState({ url: '', anonKey: '', vaultKey: '', enabled: false });
+  const [cloudBusy, setCloudBusy] = useState(false);
+  const [cloudError, setCloudError] = useState('');
+  const [showSqlSetup, setShowSqlSetup] = useState(false);
+  const [showPairQr, setShowPairQr] = useState(false);
+  const [revisions, setRevisions] = useState([]);
 
   // Real Calendar Anchor Date (deterministic initial value for Next.js 16 SSR, hydrated to real local date)
   const [todayISO, setTodayISO] = useState('2026-12-29');
@@ -152,7 +175,56 @@ export default function LabNotebookApp() {
     toastTimerRef.current = setTimeout(() => setToast(''), 3600);
   }, []);
 
-  // Boot: hydrate real local calendar date, theme, BYOK key, personal vault, and demo sandbox
+  // Record a `jj`-style operation checkpoint BEFORE an agent edit or destructive action
+  const recordWorkspaceOp = useCallback(
+    (actor, label, noteId = '') => {
+      if (appMode !== 'personal') return null;
+      const { entry, list } = recordLocalRevision({
+        actor,
+        label,
+        noteId,
+        beforeWorkspace: personalWs
+      });
+      setRevisions(list);
+      if (entry && cloudCfg.enabled && isCloudConfigComplete(cloudCfg)) {
+        pushRevisionToSupabase(cloudCfg, entry);
+      }
+      return entry;
+    },
+    [appMode, personalWs, cloudCfg]
+  );
+
+  const handleUndoRevision = useCallback(
+    revEntry => {
+      const target = revEntry || revisions[0];
+      if (!target?.snapshot || !Array.isArray(target.snapshot.notes)) {
+        showToast('No earlier revision checkpoint to undo');
+        return;
+      }
+      const restored = {
+        ...target.snapshot,
+        updatedAt: new Date().toISOString()
+      };
+      setPersonalWs(restored);
+      setAppMode('personal');
+      if (target.noteId && restored.notes.some(n => n.id === target.noteId)) {
+        setActiveNoteId(target.noteId);
+      } else if (restored.notes[0]?.id) {
+        setActiveNoteId(restored.notes[0].id);
+      }
+      setRevisions(prev => {
+        const remaining = prev.filter(r => r.id !== target.id);
+        try {
+          localStorage.setItem('ln_vault_revisions_v1', JSON.stringify(remaining));
+        } catch (_) {}
+        return remaining;
+      });
+      showToast(`↺ Undid: ${target.opLabel} ✓`);
+    },
+    [revisions, showToast]
+  );
+
+  // Boot: hydrate real local calendar date, theme, BYOK key, Cloud Vault / #pair link, personal vault & revisions
   useEffect(() => {
     const now = new Date();
     const realToday = formatLocalISODate(now);
@@ -161,7 +233,22 @@ export default function LabNotebookApp() {
     setSlotDateISO(realToday);
 
     let initialMode = 'personal';
+    let initialCloudCfg = loadCloudVaultConfig();
+    let pairedJustNow = false;
+
     try {
+      const paired = parseDevicePairingHash(window.location.hash);
+      if (paired) {
+        initialCloudCfg = saveCloudVaultConfig(paired);
+        pairedJustNow = true;
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+      if (!initialCloudCfg.vaultKey) {
+        initialCloudCfg = { ...initialCloudCfg, vaultKey: generateVaultSecretKey() };
+      }
+      setCloudCfg(initialCloudCfg);
+      setRevisions(loadLocalRevisions());
+
       const savedTheme = localStorage.getItem('ln_theme');
       if (savedTheme === 'dark' || savedTheme === 'light') {
         setTheme(savedTheme);
@@ -179,7 +266,9 @@ export default function LabNotebookApp() {
       if (qView && ['notes', 'graph', 'calendar'].includes(qView)) setResTab(qView);
 
       const savedMode = localStorage.getItem('ln_app_mode');
-      if (qDemo === '1' || (qRole && ['pi', 'manager', 'guest'].includes(qRole))) {
+      if (pairedJustNow) {
+        initialMode = 'personal';
+      } else if (qDemo === '1' || (qRole && ['pi', 'manager', 'guest'].includes(qRole))) {
         initialMode = 'demo';
       } else if (params.get('empty') === '1' || params.get('personal') === '1') {
         initialMode = 'personal';
@@ -217,7 +306,45 @@ export default function LabNotebookApp() {
 
     let cancelled = false;
     async function bootServer() {
+      let cloudSyncedOk = false;
       try {
+        // 0. If user connected their Supabase Cloud Vault, pull latest multi-device state
+        if (initialCloudCfg.enabled && isCloudConfigComplete(initialCloudCfg)) {
+          try {
+            const remote = await pullWorkspaceFromSupabase(initialCloudCfg);
+            if (!cancelled && remote?.workspace && Array.isArray(remote.workspace.notes)) {
+              cloudSyncedOk = true;
+              setPersonalWs(prev => {
+                if (pairedJustNow || !prev.updatedAt || (remote.updatedAt || '') >= (prev.updatedAt || '')) {
+                  try {
+                    localStorage.setItem('ln_personal_vault_v1', JSON.stringify(remote.workspace));
+                  } catch (_) {}
+                  if (initialMode === 'personal' && remote.workspace.notes[0]?.id) {
+                    setActiveNoteId(remote.workspace.notes[0].id);
+                  }
+                  return remote.workspace;
+                }
+                return prev;
+              });
+            }
+            const remoteRevs = await pullRevisionsFromSupabase(initialCloudCfg);
+            if (!cancelled && Array.isArray(remoteRevs) && remoteRevs.length > 0) {
+              setRevisions(prev => {
+                const seen = new Set(prev.map(x => x.id));
+                const merged = [...prev, ...remoteRevs.filter(r => !seen.has(r.id))]
+                  .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+                  .slice(0, 25);
+                return merged;
+              });
+            }
+            if (pairedJustNow && !cancelled) {
+              showToast('☁ Paired device with your Supabase Cloud Vault ✓');
+            }
+          } catch (err) {
+            if (!cancelled) setCloudError(String(err?.message || err));
+          }
+        }
+
         // 1. Check demo workspace & whether server is public serverless Vercel
         const demoRes = await fetch('/api/workspace?scope=demo', { cache: 'no-store' });
         const demoData = await demoRes.json();
@@ -261,7 +388,13 @@ export default function LabNotebookApp() {
         if (!cancelled) {
           skipNextSaveRef.current = true;
           setLoaded(true);
-          setSyncState(initialMode === 'personal' ? 'Vault Saved ✓' : 'Demo Sandbox');
+          setSyncState(
+            initialMode === 'personal'
+              ? cloudSyncedOk || (initialCloudCfg.enabled && isCloudConfigComplete(initialCloudCfg))
+                ? '☁ Cloud Synced ✓'
+                : 'Vault Saved ✓'
+              : 'Demo Sandbox'
+          );
         }
       }
     }
@@ -269,13 +402,35 @@ export default function LabNotebookApp() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [showToast]);
 
-  // Re-sync on window focus (picks up mobile /qr/[instrumentId] bench uploads immediately!)
+  // Re-sync on window focus (picks up mobile /qr/[instrumentId] & laptop Supabase Cloud Vault edits immediately!)
   const refreshVault = useCallback(
     async (manual = false) => {
       if (saveTimerRef.current) return;
       if (appMode === 'personal') {
+        if (cloudCfg.enabled && isCloudConfigComplete(cloudCfg)) {
+          try {
+            const remote = await pullWorkspaceFromSupabase(cloudCfg);
+            if (remote?.workspace && Array.isArray(remote.workspace.notes)) {
+              setPersonalWs(prev => {
+                if ((remote.updatedAt || '') > (prev.updatedAt || '')) {
+                  skipNextSaveRef.current = true;
+                  try {
+                    localStorage.setItem('ln_personal_vault_v1', JSON.stringify(remote.workspace));
+                  } catch (_) {}
+                  if (manual) showToast('☁ Pulled latest Cloud Vault updates ✓');
+                  return remote.workspace;
+                }
+                return prev;
+              });
+              setSyncState('☁ Cloud Synced ✓');
+            }
+          } catch (err) {
+            setCloudError(String(err?.message || err));
+          }
+        }
+
         try {
           const raw = localStorage.getItem('ln_personal_vault_v1');
           if (raw) {
@@ -310,7 +465,7 @@ export default function LabNotebookApp() {
         }
       } catch (_) {}
     },
-    [appMode, showToast]
+    [appMode, cloudCfg, showToast]
   );
 
   useEffect(() => {
@@ -319,14 +474,14 @@ export default function LabNotebookApp() {
     return () => window.removeEventListener('focus', onFocus);
   }, [refreshVault]);
 
-  // Auto-save Personal Vault (strictly private browser vault + local disk when !isServerlessPublic)
+  // Auto-save Personal Vault (localStorage + Supabase Cloud Vault + local disk when !isServerlessPublic)
   useEffect(() => {
     if (!loaded) return;
     if (skipNextSaveRef.current) {
       skipNextSaveRef.current = false;
       return;
     }
-    setSyncState('Saving…');
+    setSyncState(cloudCfg.enabled && isCloudConfigComplete(cloudCfg) ? '☁ Syncing…' : 'Saving…');
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(async () => {
       saveTimerRef.current = null;
@@ -334,6 +489,17 @@ export default function LabNotebookApp() {
       try {
         localStorage.setItem('ln_personal_vault_v1', JSON.stringify(stamped));
       } catch (_) {}
+
+      let cloudOk = false;
+      if (cloudCfg.enabled && isCloudConfigComplete(cloudCfg)) {
+        try {
+          await pushWorkspaceToSupabase(cloudCfg, stamped);
+          cloudOk = true;
+          setCloudError('');
+        } catch (err) {
+          setCloudError(String(err?.message || err));
+        }
+      }
 
       if (!isServerlessPublic) {
         try {
@@ -344,12 +510,20 @@ export default function LabNotebookApp() {
           });
         } catch (_) {}
       }
-      if (appMode === 'personal') setSyncState('Vault Saved ✓');
-    }, 420);
+      if (appMode === 'personal') {
+        setSyncState(
+          cloudCfg.enabled && isCloudConfigComplete(cloudCfg)
+            ? cloudOk
+              ? '☁ Cloud Synced ✓'
+              : '⚠ Cloud Offline (Saved Locally)'
+            : 'Vault Saved ✓'
+        );
+      }
+    }, 480);
     return () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     };
-  }, [personalWs, loaded, isServerlessPublic, appMode]);
+  }, [personalWs, loaded, isServerlessPublic, appMode, cloudCfg]);
 
   // Auto-save Demo Sandbox separately so Sample Demo never touches My Lab
   useEffect(() => {
@@ -379,7 +553,9 @@ export default function LabNotebookApp() {
 
     if (nextMode === 'personal') {
       setRole('researcher');
-      setSyncState('Vault Saved ✓');
+      setSyncState(
+        cloudCfg.enabled && isCloudConfigComplete(cloudCfg) ? '☁ Cloud Synced ✓' : 'Vault Saved ✓'
+      );
       if (personalWs.notes?.[0]?.id) setActiveNoteId(personalWs.notes[0].id);
       showToast('Switched to My Lab (private personal workspace) ✓');
     } else {
@@ -538,10 +714,11 @@ export default function LabNotebookApp() {
     return newId;
   };
 
-  // Delete active note with 1-click Undo
+  // Delete active note with 1-click Undo + `jj`-style revision log
   const handleDeleteActiveNote = () => {
     if (!activeNote) return;
     const deleted = activeNote;
+    recordWorkspaceOp('human', `Deleted note "${deleted.title?.trim() || 'Untitled'}"`, deleted.id);
     setLastDeletedNote(deleted);
     setWs(prev => {
       const remaining = (prev.notes || []).filter(n => n.id !== deleted.id);
@@ -618,6 +795,7 @@ export default function LabNotebookApp() {
       const bestKey = data.fitResult?.bestModel?.key || 'linear';
       const stem = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
       if (activeNote) {
+        recordWorkspaceOp('human', `Attached raw data ${file.name} (${pts.length} pts)`, activeNote.id);
         updateNote(activeNote.id, n => ({
           file: file.name,
           sha256: data.archive?.sha256 || '',
@@ -646,6 +824,7 @@ export default function LabNotebookApp() {
   const handleLoadSampleTemplate = tplKey => {
     const tpl = SAMPLE_TEMPLATES[tplKey];
     if (!tpl || !activeNote) return;
+    recordWorkspaceOp('human', `Loaded example curve ${tpl.file}`, activeNote.id);
     const best = evaluateCurveFits(tpl.pts, tpl.customMeta || null);
     updateNote(activeNote.id, n => ({
       kind: tpl.kind,
@@ -1040,74 +1219,506 @@ export default function LabNotebookApp() {
     showToast('Removed calendar booking ✓');
   };
 
-  // Co-Researcher Agent Actions
-  const runNotesAgent = async (mode, customPrompt = '') => {
+  // Unified Browser-Direct BYOK LLM Caller (Gemini 2.5 Flash / OpenAI GPT-4o-mini — never touches server keys)
+  const queryUserLlm = async (sysPrompt, userPrompt) => {
+    const userKey = localAiKey.trim();
+    if (!userKey) return { ok: false, text: '', provider: '', error: '' };
+    if (localAiProvider === 'openai') {
+      const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${userKey}` },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          temperature: 0.28,
+          max_tokens: 720,
+          messages: [
+            { role: 'system', content: sysPrompt },
+            { role: 'user', content: userPrompt }
+          ]
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
+      return {
+        ok: true,
+        text: (data?.choices?.[0]?.message?.content || '').trim(),
+        provider: 'OpenAI (Your Key)'
+      };
+    }
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+      userKey
+    )}`;
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: sysPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+        generationConfig: { temperature: 0.28, maxOutputTokens: 720 }
+      })
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
+    const text = (data?.candidates?.[0]?.content?.parts || [])
+      .map(p => p.text || '')
+      .join('')
+      .trim();
+    return { ok: true, text, provider: 'Gemini 2.5 (Your Key)' };
+  };
+
+  // Co-Researcher 5 Specialist Agents:
+  //   1. 'analyze' (Research Data & Multi-Run Physics Analyst)
+  //   2. 'lit'     (Live OpenAlex Literature Review & Compare Result With Literature)
+  //   3. 'future'  (Brainstorm Future Research Directions & Gap Strategist)
+  //   4. 'plan'    (Assumption-Free Bench Protocol & 1-Variable Run Matrix)
+  //   5. 'daily'   (Multi-Note & Calendar Daily Research Update / Standup Digest)
+  const runNotesAgent = async (rawMode, customPrompt = '') => {
     setAgentOpen(true);
-    if (mode === 'fit') {
-      if (!fitEval || !fitEval.plot) {
+    const typed = (customPrompt || agentInput || '').trim();
+    const projectNotes = (ws.notes || []).filter(n => (n.topic || 'Polymer Spectroscopy') === activeTopic);
+    const linkedNames = (activeBrain.linkedProjects || []).filter(p => projects.includes(p));
+
+    // Natural-language intent router when user types into Ask Co-Researcher (`mode === 'auto'`)
+    let mode = rawMode;
+    if (mode === 'fit') mode = 'analyze';
+    if (mode === 'papers') mode = 'lit';
+    if (mode === 'pi-draft') mode = 'daily';
+    if (mode === 'auto') {
+      if (/\b(lit|literature|paper|papers|doi|cite|citation|compare|published|benchmark)\b/i.test(typed)) {
+        mode = 'lit';
+      } else if (/\b(future|direction|directions|next\s+step|what\s+next|brainstorm|hypothesis|gap|explore)\b/i.test(typed)) {
+        mode = 'future';
+      } else if (/\b(analy[sz]e|analysis|residual|outlier|r2|r\^2|curve|fit|slope|tau|lifetime|fwhm)\b/i.test(typed)) {
+        mode = 'analyze';
+      } else if (/\b(daily|today|standup|digest|weekly|pi\s+update|progress\s+update|summarize\s+day)\b/i.test(typed)) {
+        mode = 'daily';
+      } else {
+        mode = 'plan';
+      }
+    }
+
+    // ---------------- 1. RESEARCH DATA ANALYSIS AGENT ----------------
+    if (mode === 'analyze') {
+      const diag = analyzeResearchDataset(activeNote, projectNotes, fitEval);
+      if (!diag.hasCurve) {
         setAgentCard({
-          kind: 'text',
+          kind: 'analyze',
           tone: 'soft-warning',
-          title: 'Curve-Fit Verifier — Need ≥ 2 data points',
-          body: 'Drop a raw .csv / .txt / .xy file onto this note (or type /csv or /example) so I can evaluate 6 physical models (Poole–Frenkel, Exponential Decay τ, Gaussian FWHM, Power-Law SCLC, Semi-Log, Linear).'
+          title: '📊 Research Data Analyst — Attach a curve to inspect residuals',
+          diag,
+          llmText: '',
+          llmProvider: 'Quantitative Physics Engine',
+          insertText: ''
         });
         return;
       }
+
+      const baseInsert = [
+        `## Data Analysis (${activeNote?.file || 'Inline Curve'})`,
+        `- Best physical model: ${diag.bestModel.name} (${diag.activeSummary})`,
+        `- Equation: ${diag.equation}`,
+        `- Model discrimination: ${diag.discriminationVerdict}`,
+        `- Residual structure: ${diag.residualVerdict}`,
+        `- Outlier check: ${diag.outlierVerdict}`
+      ].join('\n');
+
+      if (!localAiKey.trim()) {
+        setAgentCard({
+          kind: 'analyze',
+          tone: 'soft-success',
+          title: `📊 Data Analysis — ${diag.bestModel.name} (R² = ${(diag.bestModel.r2 * 100).toFixed(2)}%)`,
+          diag,
+          llmText: '',
+          llmError: '',
+          llmProvider: 'Deterministic Residual & Multi-Run Engine',
+          insertText: baseInsert
+        });
+        return;
+      }
+
+      setAgentLoading(true);
       setAgentCard({
-        kind: 'fit',
+        kind: 'analyze',
         tone: 'soft-success',
-        title: `6-Model Fit Verified — Best: ${fitEval.bestModel.name} (${(fitEval.bestModel.r2 * 100).toFixed(1)}%)`,
-        body: `Active plot (${fitEval.plot.name}): ${fitEval.plot.summary}.\nEquation: ${fitEval.plot.equation}\nRunner-up model: ${fitEval.runnerUp.name} (R² = ${(fitEval.runnerUp.r2 * 100).toFixed(1)}%).`,
-        insertText: `Curve-fit check (${activeNote?.file || 'data'}): ${fitEval.plot.name} — ${fitEval.plot.summary} [${fitEval.plot.equation}].`
+        title: `📊 Analyzing Residuals & ${diag.siblingRuns.length} Project Run(s)…`,
+        diag,
+        llmText: '',
+        llmError: '',
+        llmProvider: 'Computing…',
+        insertText: baseInsert
       });
+
+      try {
+        const siblingCtx = diag.siblingRuns
+          .slice(0, 6)
+          .map(
+            r =>
+              `${r.isCurrent ? '[ACTIVE] ' : ''}${r.title}${r.failed ? ' (FAILED)' : ''}: ${r.bestModel} -> ${
+                r.activeSummary
+              }`
+          )
+          .join(' | ');
+        const sys =
+          'You are an experimental physics & spectroscopy data analysis co-researcher. ' +
+          'You are given EXACT pre-computed regression numbers, residual sign-crossing diagnostics, outlier z-scores, and sibling project runs. ' +
+          'Never invent numbers. In <= 165 words, give: ' +
+          '1) Physical interpretation of the winning model & extracted parameter, ' +
+          '2) What the residual & ΔR² diagnostics reveal (e.g. secondary decay component, contact effect, or clean single-regime behavior), and ' +
+          '3) Multi-run trend across sibling runs (if >1 run exists) + 1 concrete experimental verification check.';
+        const prompt =
+          `Note: "${activeNote?.title || ''}" | Tags: ${(activeNote?.tags || []).join(', ')} | Notes: "${String(
+            activeNote?.body || ''
+          ).slice(0, 500)}"\n` +
+          `Computed diagnostics: Points=${diag.nPoints}, X-span=${diag.xSpanLabel}, Y-range=${diag.dynamicRangeDecades} decades.\n` +
+          `Active model: ${diag.activeModelName} | Equation: ${diag.equation}\n` +
+          `Discrimination: ${diag.discriminationVerdict}\n` +
+          `Residuals: ${diag.residualVerdict}\n` +
+          `Outliers: ${diag.outlierVerdict}\n` +
+          `Project runs (${activeTopic}): ${siblingCtx}` +
+          (typed ? `\nSpecific researcher question: ${typed}` : '');
+
+        const res = await queryUserLlm(sys, prompt);
+        setAgentCard({
+          kind: 'analyze',
+          tone: 'soft-success',
+          title: `📊 Data Analysis — ${diag.bestModel.name} (${res.provider})`,
+          diag,
+          llmText: res.text,
+          llmError: '',
+          llmProvider: res.provider,
+          insertText: `${baseInsert}\n- Physicist synthesis: ${res.text}`
+        });
+      } catch (err) {
+        setAgentCard({
+          kind: 'analyze',
+          tone: 'soft-success',
+          title: `📊 Data Analysis — ${diag.bestModel.name}`,
+          diag,
+          llmText: '',
+          llmError: String(err?.message || err),
+          llmProvider: 'Deterministic Residual Engine',
+          insertText: baseInsert
+        });
+      } finally {
+        setAgentLoading(false);
+      }
       return;
     }
 
-    if (mode === 'papers') {
-      const linkedNames = (activeBrain.linkedProjects || []).filter(p => projects.includes(p));
-      const ownPapers = activeBrain.papers || [];
-      const crossPapers = linkedNames.flatMap(p =>
+    // ---------------- 2. LITERATURE REVIEW & COMPARE RESULT WITH LITERATURE AGENT ----------------
+    if (mode === 'lit') {
+      const searchSeed =
+        typed ||
+        [activeNote?.title, ...(activeNote?.tags || []).slice(0, 3), activeBrain.goal || activeTopic]
+          .filter(Boolean)
+          .join(' ')
+          .slice(0, 120) ||
+        activeTopic;
+
+      setAgentLoading(true);
+      setAgentCard({
+        kind: 'lit',
+        tone: 'soft-primary',
+        title: `📚 Searching OpenAlex DOIs & Comparing With Your Result…`,
+        queryUsed: searchSeed,
+        detailedPapers: [],
+        pinnedPapers: activeBrain.papers || [],
+        comparisonText: '',
+        llmError: '',
+        llmProvider: 'OpenAlex + Literature Analyst',
+        insertText: ''
+      });
+
+      let fetchedDetailed = [];
+      let sourceUsed = 'curated';
+      try {
+        const pResp = await fetch(`/api/papers?q=${encodeURIComponent(searchSeed)}`);
+        const pJson = await pResp.json();
+        sourceUsed = pJson?.source || 'curated';
+        fetchedDetailed = Array.isArray(pJson?.detailedPapers) ? pJson.detailedPapers : [];
+      } catch (_) {}
+
+      const ownPinned = activeBrain.papers || [];
+      const crossPinned = linkedNames.flatMap(p =>
         (ws.projectBrains?.[p]?.papers || []).map(paper => `[🔗 ${p}] ${paper}`)
       );
+
+      const measuredHeadline = fitEval?.plot
+        ? `Measured ${fitEval.plot.name}: ${fitEval.plot.summary} [${fitEval.plot.equation}]`
+        : activeNote?.body?.trim()
+          ? `Recorded observation: "${activeNote.body.trim().slice(0, 220)}"`
+          : `Active experiment: "${activeNote?.title || activeTopic}" (no quantitative curve attached yet)`;
+
+      const deterministicComparison = [
+        `• Your current measurement: ${measuredHeadline}.`,
+        fetchedDetailed[0]?.abstractSnippet
+          ? `• Primary benchmark (${fetchedDetailed[0].citation.split('—')[0].trim()}): ${fetchedDetailed[0].abstractSnippet}`
+          : '• Pin or fetch specific material papers to benchmark numerical ranges.',
+        fitEval?.plot
+          ? `• Comparison check: Verify identical units, temperature/solvent conditions, and excitation/bias window when comparing ${fitEval.plot.summary} against published values.`
+          : `• Tip: Attach your raw .csv / .txt trace (/csv) so I can compare your exact fitted τ, slope, or FWHM directly against published numbers.`
+      ].join('\n');
+
+      let llmComparison = '';
+      let llmErr = '';
+      let provLabel = sourceUsed === 'openalex' ? 'Live OpenAlex DOIs' : 'Curated Benchmarks';
+
+      if (localAiKey.trim()) {
+        try {
+          const litDigest = fetchedDetailed
+            .map((d, idx) => `${idx + 1}. ${d.citation}\n   Abstract: ${d.abstractSnippet || 'n/a'}`)
+            .join('\n');
+          const pinnedDigest = [...ownPinned, ...crossPinned].slice(0, 5).join(' | ');
+          const sys =
+            'You are a rigorous academic literature review & benchmark comparison co-researcher. ' +
+            'Compare the researcher’s ACTUAL measured result/observation in their note against the provided OpenAlex papers & pinned Project Brain papers. ' +
+            'Never fabricate DOIs or fake numbers. In <= 175 words, structure your response into: ' +
+            '1) Key Literature Benchmark Range (citing first author + year from the provided papers), ' +
+            '2) Direct Comparison With Current Result (Agrees / Deviates / Missing control variable), and ' +
+            '3) Physical Mechanism Explaining Any Difference (e.g. solvent boiling point, annealing ramp, trap density, fluence).';
+          const prompt =
+            `Project: ${activeTopic} (Hypothesis: ${activeBrain.goal || 'n/a'})\n` +
+            `Researcher Note Title: "${activeNote?.title || ''}" | Tags: ${(activeNote?.tags || []).join(', ')}\n` +
+            `Researcher Result: ${measuredHeadline}\nNote body: "${String(activeNote?.body || '').slice(0, 550)}"\n` +
+            `Fetched OpenAlex Literature:\n${litDigest}\n` +
+            (pinnedDigest ? `Pinned Project Brain Papers: ${pinnedDigest}\n` : '') +
+            (typed ? `Specific question: ${typed}` : '');
+
+          const llmRes = await queryUserLlm(sys, prompt);
+          llmComparison = llmRes.text;
+          provLabel = `${sourceUsed === 'openalex' ? 'OpenAlex' : 'Benchmarks'} × ${llmRes.provider}`;
+        } catch (err) {
+          llmErr = String(err?.message || err);
+        }
+      }
+
+      const finalComparison = llmComparison || deterministicComparison;
+      const litInsert = [
+        `## Literature Comparison (${activeTopic})`,
+        finalComparison,
+        ...fetchedDetailed.slice(0, 3).map(d => `- Ref: ${d.citation}`)
+      ].join('\n');
+
       setAgentCard({
-        kind: 'papers',
+        kind: 'lit',
         tone: 'soft-primary',
-        title: `Project Brain Literature — ${activeTopic}${linkedNames.length ? ` + 🔗 ${linkedNames.join(', ')}` : ' (Isolated)'}`,
-        goal:
-          activeBrain.goal ||
-          'No project hypothesis saved yet — click 🧠 Brain to set your goal & fetch real OpenAlex DOIs.',
-        papers: [...ownPapers, ...crossPapers],
-        isolatedNote: linkedNames.length
-          ? `Cross-Brain synthesis active with ${linkedNames.join(', ')}.`
-          : 'Other project folders are isolated so unrelated papers never bleed into this note.'
+        title: `📚 Literature Review & Result Comparison (${provLabel})`,
+        queryUsed: searchSeed,
+        detailedPapers: fetchedDetailed,
+        pinnedPapers: [...ownPinned, ...crossPinned],
+        comparisonText: finalComparison,
+        llmError: llmErr,
+        llmProvider: provLabel,
+        insertText: litInsert
       });
+      setAgentLoading(false);
       return;
     }
 
-    if (mode === 'pi-draft') {
-      const headline = activeNote?.title?.trim() || `${activeTopic} progress update`;
-      const fitBit = fitEval?.plot ? ` (${fitEval.plot.summary})` : '';
-      const summary = `${(activeNote?.body || 'Prepared samples and logged baseline parameters.').split('\n')[0].slice(0, 140)}${fitBit}`;
+    // ---------------- 3. PLANNING FUTURE DIRECTIONS & BRAINSTORM AGENT ----------------
+    if (mode === 'future') {
+      const completedRuns = projectNotes.filter(n => !n.failed);
+      const failedRuns = projectNotes.filter(n => n.failed);
+      const fittedRuns = projectNotes
+        .filter(n => Array.isArray(n.pts) && n.pts.length >= 2)
+        .map(n => {
+          const m =
+            n.customMeta ||
+            (n.kind === 'lcr' ? { xLabel: 'Freq (kHz)', yLabel: 'C (pF)' } : { xLabel: 'Bias (V)', yLabel: 'Current (A)' });
+          const f = evaluateCurveFits(n.pts, m, n.fitType || 'pf');
+          return `${n.title || n.file || 'Run'}: ${f?.plot?.summary || ''}`;
+        });
+
+      const defaultDirections = [
+        {
+          tag: '1 · Immediate Gap / Control',
+          title: failedRuns.length
+            ? `Resolve failed run ("${failedRuns[0].title || 'flagged run'}") via slower ramp / gentler prep`
+            : `Extend single-variable sweep on "${activeNote?.title || activeTopic}" across 3 wider setpoints`,
+          rationale: failedRuns.length
+            ? 'Isolates whether failure came from kinetic thermal/solvent shock versus intrinsic sample degradation.'
+            : 'Verifies reproducibility and checks whether the extracted physical slope/lifetime holds across a wider dynamic range.'
+        },
+        {
+          tag: '2 · Orthogonal Check',
+          title: `Pair primary measurement with orthogonal structural/optical check (UV-Vis / XRD / AFM)`,
+          rationale:
+            'Separates morphological/packing order effects from electronic trap or photo-bleaching artifacts.'
+        },
+        {
+          tag: linkedNames.length ? `3 · Cross-Brain Bridge (${linkedNames[0]})` : '3 · Mechanism Stress-Test',
+          title: linkedNames.length
+            ? `Test shared mechanism bridging ${activeTopic} ⇄ ${linkedNames[0]}`
+            : `Temperature- or excitation-density-dependent check on best film batch`,
+          rationale: linkedNames.length
+            ? `Leverages connected hypothesis (${ws.projectBrains?.[linkedNames[0]]?.goal || linkedNames[0]}).`
+            : 'Directly distinguishes thermally activated trap hopping from band-like or geminate dynamics.'
+        }
+      ];
+
+      setAgentLoading(true);
+      setAgentCard({
+        kind: 'future',
+        tone: 'soft-primary',
+        title: `🧭 Future Research Directions — ${activeTopic}`,
+        projectStats: `${completedRuns.length} run(s) · ${fittedRuns.length} curve(s) · ${failedRuns.length} failed`,
+        directions: defaultDirections,
+        llmText: '',
+        llmError: '',
+        llmProvider: 'Project Gap Strategist'
+      });
+
+      if (localAiKey.trim()) {
+        try {
+          const runsSummary = projectNotes
+            .slice(0, 8)
+            .map(
+              n =>
+                `- [${n.failed ? 'FAILED' : 'OK'}] "${n.title || 'Untitled'}" (tags: ${(n.tags || []).join(', ')}): ${String(
+                  n.body || ''
+                )
+                  .replace(/\s+/g, ' ')
+                  .slice(0, 160)}`
+            )
+            .join('\n');
+          const crossSummary = linkedNames
+            .map(p => `${p} (Goal: ${ws.projectBrains?.[p]?.goal || 'n/a'})`)
+            .join('; ');
+          const sys =
+            'You are a Principal Investigator-level research strategist brainstorming concrete future experimental directions. ' +
+            'Read the researcher’s completed runs, failed runs, fitted curves, and project hypothesis. ' +
+            'Avoid generic advice or unasked assumptions. In <= 185 words, propose 3 numbered future directions: ' +
+            '1) Immediate highest-information next control or parameter sweep, ' +
+            '2) Orthogonal measurement to rule out competing physical explanations, and ' +
+            '3) Bold high-impact follow-up hypothesis (incorporating connected project brains if relevant).';
+          const prompt =
+            `Project: ${activeTopic} | Hypothesis: ${activeBrain.goal || 'Not specified yet'}\n` +
+            `Notes in folder:\n${runsSummary || 'None yet'}\n` +
+            `Fitted results: ${fittedRuns.join(' | ') || 'None yet'}\n` +
+            (crossSummary ? `Connected Project Brains: ${crossSummary}\n` : '') +
+            (typed ? `Researcher focus: ${typed}` : '');
+
+          const llmRes = await queryUserLlm(sys, prompt);
+          setAgentCard(prev =>
+            prev?.kind === 'future'
+              ? {
+                  ...prev,
+                  title: `🧭 Future Directions — ${activeTopic} (${llmRes.provider})`,
+                  llmText: llmRes.text,
+                  llmProvider: llmRes.provider
+                }
+              : prev
+          );
+        } catch (err) {
+          setAgentCard(prev => (prev?.kind === 'future' ? { ...prev, llmError: String(err?.message || err) } : prev));
+        }
+      }
+      setAgentLoading(false);
+      return;
+    }
+
+    // ---------------- 4. DAILY UPDATE & MULTI-RUN DIGEST AGENT ----------------
+    if (mode === 'daily') {
+      const allNotes = ws.notes || [];
+      const recentNotes = projectNotes.length > 0 ? projectNotes.slice(0, 6) : allNotes.slice(0, 6);
+      const fittedHighlights = recentNotes
+        .filter(n => Array.isArray(n.pts) && n.pts.length >= 2)
+        .map(n => {
+          const m =
+            n.customMeta ||
+            (n.kind === 'lcr' ? { xLabel: 'Freq (kHz)', yLabel: 'C (pF)' } : { xLabel: 'Bias (V)', yLabel: 'Current (A)' });
+          const f = evaluateCurveFits(n.pts, m, n.fitType || 'pf');
+          return `${n.title || n.file}: ${f?.plot?.summary || ''}`;
+        });
+      const failedList = recentNotes.filter(n => n.failed).map(n => n.title || 'Flagged run');
+      const upcomingBookings =
+        appMode === 'personal'
+          ? (personalWs.calEvents || [])
+              .filter(ev => ev.dateISO >= todayISO)
+              .sort((a, b) => `${a.dateISO} ${a.time}`.localeCompare(`${b.dateISO} ${b.time}`))
+              .slice(0, 3)
+              .map(ev => `${ev.dateISO} ${ev.time} · ${ev.equip} (${ev.title})`)
+          : (ws.calDays || [])
+              .flatMap(d => (d.events || []).map(ev => `${d.label} ${ev.time} · ${ev.equip} (${ev.title})`))
+              .slice(0, 3);
+
+      const headline = `${activeTopic} — Daily Lab Digest (${todayISO})`;
+      const structuredDigest = [
+        `• Runs & Results (${recentNotes.length} note${recentNotes.length === 1 ? '' : 's'} in ${activeTopic}): ${
+          fittedHighlights.length
+            ? fittedHighlights.join(' | ')
+            : recentNotes.map(n => n.title || n.shortSub || 'Draft').slice(0, 3).join(', ')
+        }.`,
+        `• Blockers / Pivots: ${
+          failedList.length ? `⚠ Failed/pivoted: ${failedList.join(', ')}` : 'No failed runs flagged.'
+        }`,
+        `• Next Scheduled Setups: ${
+          upcomingBookings.length ? upcomingBookings.join(' ; ') : 'No upcoming instrument slots booked yet (/book).'
+        }`
+      ].join('\n');
+
       setShareHeadline(headline);
-      setShareSummary(summary);
+      setShareSummary(structuredDigest);
+      setAgentLoading(true);
       setAgentCard({
-        kind: 'pi-draft',
+        kind: 'daily',
         tone: 'soft-primary',
-        title: '3-Line Opt-In Milestone Summary',
+        title: `📝 Daily Research Update — ${activeTopic}`,
         headline,
-        summary
+        summary: structuredDigest,
+        llmError: '',
+        llmProvider: 'Workspace & Calendar Aggregator'
       });
+
+      if (localAiKey.trim()) {
+        try {
+          const notesDump = recentNotes
+            .map(
+              n =>
+                `- [${n.dateLabel}${n.failed ? ' · FAILED' : ''}] "${n.title || 'Untitled'}": ${String(n.body || '')
+                  .replace(/\s+/g, ' ')
+                  .slice(0, 170)}`
+            )
+            .join('\n');
+          const sys =
+            'You are a concise scientific daily standup & lab log synthesizer. ' +
+            'Summarize the researcher’s actual logged runs, quantitative curve-fit results, any failed runs/blockers, and upcoming instrument bookings into a crisp 3-bullet Daily Lab Update (Progress & Numbers / Anomalies or Pivots / Next Run). ' +
+            'Never invent measurements. Keep under 135 words.';
+          const prompt =
+            `Date: ${todayISO} | Project: ${activeTopic}\n` +
+            `Recent Notes:\n${notesDump}\n` +
+            `Fitted Curves: ${fittedHighlights.join(' | ') || 'None'}\n` +
+            `Upcoming Calendar Bookings: ${upcomingBookings.join(' | ') || 'None'}\n` +
+            (typed ? `Custom focus: ${typed}` : '');
+
+          const llmRes = await queryUserLlm(sys, prompt);
+          setShareSummary(llmRes.text);
+          setAgentCard({
+            kind: 'daily',
+            tone: 'soft-primary',
+            title: `📝 Daily Research Update (${llmRes.provider})`,
+            headline,
+            summary: llmRes.text,
+            llmError: '',
+            llmProvider: llmRes.provider
+          });
+        } catch (err) {
+          setAgentCard(prev => (prev?.kind === 'daily' ? { ...prev, llmError: String(err?.message || err) } : prev));
+        }
+      }
+      setAgentLoading(false);
       return;
     }
 
-    const q = (customPrompt || agentInput || '').trim() || 'how to do spin casting';
+    // ---------------- 5. BENCH PROTOCOL & 1-VARIABLE MATRIX PLANNER ('plan') ----------------
+    const q = typed || activeNote?.title?.trim() || 'how to do spin casting';
     setPlanGoal(q);
     setPlanParamIdx(0);
     setPlanCustomParam('');
     setPlanCustomSetup('');
 
-    const userKey = localAiKey.trim();
-    if (!userKey) {
+    if (!localAiKey.trim()) {
       setAgentCard({
         kind: 'plan',
         tone: 'soft-primary',
@@ -1130,20 +1741,29 @@ export default function LabNotebookApp() {
     });
 
     try {
-      const linkedBrains = (activeBrain.linkedProjects || []).map(name => ({
+      const linkedBrains = linkedNames.map(name => ({
         name,
         goal: ws.projectBrains?.[name]?.goal || ''
       }));
       const noteCtx =
         activeNote && (activeNote.title || activeNote.body || (activeNote.pts && activeNote.pts.length))
-          ? `\nActive note (${activeNote.topic || 'Research'}): Title="${activeNote.title || ''}", Tags="${(activeNote.tags || []).join(', ')}", Points=${(activeNote.pts || []).length}, Body="${String(activeNote.body || '').slice(0, 650)}"`
+          ? `\nActive note (${activeNote.topic || 'Research'}): Title="${activeNote.title || ''}", Tags="${(
+              activeNote.tags || []
+            ).join(', ')}", Points=${(activeNote.pts || []).length}, Body="${String(activeNote.body || '').slice(
+              0,
+              650
+            )}"`
           : '\nActive note is currently blank.';
       const brainCtx =
         activeBrain && (activeBrain.goal || (activeBrain.papers && activeBrain.papers.length))
-          ? `\nActive Project Brain — ONLY reference if relevant to the user's question: Goal="${activeBrain.goal || ''}", Papers="${(activeBrain.papers || []).slice(0, 3).join(' | ')}"`
+          ? `\nActive Project Brain — ONLY reference if relevant to the user's question: Goal="${
+              activeBrain.goal || ''
+            }", Papers="${(activeBrain.papers || []).slice(0, 3).join(' | ')}"`
           : '';
       const crossCtx = linkedBrains.length
-        ? `\nConnected Obsidian Project Brains: ${linkedBrains.map(cb => `${cb.name} (Goal: ${cb.goal || 'n/a'})`).join('; ')}`
+        ? `\nConnected Obsidian Project Brains: ${linkedBrains
+            .map(cb => `${cb.name} (Goal: ${cb.goal || 'n/a'})`)
+            .join('; ')}`
         : '';
 
       const sysPrompt =
@@ -1156,54 +1776,20 @@ export default function LabNotebookApp() {
         '4) Final line starting with "Recommended setup: <exact device name>". Keep total response under 190 words.';
       const userPrompt = `Researcher question: ${q}${noteCtx}${brainCtx}${crossCtx}`;
 
-      let text = '';
-      let providerUsed = '';
-      if (localAiProvider === 'openai') {
-        providerUsed = 'OpenAI (Your Key)';
-        const resp = await fetch('https://api.openai.com/v1/chat/completions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${userKey}` },
-          body: JSON.stringify({
-            model: 'gpt-4o-mini',
-            temperature: 0.3,
-            max_tokens: 650,
-            messages: [
-              { role: 'system', content: sysPrompt },
-              { role: 'user', content: userPrompt }
-            ]
-          })
-        });
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
-        text = data?.choices?.[0]?.message?.content || '';
-      } else {
-        providerUsed = 'Gemini 2.5 (Your Key)';
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(userKey)}`;
-        const resp = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: sysPrompt }] },
-            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-            generationConfig: { temperature: 0.3, maxOutputTokens: 650 }
-          })
-        });
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
-        text = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
-      }
-
-      const setupMatch = text.match(/Recommended setup:\s*([^\n.]+)/i);
-      const inferredSetup = setupMatch ? setupMatch[1].trim() : inferSetupFromText(`${q} ${text}`, ws.instruments);
+      const llmRes = await queryUserLlm(sysPrompt, userPrompt);
+      const setupMatch = llmRes.text.match(/Recommended setup:\s*([^\n.]+)/i);
+      const inferredSetup = setupMatch
+        ? setupMatch[1].trim()
+        : inferSetupFromText(`${q} ${llmRes.text}`, ws.instruments);
       if (inferredSetup) setPlanCustomSetup(inferredSetup);
 
       setAgentCard({
         kind: 'plan',
         tone: 'soft-primary',
         question: q,
-        llmText: text.trim(),
+        llmText: llmRes.text,
         llmError: '',
-        llmProvider: providerUsed
+        llmProvider: llmRes.provider
       });
     } catch (err) {
       setAgentCard({
@@ -1219,8 +1805,18 @@ export default function LabNotebookApp() {
     }
   };
 
+  const handleInsertAgentBlockIntoNote = (label, textToAppend) => {
+    if (!activeNote || !textToAppend) return;
+    recordWorkspaceOp('agent', label, activeNote.id);
+    updateNote(activeNote.id, n => ({
+      body: n.body?.trim() ? `${n.body.trim()}\n\n${textToAppend.trim()}` : textToAppend.trim()
+    }));
+    showToast(`${label} (↺ Undo available) ✓`);
+  };
+
   const handleInsertBrainstormIntoNote = () => {
     if (!liveBrainstorm || !activeNote) return;
+    recordWorkspaceOp('agent', `Inserted protocol & matrix (${liveBrainstorm.chosenParam.label})`, activeNote.id);
     const protocolLines = liveBrainstorm.profile.protocol.map((s, i) => `${i + 1}. ${s}`).join('\n');
     const matrixLines = liveBrainstorm.steps.map(s => `- ${s}`).join('\n');
     const block = [
@@ -1241,18 +1837,17 @@ export default function LabNotebookApp() {
       body: n.body?.trim() ? `${n.body.trim()}\n\n${block}` : block,
       shortSub: liveBrainstorm.chosenParam.label
     }));
-    showToast('Inserted protocol & single-variable matrix into note ✓');
+    showToast('Inserted protocol & matrix (↺ Undo available) ✓');
   };
 
   const handleSpawnCrossBrainPlan = (question, customTitle = '') => {
+    recordWorkspaceOp('agent', `Spawned follow-up plan note "${customTitle || question.slice(0, 28)}"`);
+    const backRef = activeNote?.title?.trim() ? `[[${activeNote.title.trim()}]]` : '';
     const newId = handleCreateNote({
       topic: activeTopic,
-      title: customTitle || `Cross-Brain Plan: ${projects.slice(0, 2).join(' × ')}`,
-      tags: ['Cross-Brain Synthesis', ...projects.slice(0, 2)],
-      body: `Cross-project question: ${question}\nLinked context: ${(ws.notes || [])
-        .slice(0, 2)
-        .map(n => `[[${n.title || n.id}]]`)
-        .join(' · ')}`
+      title: customTitle || `Next Direction: ${question.slice(0, 48)}`,
+      tags: ['Next Direction', activeTopic],
+      body: `Hypothesis / Direction: ${question}${backRef ? `\nBuilds on: ${backRef}` : ''}`
     });
     setActiveNoteId(newId);
     runNotesAgent('plan', question);
@@ -1286,7 +1881,7 @@ export default function LabNotebookApp() {
     setCollapsedFolders(prev => ({ ...prev, [projName]: !prev[projName] }));
   };
 
-  // Focused 8-Item Researcher Slash Command Menu (Notion Progressive Disclosure)
+  // Focused Researcher Slash Command Menu (Notion Progressive Disclosure — includes all 5 Specialist Agents + /undo)
   const slashCommands = useMemo(
     () => [
       {
@@ -1297,18 +1892,39 @@ export default function LabNotebookApp() {
         keywords: 'csv txt xy data upload plot fit curve raw'
       },
       {
-        id: 'plan',
-        cmd: '/plan',
-        title: 'Plan 1-variable matrix',
-        desc: 'Step-by-step protocol & single-parameter sweep',
-        keywords: 'plan protocol matrix experiment variable brainstorm'
+        id: 'analyze',
+        cmd: '/analyze',
+        title: 'Data Analysis & Residuals',
+        desc: 'Residual curvature, outliers & multi-run physics trend',
+        keywords: 'analyze data fit residuals outliers r2 physics'
       },
       {
-        id: 'ai',
-        cmd: '/ai',
-        title: 'Ask Co-Researcher',
-        desc: 'Protocol help, fit check, literature, or 3-line summary',
-        keywords: 'ai ask gemini assistant co-researcher summary'
+        id: 'lit',
+        cmd: '/lit',
+        title: 'Literature Review & Compare Result',
+        desc: 'Live OpenAlex DOIs + compare your measurement vs papers',
+        keywords: 'lit literature papers doi openalex compare benchmark'
+      },
+      {
+        id: 'future',
+        cmd: '/future',
+        title: 'Brainstorm Future Directions',
+        desc: 'Analyze completed & failed runs to propose next hypotheses',
+        keywords: 'future directions brainstorm next hypothesis ideas'
+      },
+      {
+        id: 'plan',
+        cmd: '/plan',
+        title: 'Plan 1-variable protocol matrix',
+        desc: 'Step-by-step bench protocol & single-parameter sweep',
+        keywords: 'plan protocol matrix experiment variable sweep'
+      },
+      {
+        id: 'daily',
+        cmd: '/daily',
+        title: 'Daily Research Update',
+        desc: 'Synthesize today’s runs, numbers & upcoming slots',
+        keywords: 'daily update summary standup digest pi today'
       },
       {
         id: 'book',
@@ -1318,13 +1934,6 @@ export default function LabNotebookApp() {
         keywords: 'book calendar slot setup instrument device schedule'
       },
       {
-        id: 'brain',
-        cmd: '/brain',
-        title: 'Project Brain & OpenAlex DOIs',
-        desc: 'Hypothesis, anchor papers & cross-project links',
-        keywords: 'brain project papers doi literature folder'
-      },
-      {
         id: 'link',
         cmd: '/link',
         title: 'Link another note [[Note]]',
@@ -1332,18 +1941,18 @@ export default function LabNotebookApp() {
         keywords: 'link wiki backlink graph connect note'
       },
       {
+        id: 'undo',
+        cmd: '/undo',
+        title: 'Undo last operation (jj-style)',
+        desc: 'Roll back last agent insertion or workspace edit',
+        keywords: 'undo history revision rollback jj restore'
+      },
+      {
         id: 'example',
         cmd: '/example',
         title: 'Load example spectroscopy curve',
         desc: 'Test 6-model exponential τ / Poole–Frenkel fitter',
         keywords: 'example sample demo decay iv curve template'
-      },
-      {
-        id: 'export',
-        cmd: '/export',
-        title: 'Export note as Markdown (.md)',
-        desc: 'Portable Obsidian frontmatter + fitted equation',
-        keywords: 'export markdown md download save obsidian'
       }
     ],
     []
@@ -1353,10 +1962,7 @@ export default function LabNotebookApp() {
     const q = slashQuery.trim().toLowerCase();
     if (!q) return slashCommands;
     return slashCommands.filter(
-      c =>
-        c.id.includes(q) ||
-        c.title.toLowerCase().includes(q) ||
-        c.keywords.includes(q)
+      c => c.id.includes(q) || c.title.toLowerCase().includes(q) || c.keywords.includes(q)
     );
   }, [slashCommands, slashQuery]);
 
@@ -1376,26 +1982,22 @@ export default function LabNotebookApp() {
 
     if (cmdItem.id === 'csv') {
       fileInputRef.current?.click();
+    } else if (['analyze', 'lit', 'future', 'daily'].includes(cmdItem.id)) {
+      runNotesAgent(cmdItem.id);
     } else if (cmdItem.id === 'plan') {
       const seed = activeNote?.title?.trim() || agentInput.trim() || 'how to do spin casting';
       setAgentInput(seed);
-      setAgentOpen(true);
       runNotesAgent('plan', seed);
-      setTimeout(() => notesAgentInputRef.current?.focus(), 40);
-    } else if (cmdItem.id === 'ai') {
-      setAgentOpen(true);
       setTimeout(() => notesAgentInputRef.current?.focus(), 40);
     } else if (cmdItem.id === 'book') {
       openDeviceSlotPicker({ dateISO: todayISO, time: '14:00' });
-    } else if (cmdItem.id === 'brain') {
-      openBrainModal('edit', activeTopic);
     } else if (cmdItem.id === 'link') {
       setWikiFilter('');
       setWikiPopoverOpen(true);
+    } else if (cmdItem.id === 'undo') {
+      handleUndoRevision();
     } else if (cmdItem.id === 'example') {
       handleLoadSampleTemplate(activeNote?.kind === 'decay' ? 'iv' : 'decay');
-    } else if (cmdItem.id === 'export') {
-      handleExportMarkdown();
     }
   };
 
@@ -2019,8 +2621,12 @@ export default function LabNotebookApp() {
                       setModal('vault');
                     }}
                   >
-                    <span>🗄 Vault Backup &amp; Restore</span>
-                    <span className="menu-item-meta">.json / .md</span>
+                    <span>☁ Cloud Vault &amp; Undo History</span>
+                    <span className="menu-item-meta">
+                      {cloudCfg.enabled && isCloudConfigComplete(cloudCfg)
+                        ? 'Supabase ✓'
+                        : `${revisions.length} rev`}
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -2723,20 +3329,33 @@ export default function LabNotebookApp() {
                     {/* Quiet On-Demand Co-Researcher Pill vs Expanded Drawer (Zero permanent bottom clutter!) */}
                     {!agentOpen && !agentCard ? (
                       <div className="paper-footer-quiet no-print">
-                        <button
-                          type="button"
-                          id="btn-open-slash-footer"
-                          className="quiet-slash-trigger"
-                          onClick={() => {
-                            setSlashQuery('');
-                            setSlashIdx(0);
-                            setSlashRange(null);
-                            setSlashOpen(v => !v);
-                          }}
-                        >
-                          <span>+ Command</span>
-                          <span className="quiet-kbd">/</span>
-                        </button>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <button
+                            type="button"
+                            id="btn-open-slash-footer"
+                            className="quiet-slash-trigger"
+                            onClick={() => {
+                              setSlashQuery('');
+                              setSlashIdx(0);
+                              setSlashRange(null);
+                              setSlashOpen(v => !v);
+                            }}
+                          >
+                            <span>+ Command</span>
+                            <span className="quiet-kbd">/</span>
+                          </button>
+                          {appMode === 'personal' && revisions.length > 0 && (
+                            <button
+                              type="button"
+                              id="btn-footer-undo"
+                              className="quiet-slash-trigger"
+                              title={`Undo: ${revisions[0].opLabel}`}
+                              onClick={() => handleUndoRevision(revisions[0])}
+                            >
+                              <span>↺ Undo</span>
+                            </button>
+                          )}
+                        </div>
 
                         <button
                           type="button"
@@ -2746,7 +3365,7 @@ export default function LabNotebookApp() {
                             setAgentOpen(true);
                             setTimeout(() => notesAgentInputRef.current?.focus(), 40);
                           }}
-                          title="Open Co-Researcher assistant (⌘J / Ctrl+J)"
+                          title="Open Co-Researcher 5 Specialist Agents (⌘J / Ctrl+J)"
                         >
                           {localAiKey.trim() && <span className="ai-status-dot" title="Personal AI key connected" />}
                           <span>✨ Co-Researcher</span>
@@ -2760,7 +3379,7 @@ export default function LabNotebookApp() {
                             <div className="row-between">
                               <strong>
                                 {agentCard.kind === 'plan' && liveBrainstorm
-                                  ? `${liveBrainstorm.profile.name} — Protocol & Tunable Parameters (${agentCard.llmProvider})`
+                                  ? `🧪 ${liveBrainstorm.profile.name} — Protocol & Matrix (${agentCard.llmProvider})`
                                   : agentCard.title}
                               </strong>
                               <button type="button" className="text-btn" onClick={() => setAgentCard(null)}>
@@ -2768,106 +3387,364 @@ export default function LabNotebookApp() {
                               </button>
                             </div>
 
-                            {agentCard.kind === 'text' && <div>{agentCard.body}</div>}
+                            {agentLoading && (
+                              <div style={{ fontSize: 11.5, color: 'var(--muted)' }}>
+                                Running specialist analysis…
+                              </div>
+                            )}
 
-                            {agentCard.kind === 'fit' && (
-                              <>
-                                <div style={{ whiteSpace: 'pre-line' }}>{agentCard.body}</div>
-                                <div>
+                            {agentCard.llmError && (
+                              <div
+                                className="soft-warning row-between"
+                                style={{ padding: '6px 10px', borderRadius: 8, fontSize: 11.5 }}
+                              >
+                                <span>⚠ API Key Error: {agentCard.llmError}</span>
+                                <button
+                                  type="button"
+                                  className="text-btn primary-link"
+                                  onClick={() => setModal('ai')}
+                                >
+                                  🔑 Check / update Gemini key →
+                                </button>
+                              </div>
+                            )}
+
+                            {/* 1. RESEARCH DATA ANALYSIS CARD */}
+                            {agentCard.kind === 'analyze' && agentCard.diag && (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                                {!agentCard.diag.hasCurve ? (
+                                  <div>{agentCard.diag.reportLines?.[0]}</div>
+                                ) : (
+                                  <>
+                                    <div
+                                      style={{
+                                        background: 'var(--card)',
+                                        padding: '8px 10px',
+                                        borderRadius: 8,
+                                        border: '1px solid var(--line)',
+                                        fontSize: 12
+                                      }}
+                                    >
+                                      <div>
+                                        <strong>Winning Model:</strong> {agentCard.diag.activeModelName} —{' '}
+                                        <span className="mono-num">{agentCard.diag.activeSummary}</span>
+                                      </div>
+                                      <div style={{ marginTop: 3 }}>
+                                        <strong>Discrimination:</strong> {agentCard.diag.discriminationVerdict}
+                                      </div>
+                                      <div style={{ marginTop: 3 }}>
+                                        <strong>Residual Diagnostics:</strong> {agentCard.diag.residualVerdict}
+                                      </div>
+                                      <div style={{ marginTop: 3 }}>
+                                        <strong>Outlier Check:</strong> {agentCard.diag.outlierVerdict}
+                                      </div>
+                                    </div>
+
+                                    {agentCard.llmText && (
+                                      <div
+                                        style={{
+                                          whiteSpace: 'pre-line',
+                                          background: 'var(--card)',
+                                          padding: '8px 10px',
+                                          borderRadius: 8,
+                                          border: '1px solid var(--line)'
+                                        }}
+                                      >
+                                        {agentCard.llmText}
+                                      </div>
+                                    )}
+                                  </>
+                                )}
+
+                                {agentCard.diag.siblingRuns?.length > 1 && (
+                                  <div style={{ fontSize: 11.8 }}>
+                                    <strong>
+                                      Cross-Run Comparison in {activeTopic} ({agentCard.diag.siblingRuns.length} runs):
+                                    </strong>
+                                    <ul style={{ margin: '3px 0 0 18px', padding: 0 }}>
+                                      {agentCard.diag.siblingRuns.slice(0, 5).map(sr => (
+                                        <li key={sr.id} className="mono-num">
+                                          {sr.isCurrent ? '★ ' : ''}
+                                          {sr.title}
+                                          {sr.failed ? ' [⚠ Failed]' : ''}: {sr.activeSummary}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                )}
+
+                                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                                  {agentCard.insertText ? (
+                                    <button
+                                      type="button"
+                                      className="btn btn-primary"
+                                      style={{ padding: '4px 10px', fontSize: 11.5 }}
+                                      onClick={() =>
+                                        handleInsertAgentBlockIntoNote(
+                                          `Inserted data analysis (${activeNote.file || 'curve'})`,
+                                          agentCard.insertText
+                                        )
+                                      }
+                                    >
+                                      + Insert Analysis into Note
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      className="btn btn-primary"
+                                      style={{ padding: '4px 10px', fontSize: 11.5 }}
+                                      onClick={() => fileInputRef.current?.click()}
+                                    >
+                                      📂 Upload Raw Curve (.csv / .txt)
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+
+                            {/* 2. LITERATURE REVIEW & COMPARE RESULT WITH LITERATURE CARD */}
+                            {agentCard.kind === 'lit' && (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                {agentCard.comparisonText && (
+                                  <div
+                                    style={{
+                                      whiteSpace: 'pre-line',
+                                      background: 'var(--card)',
+                                      padding: '8px 10px',
+                                      borderRadius: 8,
+                                      border: '1px solid var(--line)'
+                                    }}
+                                  >
+                                    {agentCard.comparisonText}
+                                  </div>
+                                )}
+
+                                {agentCard.detailedPapers?.length > 0 && (
+                                  <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                                    <div style={{ fontSize: 11.5, fontWeight: 600 }}>
+                                      Matched OpenAlex Benchmarks (Query: &ldquo;{agentCard.queryUsed}&rdquo;):
+                                    </div>
+                                    {agentCard.detailedPapers.slice(0, 3).map((dp, idx) => (
+                                      <div
+                                        key={idx}
+                                        style={{
+                                          background: 'var(--card)',
+                                          padding: '6px 9px',
+                                          borderRadius: 7,
+                                          border: '1px solid var(--line)',
+                                          fontSize: 11.6
+                                        }}
+                                      >
+                                        <div style={{ fontWeight: 580 }}>{dp.citation}</div>
+                                        {dp.abstractSnippet && (
+                                          <div style={{ color: 'var(--muted)', marginTop: 2, fontSize: 11.2 }}>
+                                            {dp.abstractSnippet}
+                                          </div>
+                                        )}
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+
+                                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                                  {agentCard.insertText && (
+                                    <button
+                                      type="button"
+                                      className="btn btn-primary"
+                                      style={{ padding: '4px 10px', fontSize: 11.5 }}
+                                      onClick={() =>
+                                        handleInsertAgentBlockIntoNote(
+                                          `Inserted literature comparison (${activeTopic})`,
+                                          agentCard.insertText
+                                        )
+                                      }
+                                    >
+                                      + Insert Comparison &amp; DOIs
+                                    </button>
+                                  )}
+                                  {agentCard.detailedPapers?.length > 0 && (
+                                    <button
+                                      type="button"
+                                      className="btn"
+                                      style={{ padding: '4px 10px', fontSize: 11.5 }}
+                                      onClick={() => {
+                                        recordWorkspaceOp('agent', `Pinned OpenAlex DOIs to ${activeTopic} Brain`);
+                                        const newCites = agentCard.detailedPapers.map(d => d.citation);
+                                        setWs(prev => {
+                                          const brains = { ...(prev.projectBrains || {}) };
+                                          const cur = brains[activeTopic] || {
+                                            goal: '',
+                                            papers: [],
+                                            linkedProjects: []
+                                          };
+                                          brains[activeTopic] = {
+                                            ...cur,
+                                            papers: Array.from(new Set([...(cur.papers || []), ...newCites]))
+                                          };
+                                          return { ...prev, projectBrains: brains };
+                                        });
+                                        showToast(`Pinned ${newCites.length} OpenAlex paper(s) to ${activeTopic} Brain ✓`);
+                                      }}
+                                    >
+                                      🧠 Pin DOIs to Project Brain
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    className="text-btn"
+                                    onClick={() => openBrainModal('edit', activeTopic)}
+                                  >
+                                    Manage Brain →
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* 3. PLANNING FUTURE DIRECTIONS & BRAINSTORM CARD */}
+                            {agentCard.kind === 'future' && (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                <div className="eyebrow-mono">PROJECT CONTEXT: {agentCard.projectStats}</div>
+                                {agentCard.llmText ? (
+                                  <div
+                                    style={{
+                                      whiteSpace: 'pre-line',
+                                      background: 'var(--card)',
+                                      padding: '8px 10px',
+                                      borderRadius: 8,
+                                      border: '1px solid var(--line)'
+                                    }}
+                                  >
+                                    {agentCard.llmText}
+                                  </div>
+                                ) : (
+                                  <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                                    {(agentCard.directions || []).map((d, idx) => (
+                                      <div
+                                        key={idx}
+                                        style={{
+                                          background: 'var(--card)',
+                                          padding: '7px 10px',
+                                          borderRadius: 8,
+                                          border: '1px solid var(--line)',
+                                          fontSize: 12
+                                        }}
+                                      >
+                                        <div className="eyebrow-mono" style={{ color: 'var(--accent-copper)' }}>
+                                          {d.tag}
+                                        </div>
+                                        <div style={{ fontWeight: 600, marginTop: 1 }}>{d.title}</div>
+                                        <div style={{ color: 'var(--muted)', fontSize: 11.4, marginTop: 1 }}>
+                                          {d.rationale}
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+
+                                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                                   <button
                                     type="button"
                                     className="btn btn-primary"
                                     style={{ padding: '4px 10px', fontSize: 11.5 }}
                                     onClick={() => {
-                                      updateNote(activeNote.id, n => ({
-                                        body: `${(n.body || '').trim()}\n\n${agentCard.insertText}`.trim()
-                                      }));
-                                      showToast('Inserted verified curve-fit summary ✓');
+                                      const seedTitle =
+                                        agentCard.directions?.[0]?.title || `${activeTopic} — Next hypothesis`;
+                                      handleSpawnCrossBrainPlan(
+                                        agentCard.llmText ? agentCard.llmText.split('\n')[0] : seedTitle,
+                                        seedTitle.slice(0, 62)
+                                      );
                                     }}
                                   >
-                                    + Insert fit equation into note
+                                    + Spawn Linked Next-Experiment Note
                                   </button>
-                                </div>
-                              </>
-                            )}
-
-                            {agentCard.kind === 'papers' && (
-                              <>
-                                <div>
-                                  <strong>Hypothesis:</strong> {agentCard.goal}
-                                </div>
-                                {agentCard.papers.length > 0 ? (
-                                  <ul style={{ margin: '2px 0 2px 18px', padding: 0 }}>
-                                    {agentCard.papers.map((p, idx) => (
-                                      <li key={idx}>{p}</li>
-                                    ))}
-                                  </ul>
-                                ) : (
-                                  <div>No papers pinned in {activeTopic} yet.</div>
-                                )}
-                                <div className="row-between" style={{ marginTop: 2 }}>
-                                  <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>{agentCard.isolatedNote}</span>
+                                  {agentCard.llmText && (
+                                    <button
+                                      type="button"
+                                      className="btn"
+                                      style={{ padding: '4px 10px', fontSize: 11.5 }}
+                                      onClick={() =>
+                                        handleInsertAgentBlockIntoNote(
+                                          `Inserted future directions (${activeTopic})`,
+                                          `## Future Directions\n${agentCard.llmText}`
+                                        )
+                                      }
+                                    >
+                                      + Append to Current Note
+                                    </button>
+                                  )}
                                   <button
                                     type="button"
                                     className="btn"
-                                    style={{ padding: '3px 9px', fontSize: 11.5 }}
-                                    onClick={() => openBrainModal('edit', activeTopic)}
+                                    style={{ padding: '4px 10px', fontSize: 11.5 }}
+                                    onClick={() => openDeviceSlotPicker({ dateISO: todayISO, time: '14:00' })}
                                   >
-                                    🧠 Manage Brain &amp; OpenAlex DOIs
+                                    📅 Book Setup…
                                   </button>
                                 </div>
-                              </>
+                              </div>
                             )}
 
-                            {agentCard.kind === 'pi-draft' && (
-                              <>
-                                <div>
-                                  <strong>Headline:</strong> {agentCard.headline}
+                            {/* 4. DAILY RESEARCH UPDATE & MULTI-RUN DIGEST CARD */}
+                            {agentCard.kind === 'daily' && (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                <div
+                                  style={{
+                                    whiteSpace: 'pre-line',
+                                    background: 'var(--card)',
+                                    padding: '8px 10px',
+                                    borderRadius: 8,
+                                    border: '1px solid var(--line)'
+                                  }}
+                                >
+                                  <div style={{ fontWeight: 600, marginBottom: 4 }}>{agentCard.headline}</div>
+                                  {agentCard.summary}
                                 </div>
-                                <div>
-                                  <strong>3-Line Summary:</strong> {agentCard.summary}
-                                </div>
-                                <div>
+                                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                                   <button
                                     type="button"
                                     className="btn btn-primary"
                                     style={{ padding: '4px 10px', fontSize: 11.5 }}
                                     onClick={() => {
                                       navigator.clipboard?.writeText(`${agentCard.headline}\n${agentCard.summary}`);
-                                      if (appMode === 'demo') setModal('share');
-                                      else showToast('Copied 3-line summary to clipboard ✓');
+                                      showToast('Copied Daily Research Update to clipboard ✓');
                                     }}
                                   >
-                                    {appMode === 'demo' ? 'Review & Publish to PI Feed' : 'Copy 3-Line Summary ✓'}
+                                    Copy Daily Update ✓
                                   </button>
-                                </div>
-                              </>
-                            )}
-
-                            {agentCard.kind === 'plan' && liveBrainstorm && (
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                                {agentLoading && (
-                                  <div style={{ fontSize: 11.5, color: 'var(--muted)' }}>
-                                    Consulting your {localAiProvider === 'openai' ? 'OpenAI' : 'Gemini'} key…
-                                  </div>
-                                )}
-
-                                {agentCard.llmError && (
-                                  <div
-                                    className="soft-warning row-between"
-                                    style={{ padding: '6px 10px', borderRadius: 8, fontSize: 11.5 }}
+                                  <button
+                                    type="button"
+                                    className="btn"
+                                    style={{ padding: '4px 10px', fontSize: 11.5 }}
+                                    onClick={() => {
+                                      recordWorkspaceOp('agent', `Created Daily Digest note (${todayISO})`);
+                                      handleCreateNote({
+                                        topic: activeTopic,
+                                        title: agentCard.headline,
+                                        tags: ['Daily Digest', todayISO],
+                                        body: agentCard.summary
+                                      });
+                                      showToast('Saved Daily Digest as a new note ✓');
+                                    }}
                                   >
-                                    <span>⚠ API Key Error: {agentCard.llmError}</span>
+                                    + Save as Daily Note
+                                  </button>
+                                  {appMode === 'demo' && (
                                     <button
                                       type="button"
-                                      className="text-btn primary-link"
-                                      onClick={() => setModal('ai')}
+                                      className="btn"
+                                      style={{ padding: '4px 10px', fontSize: 11.5 }}
+                                      onClick={() => setModal('share')}
                                     >
-                                      🔑 Check / create new Gemini key →
+                                      Publish to PI Feed →
                                     </button>
-                                  </div>
-                                )}
+                                  )}
+                                </div>
+                              </div>
+                            )}
 
+                            {/* 5. BENCH PROTOCOL & 1-VARIABLE MATRIX PLANNER CARD */}
+                            {agentCard.kind === 'plan' && liveBrainstorm && (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                                 {agentCard.llmText ? (
                                   <div
                                     style={{
@@ -2989,33 +3866,58 @@ export default function LabNotebookApp() {
                                     </button>
                                   </div>
                                 </div>
+                              </div>
+                            )}
 
-                                {!localAiKey.trim() && (
-                                  <div
-                                    style={{
-                                      fontSize: 11.5,
-                                      color: 'var(--muted)',
-                                      borderTop: '1px dashed var(--line)',
-                                      paddingTop: 6
-                                    }}
-                                  >
-                                    Running Built-in Lab KB ·{' '}
-                                    <button
-                                      type="button"
-                                      id="btn-inline-connect-gemini"
-                                      className="text-btn primary-link"
-                                      onClick={() => setModal('ai')}
-                                    >
-                                      🔑 Click here to create &amp; add your free Gemini API key →
-                                    </button>
-                                  </div>
-                                )}
+                            {!localAiKey.trim() && (
+                              <div
+                                style={{
+                                  fontSize: 11.3,
+                                  color: 'var(--muted)',
+                                  borderTop: '1px dashed var(--line)',
+                                  paddingTop: 5
+                                }}
+                              >
+                                Running deterministic physics &amp; OpenAlex engine ·{' '}
+                                <button
+                                  type="button"
+                                  id="btn-inline-connect-gemini"
+                                  className="text-btn primary-link"
+                                  onClick={() => setModal('ai')}
+                                >
+                                  🔑 Add free Gemini key for full AI synthesis →
+                                </button>
                               </div>
                             )}
                           </div>
                         )}
 
+                        {/* 5 Specialist Co-Researcher Modes + BYOK Key + Undo + Hide */}
                         <div className="chips-strip">
+                          <button
+                            type="button"
+                            id="chip-analyze-data"
+                            className="chip"
+                            onClick={() => runNotesAgent('analyze')}
+                          >
+                            📊 Analyze data
+                          </button>
+                          <button
+                            type="button"
+                            id="chip-compare-papers"
+                            className="chip"
+                            onClick={() => runNotesAgent('lit')}
+                          >
+                            📚 Literature &amp; compare
+                          </button>
+                          <button
+                            type="button"
+                            id="chip-future-directions"
+                            className="chip"
+                            onClick={() => runNotesAgent('future')}
+                          >
+                            🧭 Future directions
+                          </button>
                           <button
                             type="button"
                             id="chip-plan-experiment"
@@ -3027,31 +3929,15 @@ export default function LabNotebookApp() {
                               )
                             }
                           >
-                            Plan matrix
+                            🧪 Plan protocol
                           </button>
                           <button
                             type="button"
-                            id="chip-check-fit"
+                            id="chip-daily-update"
                             className="chip"
-                            onClick={() => runNotesAgent('fit')}
+                            onClick={() => runNotesAgent('daily')}
                           >
-                            Verify fit
-                          </button>
-                          <button
-                            type="button"
-                            id="chip-compare-papers"
-                            className="chip"
-                            onClick={() => runNotesAgent('papers')}
-                          >
-                            Brain papers
-                          </button>
-                          <button
-                            type="button"
-                            id="chip-draft-pi"
-                            className="chip"
-                            onClick={() => runNotesAgent('pi-draft')}
-                          >
-                            3-line summary
+                            📝 Daily update
                           </button>
                           <button
                             type="button"
@@ -3064,6 +3950,17 @@ export default function LabNotebookApp() {
                               ? `🟢 ${localAiProvider === 'openai' ? 'OpenAI' : 'Gemini'}`
                               : '🔑 Gemini Key'}
                           </button>
+                          {appMode === 'personal' && revisions.length > 0 && (
+                            <button
+                              type="button"
+                              className="text-btn"
+                              style={{ padding: '0 4px' }}
+                              title={`Undo: ${revisions[0].opLabel}`}
+                              onClick={() => handleUndoRevision(revisions[0])}
+                            >
+                              ↺ Undo
+                            </button>
+                          )}
                           <button
                             type="button"
                             id="btn-collapse-agent"
@@ -3084,12 +3981,12 @@ export default function LabNotebookApp() {
                             ref={notesAgentInputRef}
                             id="notes-agent-input"
                             className="dock-input"
-                            placeholder="Ask Co-Researcher (protocol, parameter sweep, fit check)…"
+                            placeholder="Ask Co-Researcher (analyze curve, compare with papers, future directions, protocol, daily update)…"
                             value={agentInput}
                             onChange={e => setAgentInput(e.target.value)}
                             onKeyDown={e => {
                               if (e.key === 'Enter' && agentInput.trim()) {
-                                runNotesAgent('plan', agentInput.trim());
+                                runNotesAgent('auto', agentInput.trim());
                               }
                             }}
                           />
@@ -3099,7 +3996,7 @@ export default function LabNotebookApp() {
                             className="btn btn-primary pill"
                             onClick={() =>
                               runNotesAgent(
-                                'plan',
+                                agentInput.trim() ? 'auto' : 'plan',
                                 agentInput.trim() || activeNote.title?.trim() || 'how to do spin casting'
                               )
                             }
@@ -4493,16 +5390,21 @@ export default function LabNotebookApp() {
         </div>
       )}
 
-      {/* 4. 🗄 Personal Vault Backup & Restore Modal (.json Snapshot + Full Obsidian .md Lab Book) */}
+      {/* 4. ☁ Multi-Device Supabase Cloud Vault, jj-Style Undo History & Portable .json/.md Mirror Modal */}
       {modal === 'vault' && (
         <div className="backdrop" onClick={() => setModal(null)}>
-          <div id="modal-vault-backup" className="modal-box" onClick={e => e.stopPropagation()}>
+          <div
+            id="modal-vault-backup"
+            className="modal-box"
+            style={{ maxWidth: 590 }}
+            onClick={e => e.stopPropagation()}
+          >
             <div className="row-between">
               <div>
-                <strong className="modal-title-serif">My Lab Vault &amp; 1-Click Backup</strong>
+                <strong className="modal-title-serif">Cloud Vault, Undo History &amp; Backup</strong>
                 <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-                  100% data ownership — private to your browser{!isServerlessPublic ? ' + local ./data disk' : ''},
-                  portable anywhere
+                  Structured JSONB cloud sync (Lab PC ⇄ Laptop ⇄ Phone QR) + <code>jj</code>-style operation undo +{' '}
+                  <code>.md</code> mirror
                 </div>
               </div>
               <button type="button" className="text-btn" onClick={() => setModal(null)}>
@@ -4511,27 +5413,448 @@ export default function LabNotebookApp() {
             </div>
 
             <div className="soft-success" style={{ padding: '10px 12px', borderRadius: 10, fontSize: 12.2 }}>
-              <div className="mono-num" style={{ fontWeight: 600 }}>
-                🔒 {(personalWs.notes || []).length} Note(s) · {Object.keys(personalWs.projectBrains || {}).length}{' '}
-                Project Brain(s) · {(personalWs.calEvents || []).length} Scheduled Run(s)
-              </div>
-              <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 3 }}>
-                Stored privately in your device&rsquo;s <code>localStorage</code> (never exposed to public visitors).
-                Download a snapshot anytime to back up or move between your lab PC and laptop.
+              <div className="row-between" style={{ gap: 8, flexWrap: 'wrap' }}>
+                <span className="mono-num" style={{ fontWeight: 600 }}>
+                  {(personalWs.notes || []).length} Note(s) · {Object.keys(personalWs.projectBrains || {}).length}{' '}
+                  Brain(s) · {(personalWs.calEvents || []).length} Booking(s) · {revisions.length} Checkpoint(s)
+                </span>
+                <span
+                  className="mono-num"
+                  style={{
+                    fontSize: 11,
+                    padding: '2px 8px',
+                    borderRadius: 999,
+                    background: 'var(--card)',
+                    border: '1px solid var(--border)'
+                  }}
+                >
+                  {cloudCfg.enabled && isCloudConfigComplete(cloudCfg)
+                    ? '☁ Supabase Cloud Active'
+                    : `🔒 Device Vault${!isServerlessPublic ? ' + ./data' : ''}`}
+                </span>
               </div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {/* Section 1: Option 1 — Private Multi-Device Supabase Cloud Vault */}
+            <div
+              className="soft-box"
+              style={{
+                padding: '12px 14px',
+                borderRadius: 12,
+                border: '1px solid var(--border)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 9
+              }}
+            >
+              <div className="row-between" style={{ gap: 8, flexWrap: 'wrap' }}>
+                <div>
+                  <div style={{ fontWeight: 650, fontSize: 13 }}>
+                    ☁ Private Multi-Device Cloud Sync (Your Own Supabase)
+                  </div>
+                  <div style={{ fontSize: 11.5, color: 'var(--muted)' }}>
+                    Syncs Lab PC, Laptop, and Bench Phone QR uploads directly — keys never touch public servers.
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  <a
+                    href="https://supabase.com/dashboard/projects"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn"
+                    style={{ padding: '4px 9px', fontSize: 11.5, textDecoration: 'none' }}
+                  >
+                    1. Free Supabase ↗
+                  </a>
+                  <button
+                    type="button"
+                    id="btn-copy-vault-sql"
+                    className="btn"
+                    style={{ padding: '4px 9px', fontSize: 11.5 }}
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(CLOUD_VAULT_SQL_SETUP);
+                        showToast('Copied 10-sec Supabase SQL setup — paste in SQL Editor & click Run ✓');
+                      } catch (_) {
+                        setShowSqlSetup(true);
+                      }
+                    }}
+                  >
+                    2. Copy SQL Setup
+                  </button>
+                  <button
+                    type="button"
+                    className="text-btn"
+                    style={{ fontSize: 11.5 }}
+                    onClick={() => setShowSqlSetup(v => !v)}
+                  >
+                    {showSqlSetup ? 'Hide SQL' : 'View SQL'}
+                  </button>
+                </div>
+              </div>
+
+              {showSqlSetup && (
+                <pre className="math-pre" style={{ maxHeight: 150, overflowY: 'auto', fontSize: 11 }}>
+                  {CLOUD_VAULT_SQL_SETUP}
+                </pre>
+              )}
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 7 }}>
+                <input
+                  id="cloud-vault-url"
+                  className="input"
+                  value={cloudCfg.url}
+                  onChange={e => setCloudCfg(prev => ({ ...prev, url: e.target.value }))}
+                  placeholder="Supabase Project URL (https://xxxx.supabase.co)"
+                />
+                <input
+                  id="cloud-vault-anon-key"
+                  type="password"
+                  className="input"
+                  value={cloudCfg.anonKey}
+                  onChange={e => setCloudCfg(prev => ({ ...prev, anonKey: e.target.value }))}
+                  placeholder="Supabase Publishable / Anon Key (sb_publishable_... or eyJ...)"
+                />
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <input
+                    id="cloud-vault-secret"
+                    className="input mono-num"
+                    style={{ flex: 1 }}
+                    value={cloudCfg.vaultKey}
+                    onChange={e => setCloudCfg(prev => ({ ...prev, vaultKey: e.target.value }))}
+                    placeholder="Private Vault Key (vlt_...)"
+                  />
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ padding: '6px 10px', fontSize: 11.5, whiteSpace: 'nowrap' }}
+                    title="Generate a fresh 128-bit secret vault key"
+                    onClick={() =>
+                      setCloudCfg(prev => ({
+                        ...prev,
+                        vaultKey: generateVaultSecretKey()
+                      }))
+                    }
+                  >
+                    New Key
+                  </button>
+                </div>
+              </div>
+
+              {cloudError && (
+                <div className="soft-warning" style={{ padding: '7px 10px', borderRadius: 8, fontSize: 11.5 }}>
+                  ⚠ {cloudError}
+                </div>
+              )}
+
+              <div className="row-between" style={{ gap: 8, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    id="btn-cloud-connect-sync"
+                    className="btn btn-primary"
+                    disabled={cloudBusy}
+                    onClick={async () => {
+                      const candidate = {
+                        ...cloudCfg,
+                        url: String(cloudCfg.url || '').trim(),
+                        anonKey: String(cloudCfg.anonKey || '').trim(),
+                        vaultKey: String(cloudCfg.vaultKey || '').trim() || generateVaultSecretKey(),
+                        enabled: true
+                      };
+                      if (!isCloudConfigComplete(candidate)) {
+                        setCloudError(
+                          'Enter your https://...supabase.co Project URL, Publishable/Anon Key, and Vault Key (≥16 chars).'
+                        );
+                        return;
+                      }
+                      setCloudBusy(true);
+                      setCloudError('');
+                      try {
+                        const remote = await pullWorkspaceFromSupabase(candidate);
+                        const remoteHasNotes =
+                          remote?.workspace &&
+                          Array.isArray(remote.workspace.notes) &&
+                          remote.workspace.notes.length > 0;
+                        const remoteNewer =
+                          remoteHasNotes && (remote.updatedAt || '') > (personalWs.updatedAt || '');
+
+                        if (remoteNewer) {
+                          recordLocalRevision({
+                            actor: 'human',
+                            label: 'Before pulling newer Supabase Cloud Vault',
+                            beforeWorkspace: personalWs
+                          });
+                          skipNextSaveRef.current = true;
+                          setPersonalWs(remote.workspace);
+                          try {
+                            localStorage.setItem('ln_personal_vault_v1', JSON.stringify(remote.workspace));
+                          } catch (_) {}
+                          if (appMode === 'personal' && remote.workspace.notes[0]?.id) {
+                            setActiveNoteId(remote.workspace.notes[0].id);
+                          }
+                        } else {
+                          const pushed = await pushWorkspaceToSupabase(candidate, {
+                            ...personalWs,
+                            updatedAt: new Date().toISOString()
+                          });
+                          skipNextSaveRef.current = true;
+                          setPersonalWs(pushed);
+                          try {
+                            localStorage.setItem('ln_personal_vault_v1', JSON.stringify(pushed));
+                          } catch (_) {}
+                        }
+
+                        const remoteRevs = await pullRevisionsFromSupabase(candidate);
+                        const baseRevs = loadLocalRevisions();
+                        if (Array.isArray(remoteRevs) && remoteRevs.length > 0) {
+                          const seen = new Set(baseRevs.map(x => x.id));
+                          const merged = [...baseRevs, ...remoteRevs.filter(r => !seen.has(r.id))]
+                            .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+                            .slice(0, 25);
+                          try {
+                            localStorage.setItem('ln_vault_revisions_v1', JSON.stringify(merged));
+                          } catch (_) {}
+                          setRevisions(merged);
+                        } else {
+                          setRevisions(baseRevs);
+                        }
+
+                        const saved = saveCloudVaultConfig(candidate);
+                        setCloudCfg(saved);
+                        setAppMode('personal');
+                        setSyncState('☁ Cloud Synced ✓');
+                        showToast(
+                          remoteNewer
+                            ? '☁ Pulled latest notes from Supabase Cloud Vault ✓'
+                            : '☁ Connected & synced vault to Supabase ✓'
+                        );
+                      } catch (err) {
+                        setCloudError(String(err?.message || err));
+                      } finally {
+                        setCloudBusy(false);
+                      }
+                    }}
+                  >
+                    {cloudBusy
+                      ? 'Syncing…'
+                      : cloudCfg.enabled && isCloudConfigComplete(cloudCfg)
+                      ? '☁ Sync Now'
+                      : '☁ Connect & Sync Vault'}
+                  </button>
+
+                  {cloudCfg.enabled && isCloudConfigComplete(cloudCfg) && (
+                    <button
+                      type="button"
+                      id="btn-toggle-pair-device"
+                      className="btn"
+                      onClick={() => setShowPairQr(v => !v)}
+                    >
+                      {showPairQr ? 'Hide Pairing' : '📱 Pair Laptop / Phone'}
+                    </button>
+                  )}
+                </div>
+
+                {cloudCfg.enabled && (
+                  <button
+                    type="button"
+                    className="text-btn"
+                    style={{ fontSize: 11.5 }}
+                    onClick={() => {
+                      const off = saveCloudVaultConfig({ ...cloudCfg, enabled: false });
+                      setCloudCfg(off);
+                      setShowPairQr(false);
+                      setSyncState('Vault Saved ✓');
+                      showToast('Disconnected cloud sync (local device vault kept intact)');
+                    }}
+                  >
+                    Disconnect Cloud
+                  </button>
+                )}
+              </div>
+
+              {showPairQr && cloudCfg.enabled && isCloudConfigComplete(cloudCfg) && (
+                <div
+                  className="soft-primary"
+                  style={{
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                    flexWrap: 'wrap'
+                  }}
+                >
+                  <QrMatrixSvg seed={cloudCfg.vaultKey} size={74} />
+                  <div style={{ flex: 1, minWidth: 210, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <div style={{ fontWeight: 650, fontSize: 12.2 }}>
+                      One-Tap Device Pairing (Laptop &amp; Bench Phone)
+                    </div>
+                    <div style={{ fontSize: 11.3, color: 'var(--muted)', lineHeight: 1.4 }}>
+                      Send this private <code>#pair=...</code> hash link to yourself (AirDrop, Signal, or email).
+                      Opening it once pairs your phone so every bench QR scan uploads straight to your vault.
+                    </div>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        id="btn-copy-pair-url"
+                        className="btn btn-primary"
+                        style={{ padding: '5px 11px', fontSize: 11.5 }}
+                        onClick={async () => {
+                          const link = buildDevicePairingUrl(window.location.origin, cloudCfg);
+                          try {
+                            await navigator.clipboard.writeText(link);
+                            showToast('Copied private #pair link — open once on your laptop or phone ✓');
+                          } catch (_) {
+                            showToast('Could not access clipboard');
+                          }
+                        }}
+                      >
+                        🔗 Copy Private Pairing Link
+                      </button>
+                      {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
+                        <button
+                          type="button"
+                          className="btn"
+                          style={{ padding: '5px 10px', fontSize: 11.5 }}
+                          onClick={() => {
+                            const link = buildDevicePairingUrl(window.location.origin, cloudCfg);
+                            navigator.share({ title: 'Pair Lab Notebook Vault', url: link }).catch(() => {});
+                          }}
+                        >
+                          📤 Share to Phone
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Section 2: `jj`-Style Operation & Revision Undo History */}
+            <div
+              className="soft-box"
+              style={{
+                padding: '11px 14px',
+                borderRadius: 12,
+                border: '1px solid var(--border)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8
+              }}
+            >
+              <div className="row-between" style={{ gap: 8 }}>
+                <div>
+                  <div style={{ fontWeight: 650, fontSize: 12.8 }}>
+                    ↺ Operation &amp; Revision History (<code>jj undo</code> Rollback)
+                  </div>
+                  <div style={{ fontSize: 11.3, color: 'var(--muted)' }}>
+                    Every Co-Researcher edit, bench upload, or deletion snapshots a zero-conflict undo checkpoint.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  id="btn-manual-checkpoint"
+                  className="btn"
+                  style={{ padding: '4px 9px', fontSize: 11.3, whiteSpace: 'nowrap' }}
+                  onClick={() => {
+                    recordWorkspaceOp(
+                      'human',
+                      `Manual checkpoint (${activeNote?.title || 'My Lab'})`,
+                      activeNote?.id || ''
+                    );
+                    showToast('Saved manual vault checkpoint ✓');
+                  }}
+                >
+                  + Checkpoint
+                </button>
+              </div>
+
+              {revisions.length === 0 ? (
+                <div style={{ fontSize: 11.5, color: 'var(--muted)', padding: '3px 0' }}>
+                  No checkpoints recorded yet in this session — use any Co-Researcher insertion or click{' '}
+                  <code>+ Checkpoint</code> to snapshot your vault.
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: 165, overflowY: 'auto' }}>
+                  {revisions.slice(0, 8).map(rev => (
+                    <div
+                      key={rev.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                        padding: '6px 9px',
+                        borderRadius: 8,
+                        background: 'var(--card)',
+                        border: '1px solid var(--line)',
+                        fontSize: 11.8
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
+                        <span
+                          className="mono-num"
+                          style={{
+                            fontSize: 10.2,
+                            padding: '1px 6px',
+                            borderRadius: 999,
+                            fontWeight: 600,
+                            background: rev.actor === 'agent' ? 'var(--accent-copper-soft)' : 'var(--soft)',
+                            color: rev.actor === 'agent' ? 'var(--accent-copper)' : 'var(--muted)',
+                            border: '1px solid var(--border)',
+                            flexShrink: 0
+                          }}
+                        >
+                          {rev.actor === 'agent' ? '✨ Agent' : '✎ Human'}
+                        </span>
+                        <span
+                          style={{
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap'
+                          }}
+                          title={rev.opLabel}
+                        >
+                          {rev.opLabel}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                        <span className="mono-num" style={{ fontSize: 10.5, color: 'var(--subtle)' }}>
+                          {rev.createdAt
+                            ? new Date(rev.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                            : ''}
+                        </span>
+                        <button
+                          type="button"
+                          className="btn"
+                          style={{ padding: '2px 8px', fontSize: 11 }}
+                          onClick={() => handleUndoRevision(rev)}
+                        >
+                          ↺ Undo
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Section 3: Portable File Mirror & Backup (.json + Complete Obsidian .md Lab Book) */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+              <div className="eyebrow-mono" style={{ fontSize: 10.5, color: 'var(--muted)' }}>
+                PORTABLE FILE MIRRORS (.JSON SNAPSHOT &amp; OBSIDIAN .MD LAB BOOK)
+              </div>
               <button
                 type="button"
                 id="btn-vault-download-json"
-                className="btn btn-primary"
-                style={{ justifyContent: 'space-between', padding: '10px 14px' }}
+                className="btn"
+                style={{ justifyContent: 'space-between', padding: '9px 13px' }}
                 onClick={handleDownloadVaultJson}
               >
-                <span>⬇ Download Full Vault Backup (.json)</span>
-                <span className="mono-num" style={{ fontSize: 11, opacity: 0.8 }}>
-                  All notes, raw points &amp; bookings
+                <span>⬇ Download Structured Vault Snapshot (.json)</span>
+                <span className="mono-num" style={{ fontSize: 11, color: 'var(--muted)' }}>
+                   lossless data + curves + bookings
                 </span>
               </button>
 
@@ -4539,7 +5862,7 @@ export default function LabNotebookApp() {
                 type="button"
                 id="btn-vault-restore-json"
                 className="btn"
-                style={{ justifyContent: 'space-between', padding: '10px 14px' }}
+                style={{ justifyContent: 'space-between', padding: '9px 13px' }}
                 onClick={() => vaultImportRef.current?.click()}
               >
                 <span>📂 Restore / Import Vault Snapshot (.json)</span>
@@ -4552,12 +5875,12 @@ export default function LabNotebookApp() {
                 type="button"
                 id="btn-vault-export-all-md"
                 className="btn"
-                style={{ justifyContent: 'space-between', padding: '10px 14px' }}
+                style={{ justifyContent: 'space-between', padding: '9px 13px' }}
                 onClick={handleExportCompleteLabBookMd}
               >
                 <span>📓 Export Complete Obsidian Lab Book (.md)</span>
                 <span className="mono-num" style={{ fontSize: 11, color: 'var(--muted)' }}>
-                  Markdown + equations + DOIs
+                  Human mirror + equations + DOIs
                 </span>
               </button>
             </div>
@@ -4583,6 +5906,7 @@ export default function LabNotebookApp() {
                     className="btn"
                     style={{ padding: '3px 9px', fontSize: 11.5 }}
                     onClick={() => {
+                      recordWorkspaceOp('human', 'Before Reset My Lab');
                       const fresh = createPersonalWorkspace(formatNoteTimestamp(new Date()));
                       fresh.updatedAt = new Date().toISOString();
                       setPersonalWs(fresh);
@@ -4594,7 +5918,7 @@ export default function LabNotebookApp() {
                       } catch (_) {}
                       setConfirmResetVault(false);
                       setModal(null);
-                      showToast('Reset My Lab to a fresh blank vault ✓');
+                      showToast('Reset My Lab to a fresh blank vault (undoable in History) ✓');
                     }}
                   >
                     Yes, Reset
